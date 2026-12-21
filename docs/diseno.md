@@ -87,8 +87,9 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 
 ## 11. Negocio
 - **Decidido:** por ahora la app es gratis.
-- Pendiente: publicación en Google Play.
-- Pendiente: nombre y arte propios si se publica en tiendas, porque Catán es marca registrada.
+- **Decidido:** es para jugar entre amigos; no se publica en tiendas.
+- Pendiente: cómo se distribuye a los amigos (por ejemplo, un APK desde GitHub).
+- Nota: si algún día se publicara, haría falta nombre y arte propios, porque Catán es marca registrada.
 
 ## 12. Arquitectura
 Pendiente. Ver [arquitectura.md](arquitectura.md).
