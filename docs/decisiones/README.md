@@ -1,0 +1,25 @@
+# Registro de decisiones
+
+Cada decisión importante va en un archivo numerado (`0001-...md`, `0002-...md`), para saber después qué se decidió y por qué.
+
+## Plantilla
+```markdown
+# NNNN. Título
+
+- Fecha:
+- Estado: propuesta | aceptada | reemplazada por NNNN
+
+## Contexto
+Qué problema había.
+
+## Decisión
+Qué se decidió.
+
+## Consecuencias
+Qué implica, lo bueno y lo malo.
+```
+
+## Decisiones
+| # | Decisión | Estado |
+|---|---|---|
+| [0001](0001-android-kotlin.md) | App Android en Kotlin | Aceptada |
