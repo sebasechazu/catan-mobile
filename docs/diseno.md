@@ -114,7 +114,7 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 - **Decidido:** en partidas por turnos, llega una notificación al celular cuando te toca jugar.
 - **Decidido:** estadísticas de partidas y ranking entre amigos.
 - **Decidido:** el juego tiene logros (por ejemplo, "ganaste sin construir ciudades" o "robaste 10 veces").
-- Pendiente: si los logros desbloquean algo.
+- **Decidido:** los logros desbloquean cosas (por ejemplo avatares o diseños nuevos para las piezas) y se ven en el perfil, para que los amigos vean quién es el mejor.
 - Pendiente: emparejamiento con desconocidos.
 
 ## 11. Negocio
