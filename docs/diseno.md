@@ -49,7 +49,7 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
 Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-juego.md).
 
 ## 5. Crear una partida
-- **Decidido:** al crear la partida se elige cuántos juegan (2 a 6) y la app muestra solo las versiones que sirven para esa cantidad. Tabla en [README.md](README.md#cantidad-de-jugadores-por-versión).
+- **Decidido:** al crear la partida se elige cuántos juegan. En la primera versión se elige de 2 a 4 jugadores y solo el juego base. Cuando lleguen la ampliación 5-6 y las expansiones (en versiones siguientes), la app va a mostrar solo las versiones que sirven para la cantidad elegida. Tabla en [README.md](README.md#cantidad-de-jugadores-por-versión).
 - **Decidido:** al crear la partida se elige el tablero: al azar o el tablero fijo para principiantes.
 - **Decidido:** hay reglas caseras o variantes opcionales. Se eligen al crear la partida y quedan fijas toda la partida.
 - **Decidido:** reglas caseras que se pueden elegir:

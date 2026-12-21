@@ -9,9 +9,9 @@ Lista de lo que la app tiene que hacer. Se completa a medida que se decide el [d
 | RF-02 | Jugar contra amigos | Decidido |
 | RF-03 | Partidas por turnos asincrónicos | Decidido |
 | RF-04 | Partidas en vivo online | Decidido |
-| RF-05 | Elegir de 2 a 6 jugadores y ver solo las versiones posibles | Decidido |
+| RF-05 | Elegir cuántos juegan: de 2 a 4 en la primera versión (solo juego base); de 2 a 6, con las versiones posibles para esa cantidad, cuando lleguen la ampliación 5-6 y las expansiones | Decidido |
 | RF-06 | Juego base con sus reglas completas ([reglas/base.md](reglas/base.md)) | Decidido |
-| RF-07 | Expansiones oficiales y ampliaciones 5-6 | Decidido |
+| RF-07 | Expansiones oficiales y ampliaciones 5-6, en versiones siguientes a la primera | Decidido |
 | RF-08 | (agregar) | Pendiente |
 
 ## Requisitos no funcionales
