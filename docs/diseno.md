@@ -49,6 +49,7 @@ Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-j
   - **Sin ladrón al principio:** el ladrón no actúa hasta que todos los jugadores tengan 3 puntos.
 - Pendiente: si se suman otras variantes (por ejemplo comerciar y construir combinados, cartas de eventos).
 - **Decidido:** los puntos para ganar quedan fijos en 10.
+- **Decidido:** al crear la partida se elige cómo salen los números: dados al azar o mazo de dados (36 cartas, una por cada combinación de dos dados, para que los números salgan más parejos).
 
 ## 6. Contenido
 - **Decidido:** juego base y todas las expansiones: Navegantes, Ciudades y Caballeros, Mercaderes y Bárbaros, Exploradores y Piratas, y sus ampliaciones 5-6.
