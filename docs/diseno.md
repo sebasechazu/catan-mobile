@@ -106,7 +106,9 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 - **Decidido:** por ahora la app es gratis.
 - **Decidido:** es para jugar entre amigos; no se publica en tiendas.
 - **Decidido:** los amigos la instalan con un APK publicado en GitHub (releases), sin tienda.
-- Nota: si algún día se publicara, haría falta nombre y arte propios, porque Catán es marca registrada.
+- **Decidido:** el juego va a tener un nombre propio, sin la palabra "Catán" (es marca registrada), por si algún día se publica. "Catán Mobile" queda como nombre de trabajo del repo.
+- Pendiente: elegir el nombre.
+- Nota: si algún día se publicara, también haría falta arte propio.
 
 ## 12. Arquitectura
 Pendiente. Ver [arquitectura.md](arquitectura.md).
