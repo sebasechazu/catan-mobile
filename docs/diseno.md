@@ -46,7 +46,9 @@ Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-j
 
 ## 6. Contenido
 - **Decidido:** juego base y todas las expansiones: Navegantes, Ciudades y Caballeros, Mercaderes y Bárbaros, Exploradores y Piratas, y sus ampliaciones 5-6.
-- Pendiente: en qué orden se implementan.
+- **Decidido:** la primera versión sale solo con el Catán base. Las expansiones se van agregando en versiones siguientes, a medida que el base funcione bien.
+- Pendiente: si la primera versión incluye la variante oficial de 2 jugadores y la ampliación 5-6.
+- Pendiente: en qué orden se suman las expansiones.
 - Pendiente: combinaciones entre expansiones.
 
 ## 7. Inteligencia artificial
