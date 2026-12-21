@@ -101,6 +101,7 @@ Pendiente:
 - **Decidido:** la identidad visual tiene que tener onda gamer, pensada para el público del punto 3.
 - **Decidido:** identidad visual: tablero 3D tipo juguete, colorido, con menús y efectos de sonido con guiños retro a los juegos de los 90 (sigue sin música).
 - **Decidido:** accesibilidad: opción de colores para daltónicos y opción de letra más grande.
+- **Decidido:** además del color, cada jugador tiene un símbolo propio en sus piezas, para distinguirlos sin depender del color.
 - Pendiente: paleta, tipografía y animaciones.
 
 Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visual tienen que ser propios.
