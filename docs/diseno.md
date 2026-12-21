@@ -9,6 +9,8 @@ Plantilla para ir completando. Lo marcado como **Decidido** lo definió Sebas; l
 ## 1. Visión
 **Decidido:** un juego de Catán para Android, con el juego base y todas las expansiones oficiales, para jugar contra la computadora y contra amigos.
 
+**Principio de diseño (decidido):** todo el juego tiene que ser fácil de entender, también para chicos y adolescentes.
+
 Pendiente: frase corta que resuma la experiencia que buscamos.
 
 ## 2. Plataforma y tecnología
@@ -87,6 +89,7 @@ Pendiente:
 - **Decidido:** estilo caricaturesco y colorido (no realista).
 - **Decidido:** la identidad visual tiene que tener onda gamer, pensada para el público del punto 3.
 - **Decidido:** identidad visual: tablero 3D tipo juguete, colorido, con menús y efectos de sonido con guiños retro a los juegos de los 90 (sigue sin música).
+- **Decidido:** accesibilidad: opción de colores para daltónicos y opción de letra más grande.
 - Pendiente: paleta, tipografía y animaciones.
 
 Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visual tienen que ser propios.
