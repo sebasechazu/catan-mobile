@@ -14,6 +14,7 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
 ## 2. Plataforma y tecnología
 - **Decidido:** Android, en Kotlin.
 - Pendiente: versión mínima de Android, tablets, orientación de pantalla.
+- **Decidido:** por ahora la app sale solo en español.
 
 ## 3. Público
 Pendiente: a quién está dirigido (jugadores que ya conocen Catán, nuevos, ambos).
@@ -86,7 +87,8 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 
 ## 11. Negocio
 - **Decidido:** por ahora la app es gratis.
-- Pendiente: publicación en Google Play y temas de licencia/marca.
+- Pendiente: publicación en Google Play.
+- Pendiente: nombre y arte propios si se publica en tiendas, porque Catán es marca registrada.
 
 ## 12. Arquitectura
 Pendiente. Ver [arquitectura.md](arquitectura.md).
