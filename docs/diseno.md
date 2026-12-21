@@ -80,6 +80,8 @@ Pendiente:
 - Configuración
 - Tutorial / reglas dentro de la app
 
+**Decidido:** la pantalla principal muestra las partidas abiertas, con las que te toca jugar arriba de todo.
+
 **Decidido:** la app incluye un tutorial que enseña a jugar a quien nunca jugó Catán.
 
 **Decidido:** aunque el sistema aplica las reglas solo, el reglamento del juego se puede consultar desde dentro de la app en cualquier momento.
