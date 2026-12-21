@@ -18,7 +18,7 @@ El diseño pide gráficos 3D vistosos. Eso afecta qué tecnología usar junto co
 - **Un motor de juegos completo** (por ejemplo Unity o Godot): mucho más fácil para el 3D, pero el código del juego no sería Kotlin (C# o GDScript), lo que choca con la decisión [0001](decisiones/0001-android-kotlin.md).
 - **Mezcla:** reglas del juego en Kotlin y la parte visual en otro motor.
 
-Cuando se elija, registrarlo como una decisión nueva en [decisiones/](decisiones/).
+Comparación y recomendación en la decisión propuesta [0002](decisiones/0002-motor-3d.md).
 
 ## Componentes
 Pendiente.
