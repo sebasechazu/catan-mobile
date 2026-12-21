@@ -64,6 +64,7 @@ Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-j
 ## 7. Inteligencia artificial
 - **Decidido:** por ahora la compu tiene un solo nivel de dificultad (se pueden sumar más adelante).
 - **Decidido:** la compu comercia con todos: ofrece y acepta intercambios con los jugadores, además de comerciar con la banca.
+- **Decidido:** los turnos de la compu se muestran animados paso a paso, como si jugara una persona conectada.
 
 ## 8. Pantallas y flujo
 Pendiente:
