@@ -25,6 +25,8 @@ Pendiente: a quién está dirigido (jugadores que ya conocen Catán, nuevos, amb
 - **Decidido:** contra amigos.
 - **Decidido:** se pueden mezclar amigos y compu en la misma partida (por ejemplo, dos amigos y dos compus).
 - **Decidido:** partidas por turnos asincrónicos (cada uno juega cuando puede) o en vivo online.
+- **Decidido:** una partida en vivo se puede pausar y seguir otro día.
+- Pendiente: quién puede pausar una partida en vivo.
 - Pendiente: ¿varios jugadores en el mismo teléfono (pasar el teléfono)?
 
 ### Tiempo por turno
