@@ -22,25 +22,25 @@ Son los puntos delicados en online y, sobre todo, en asincrónico, porque la par
 | Colocación inicial en serpiente | Uno por vez, en orden fijo | base §4 |
 
 ## 2. Notas para el modo asincrónico (por turnos)
-- Cada interrupción de la tabla de arriba frena la partida hasta que responda alguien más. Hace falta definir un **plazo** y qué pasa si vence (por ejemplo, descarte automático o rechazo automático de una oferta). Es una decisión de diseño pendiente.
-- El comercio entre jugadores es charla en vivo en la mesa; en asincrónico necesita un formato de **ofertas** con plazo.
-- La variante "comerciar y construir combinados" simplifica el turno en todos los modos.
+- Cada interrupción de la tabla de arriba frena la partida hasta que responda alguien más. Para la v1, los plazos y consecuencias ya están definidos en [diseno.md](../diseno.md) (descarte por 7: ventana paralela de 12 h pausando el reloj de 24 h del activo; ofertas de comercio y máx. 2 contraofertas: vencen al final del turno).
+- El comercio entre jugadores necesita un formato de **ofertas** con plazo.
+- La variante "comerciar y construir combinados" está siempre activa en v1.
 - La fase de construcción especial de la edición vieja multiplica las esperas; la de jugadores emparejados las reduce a dos jugadores por turno.
 
 ## 3. Notas para el modo en vivo online
 - El descarte por el 7 se puede hacer en paralelo (todos a la vez).
 - Las ofertas de comercio necesitan mostrarse a todos y poder retirarse.
-- Hace falta decidir qué pasa si un jugador se desconecta (pendiente).
+- Si un jugador se desconecta, su reloj de 5 min sigue corriendo; al vencer, la compu juega en su contra hasta que vuelva (ver [diseno.md](../diseno.md)).
 
 ## 4. Información oculta y azar
-Sea cual sea el modo, ningún jugador debería poder ver ni manipular:
+Sea cual sea el modo, ningún jugador puede ver ni manipular:
 - Las cartas en la mano de otros (solo se ve **cuántas** tiene).
 - Las cartas de desarrollo sin jugar, incluidas las de punto (que dan la victoria apenas llegás a 10).
 - El orden del mazo de desarrollo y de los mazos de progreso.
 - Los dados y los robos al azar.
 - Los hexágonos sin explorar (Navegantes, Exploradores y Piratas).
 
-Dónde se guarda y se sortea todo eso (en el teléfono o en un servidor) es una decisión de arquitectura pendiente.
+En online, todo esto vive y se sortea únicamente en Cloud Run (ver [arquitectura.md](../arquitectura.md) y [decisión 0003](../decisiones/0003-backend-firebase-cloud-run.md)).
 
 ## 5. Contra la computadora
 - La IA tiene que tomar todas las decisiones de la tabla del punto 1, además de las de su propio turno.

@@ -1,0 +1,42 @@
+{
+  "id": "beginner_v1",
+  "name": "Tablero fijo para principiantes",
+  "coordinateSystem": "axial_pointy_top",
+  "radius": 2,
+  "hexes": [
+    { "q": 0,  "r": -2, "terrain": "ORE",    "number": 10 },
+    { "q": 1,  "r": -2, "terrain": "WOOL",   "number": 2  },
+    { "q": 2,  "r": -2, "terrain": "WOOD",   "number": 9  },
+
+    { "q": -1, "r": -1, "terrain": "GRAIN",  "number": 12 },
+    { "q": 0,  "r": -1, "terrain": "BRICK",  "number": 6  },
+    { "q": 1,  "r": -1, "terrain": "WOOL",   "number": 4  },
+    { "q": 2,  "r": -1, "terrain": "BRICK",  "number": 10 },
+
+    { "q": -2, "r": 0,  "terrain": "GRAIN",  "number": 9  },
+    { "q": -1, "r": 0,  "terrain": "WOOD",   "number": 11 },
+    { "q": 0,  "r": 0,  "terrain": "DESERT", "number": null },
+    { "q": 1,  "r": 0,  "terrain": "WOOD",   "number": 3  },
+    { "q": 2,  "r": 0,  "terrain": "ORE",    "number": 8  },
+
+    { "q": -2, "r": 1,  "terrain": "WOOD",   "number": 8  },
+    { "q": -1, "r": 1,  "terrain": "ORE",    "number": 3  },
+    { "q": 0,  "r": 1,  "terrain": "GRAIN",  "number": 4  },
+    { "q": 1,  "r": 1,  "terrain": "WOOL",   "number": 5  },
+
+    { "q": -2, "r": 2,  "terrain": "BRICK",  "number": 5  },
+    { "q": -1, "r": 2,  "terrain": "GRAIN",  "number": 6  },
+    { "q": 0,  "r": 2,  "terrain": "WOOL",   "number": 11 }
+  ],
+  "ports": [
+    { "landHex": { "q": 0,  "r": -2 }, "side": "NW", "type": "GENERIC", "ratio": 3 },
+    { "landHex": { "q": 1,  "r": -2 }, "side": "NE", "type": "GRAIN",   "ratio": 2 },
+    { "landHex": { "q": 2,  "r": -1 }, "side": "E",  "type": "ORE",     "ratio": 2 },
+    { "landHex": { "q": 2,  "r": 0  }, "side": "SE", "type": "GENERIC", "ratio": 3 },
+    { "landHex": { "q": 0,  "r": 2  }, "side": "SE", "type": "WOOL",    "ratio": 2 },
+    { "landHex": { "q": -1, "r": 2  }, "side": "SW", "type": "GENERIC", "ratio": 3 },
+    { "landHex": { "q": -2, "r": 2  }, "side": "W",  "type": "GENERIC", "ratio": 3 },
+    { "landHex": { "q": -2, "r": 1  }, "side": "W",  "type": "BRICK",   "ratio": 2 },
+    { "landHex": { "q": -1, "r": -1 }, "side": "NW", "type": "WOOD",    "ratio": 2 }
+  ]
+}

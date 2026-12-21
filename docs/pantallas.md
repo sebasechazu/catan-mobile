@@ -1,0 +1,67 @@
+# Pantallas y flujo (v1, celular horizontal)
+
+Todas las pantallas están pensadas para **celular en horizontal** (poca altura útil). Durante la partida, el tablero 3D ocupa el centro y los paneles de **cartas** y **chat** son retráctiles a los costados.
+
+## Flujo principal
+
+```text
+Inicio / Login (Google o Invitado local)
+  └── Chequeo silencioso de latest.json (aviso opcional/obligatorio de actualización)
+  └── Pantalla principal (Partidas abiertas — primero las que te toca jugar)
+        ├── Crear partida (2–4J, modo, tablero, dados, reglas caseras)
+        │     └── Lobby / invitar amigos (app, push, link WhatsApp, bots)
+        │           └── Partida (Tablero 3D y turno)
+        ├── Reanudar partida abierta (en vivo / asincrónica)
+        │     └── Si es asincrónica: overlay "Resumen desde tu último turno"
+        ├── Perfil (avatar, color preferido, nivel/XP, logros, cosméticos)
+        ├── Amigos y Ranking (puntos por posición, buscar usuario, link invitación)
+        ├── Tutorial interactivo (partida corta guiada paso a paso)
+        ├── Reglamento (consulta rápida del base + Catán para dos)
+        └── Configuración (paleta estándar/daltónica, letra grande, sonido, cuenta)
+```
+
+## Detalle por pantalla
+
+1. **Inicio / Login**
+   - Botón principal **Entrar con Google** (Credential Manager).
+   - Botón secundario **Jugar sin cuenta (solo compu offline)** si no hay conexión la primera vez.
+   - Si `latest.json` tiene una versión más nueva: banner o modal con notas de cambios y botón **Actualizar** (abre el navegador). Si `protocolVersion` es incompatible, bloquea el acceso online hasta actualizar.
+
+2. **Pantalla principal**
+   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros.
+   - Botón destacado **Nueva partida** y acceso rápido a **Compu rápida** (offline).
+   - Barra superior compacta: Perfil (nivel/avatar), Amigos/Ranking, Tutorial/Reglas, Configuración.
+
+3. **Crear partida**
+   - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Catán para dos*).
+   - Modo: **Contra compu** (offline u online), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**.
+   - Tablero: **Al azar** o **Principiantes**.
+   - Números: **Dados al azar** o **Mazo de dados (36)**.
+   - Reglas caseras (switches combinables): **Ladrón amigable** y **Sin ladrón al principio**.
+
+4. **Lobby / invitar amigos**
+   - Ranuras para cada asiento (humano o bot). Muestra **color asignado + símbolo** (`● ▲ ■ ◆`); si dos amigos chocan en color preferido, permite cambiarlo ahí.
+   - Botón **Invitar amigo** (notificación en app o push) y **Compartir link** (WhatsApp).
+   - Botón **Empezar** (cuando todos los humanos aceptaron o se llenó con bots).
+
+5. **Tablero y turno**
+   - **Centro:** tablero 3D con cámara fija. Doble toque acerca ~2×; arrastrar mueve la cámara dentro de límites; doble toque o botón "Ver todo" vuelve atrás.
+   - **Arriba (barra fina):** jugador activo, reloj de turno, botón de **Pausa** (en vivo), **Reglas**, **Sonido** y menú.
+   - **Izquierda (panel retráctil):** mano propia (recursos + cartas de desarrollo) y resumen de rivales (cantidad de cartas, puntos visibles, caballeros jugados, caminos).
+   - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre).
+   - **Abajo (acciones rápidas):** Tirar dados, Construir (resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
+   - En *Catán para dos*: indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto).
+   - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**.
+
+6. **Comercio (modal superpuesto compactado)**
+   - Pestañas: **Con jugadores** (elegir a todos o específicos, dar/pedir, enviar oferta, aceptar/rechazar/contraoferta hasta 2 veces) y **Con la banca** (4:1 / 3:1 / 2:1 según puertos propios).
+
+7. **Fin de partida**
+   - Podio con posiciones, puntos finales (revelando cartas de PV ocultas), **XP ganada**, **puntos de ranking** (si aplica) y **logros desbloqueados**.
+   - **Datos curiosos:** gráfico simple de dados que salieron, recursos más producidos, quién robó más, camino más largo.
+   - Botones **Revancha** (misma config/grupo) y **Volver al inicio**.
+
+8. **Configuración, Tutorial y Reglamento**
+   - Configuración: **Paleta** (Estándar / Daltónica Okabe-Ito), **Tamaño de letra** (Normal / Grande), **Efectos de sonido** (on/off + volumen), **Cuenta** (vincular Google / cerrar sesión).
+   - Tutorial: partida corta prearmada guiando colocación, tirada, 7/ladrón, comercio y construcción.
+   - Reglamento: buscador y secciones cortas reutilizando `base.md` y *Catán para dos* (usando el nombre *Ovejas y Ladrillos*).

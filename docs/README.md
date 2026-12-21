@@ -4,16 +4,20 @@
 
 | Documento | Para qué sirve |
 |---|---|
-| [diseno.md](diseno.md) | Documento de diseño del juego: lo decidido y lo pendiente |
-| [requisitos.md](requisitos.md) | Qué tiene que hacer la app (requisitos funcionales y no funcionales) |
-| [arquitectura.md](arquitectura.md) | Cómo se va a construir (todavía sin decidir) |
-| [decisiones/](decisiones/) | Registro de decisiones importantes (una por archivo) |
+| [diseno.md](diseno.md) | Especificación de diseño del juego y pendientes abiertos |
+| [requisitos.md](requisitos.md) | Requisitos funcionales y no funcionales por versión |
+| [arquitectura.md](arquitectura.md) | Arquitectura decidida, componentes y modelo de datos |
+| [pantallas.md](pantallas.md) | Flujo detallado de las 8 pantallas v1 (celular horizontal) |
+| [decisiones/](decisiones/) | Registro de decisiones aceptadas (ADRs 0001–0003) |
 | [reglas/](reglas/) | Reglas del juego, como especificación para programar |
+
+> **Alcance v1:** para desarrollar la primera versión solo hacen falta [base.md](reglas/base.md), [beginner_board.json](reglas/beginner_board.json), la sección 1 (*Catán para dos*) de [mercaderes-y-barbaros.md](reglas/mercaderes-y-barbaros.md) y [modos-de-juego.md](reglas/modos-de-juego.md). Las demás expansiones y las ampliaciones 5-6 son para versiones posteriores.
 
 ## Reglas
 | Archivo | Contenido |
 |---|---|
 | [reglas/base.md](reglas/base.md) | Juego base, 3-4 jugadores |
+| [reglas/beginner_board.json](reglas/beginner_board.json) | Mapa fijo para principiantes (coordenadas axiales `(q, r)`) |
 | [reglas/ampliacion-5-6.md](reglas/ampliacion-5-6.md) | Ampliaciones para 5-6 jugadores (base y expansiones) |
 | [reglas/navegantes.md](reglas/navegantes.md) | Navegantes de Catán |
 | [reglas/ciudades-y-caballeros.md](reglas/ciudades-y-caballeros.md) | Ciudades y Caballeros |

@@ -23,4 +23,5 @@ Qué implica, lo bueno y lo malo.
 | # | Decisión | Estado |
 |---|---|---|
 | [0001](0001-android-kotlin.md) | App Android en Kotlin | Aceptada |
-| [0002](0002-motor-3d.md) | Motor para los gráficos 3D | Propuesta |
+| [0002](0002-motor-3d.md) | Motor para los gráficos 3D (Kotlin + Compose + SceneView) | Aceptada |
+| [0003](0003-backend-firebase-cloud-run.md) | Backend online (Firebase Blaze + Cloud Run en Kotlin) | Aceptada |

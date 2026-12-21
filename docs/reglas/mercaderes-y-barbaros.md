@@ -12,13 +12,13 @@ Jugadores: 3-4 (5-6 con la ampliación), y **2 jugadores** con la variante "Cat�
 
 ## 1. Catán para dos (variante oficial de 2 jugadores)
 - 2 jugadores reales y 2 jugadores **neutrales** (colores que nadie usa).
-- Colocación: cada jugador real pone 2 poblados y 2 caminos como siempre; cada neutral pone 1 poblado sin camino.
-- **Tirada doble:** en cada turno se tiran los dados dos veces seguidas; si el segundo resultado es igual al primero, se vuelve a tirar. Cada tirada produce (y un 7 activa al ladrón).
-- Cada vez que construís un camino o poblado, le das gratis un camino o poblado a un neutral (camino si no hay lugar legal para poblado). Ciudades y cartas no dan nada a los neutrales. Los neutrales no reciben recursos, pero pueden tener la Gran Ruta Comercial.
-- **Fichas de comercio:** cada jugador arranca con 5. Por cada acción se paga 1 ficha si tenés igual o menos puntos que el rival, o 2 si tenés más. Acciones:
-  - **Comercio forzado:** sacás 2 cartas al azar al rival y le das 2 tuyas a elección.
+- Colocación: cada jugador real pone 2 poblados y 2 caminos en serpiente como siempre; **después**, los neutrales ponen 1 poblado sin camino cada uno (respetando la regla de distancia).
+- **Tirada doble:** en cada turno se tiran los dados dos veces seguidas; si el segundo resultado es igual al primero, se vuelve a tirar. Cada tirada produce (y si sale 7 en la primera, se resuelve el descarte/ladrón antes de la segunda tirada).
+- Cada vez que construís un camino o poblado, le das gratis un camino o poblado a un neutral (**lo ubica el jugador activo** en un lugar legal; camino si no hay lugar legal para poblado; si no hay lugar para ninguno, no se da nada). Ciudades y cartas no dan nada a los neutrales. Los neutrales no reciben recursos, pero pueden tener la Gran Ruta Comercial.
+- **Fichas de comercio:** cada jugador arranca con 5. Por cada acción se paga 1 ficha si tenés igual o menos puntos **visibles** que el rival, o 2 si tenés más. Acciones:
+  - **Comercio forzado:** primero sacás 2 cartas al azar al rival (o las que tenga si tiene menos de 2) y después le das 2 tuyas a elección (requiere tener al menos 2 cartas después de robar).
   - **Mover el ladrón** al desierto.
-- Se ganan fichas: 2 por descartar un Caballero jugado (una vez por turno); al construir un poblado pegado al desierto 2, en la costa 1, ambos 3.
+- Se ganan fichas: 2 por descartar un Caballero jugado (una vez por turno; **recalcula el Gran Ejército al instante**); al construir un poblado pegado al desierto 2, en la costa 1, ambos 3.
 - Se gana con 10 puntos, como en el base.
 
 ## 2. Cartas de eventos (reemplazan a los dados)
@@ -33,7 +33,7 @@ Jugadores: 3-4 (5-6 con la ampliación), y **2 jugadores** con la variante "Cat�
 - Se juega a 11 puntos (1 más de lo normal).
 
 ## 4. Ladrón amigable (variante)
-- El ladrón no puede ponerse al lado de poblados de un jugador que tenga solo 2 puntos, y no se le puede robar. Si no hay lugar posible, va o se queda en el desierto.
+- El ladrón no puede ponerse al lado de poblados de un jugador que tenga **2 puntos visibles o menos** (no cuenta cartas de Punto de Victoria ocultas, para no delatarlas), y no se le puede robar. Si no hay lugar posible, va o se queda en el desierto.
 - El descarte por el 7 sigue igual.
 
 ## 5. Escenario: Los pescadores de Catán (10 puntos)

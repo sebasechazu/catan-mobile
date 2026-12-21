@@ -8,7 +8,7 @@ En planificación. Por ahora solo hay documentación: todavía no hay código.
 ## Primera versión
 - **Contenido:** solo el juego base, de 2 a 4 jugadores (de a 2 con la variante oficial "Catán para dos"). Las expansiones y el juego para 5 y 6 vienen después.
 - **Modos:** contra la compu (también sin internet), contra amigos o mezclados; partidas en vivo o por turnos.
-- **Plataforma:** Android, celular en horizontal, programado en Kotlin. El motor 3D está por decidir.
+- **Plataforma:** Android, celular en horizontal, en Kotlin nativo (Jetpack Compose + SceneView/Filament para 3D). Backend online: Firebase Blaze + Cloud Run en Kotlin.
 - **Estilo:** 3D tipo juguete, colorido, con guiños retro a los juegos de los 90.
 - **Idioma:** solo español.
 - **Distribución:** gratis, para jugar entre amigos. Se instala con un APK desde los [releases de GitHub](https://github.com/sebasechazu/catan-mobile/releases); no se publica en tiendas.
@@ -16,12 +16,12 @@ En planificación. Por ahora solo hay documentación: todavía no hay código.
 ## Documentación
 | Documento | Qué tiene |
 |---|---|
-| [Diseño](docs/diseno.md) | Todo lo decidido y lo pendiente del juego |
-| [Requisitos](docs/requisitos.md) | Qué tiene que hacer la app, por versión |
-| [Arquitectura](docs/arquitectura.md) | Cómo se va a construir (por decidir) |
-| [Decisiones](docs/decisiones/) | Registro de decisiones importantes |
+| [Diseño](docs/diseno.md) | Especificación funcional del juego y pendientes abiertos |
+| [Requisitos](docs/requisitos.md) | Lista verificable de requisitos por versión (v1 / más adelante) |
+| [Arquitectura](docs/arquitectura.md) | Stack, módulos, modelo de datos y flujo cliente-servidor |
+| [Decisiones](docs/decisiones/) | Registro de decisiones de arquitectura (ADRs) |
 | [Reglas](docs/reglas/) | Reglas del juego base, expansiones y ampliaciones 5-6 |
-| [Índice de docs](docs/README.md) | Todo lo anterior, con la tabla de jugadores por versión |
+| [Índice de docs](docs/README.md) | Índice, alcance v1 y tabla de jugadores por versión |
 
 ## Aviso
 CATAN es una marca de CATAN GmbH. Este es un proyecto personal, sin relación con sus dueños. Las reglas de `docs/reglas/` son resúmenes propios; los reglamentos oficiales están en https://www.catan.com/understand-catan/game-rules

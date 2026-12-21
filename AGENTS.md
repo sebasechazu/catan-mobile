@@ -1,0 +1,28 @@
+# AGENTS.md — Guía para agentes de IA
+
+*Ovejas y Ladrillos* es un juego de estrategia tipo Catán para Android (en español, gratis, distribución por APK en GitHub Releases). **Actualmente el repositorio solo contiene especificación/documentación (todavía no hay código).**
+
+## Stack decidido
+- **Cliente Android:** Kotlin nativo, `minSdk = 28` (Android 9.0), orientación **horizontal**, Jetpack Compose + SceneView (Filament) para 3D. Ver [ADR 0001](docs/decisiones/0001-android-kotlin.md) y [ADR 0002](docs/decisiones/0002-motor-3d.md).
+- **Motor de reglas e IA:** módulo Kotlin puro (`catan-core`), sin dependencias de Android, compartido entre app (offline) y servidor (online).
+- **Backend online:** Firebase Blaze (alerta de \$1) + Cloud Run (Ktor + `catan-core` en Kotlin/JVM) + Cloud Tasks + FCM + Firebase Hosting (`latest.json` y App Links). Ver [ADR 0003](docs/decisiones/0003-backend-firebase-cloud-run.md).
+
+## Qué leer para implementar la v1 (en orden)
+1. [docs/diseno.md](docs/diseno.md) — todas las decisiones funcionales de la v1 (ya cerradas).
+2. [docs/requisitos.md](docs/requisitos.md) — lista verificable de `RF-01`–`RF-43` y `RNF-01`–`RNF-10`.
+3. [docs/arquitectura.md](docs/arquitectura.md) — componentes, modelo de datos y separación `ServerGameState` / `PlayerGameView`.
+4. [docs/pantallas.md](docs/pantallas.md) — flujo de las 8 pantallas en horizontal.
+5. **Reglas de la v1 únicamente:**
+   - [docs/reglas/base.md](docs/reglas/base.md)
+   - [docs/reglas/beginner_board.json](docs/reglas/beginner_board.json)
+   - Sección 1 (*Catán para dos*) de [docs/reglas/mercaderes-y-barbaros.md](docs/reglas/mercaderes-y-barbaros.md)
+   - [docs/reglas/modos-de-juego.md](docs/reglas/modos-de-juego.md)
+
+> **Ignorar durante la v1:** `navegantes.md`, `ciudades-y-caballeros.md`, `exploradores-y-piratas.md`, `ampliacion-5-6.md` y secciones 2–10 de `mercaderes-y-barbaros.md`. Son para versiones futuras.
+
+## Reglas de oro del proyecto
+- No usar la palabra "Catán" ni arte/logos oficiales dentro de la app (el nombre del juego es **Ovejas y Ladrillos**).
+- No duplicar reglas del juego fuera de `catan-core`.
+- No agregar el permiso `REQUEST_INSTALL_PACKAGES` (las actualizaciones se descargan desde el navegador).
+- En online, nunca exponer manos ajenas, cartas de PV ocultas ni el orden del mazo al cliente.
+- Mantener la app en español y con accesibilidad (`minSdk 28`, paleta daltónica Okabe-Ito, letra más grande, símbolos `● ▲ ■ ◆` en las piezas).

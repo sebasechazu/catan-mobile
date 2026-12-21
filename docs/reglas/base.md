@@ -289,6 +289,10 @@ Ya mencionados arriba, juntos acá para la lista de pruebas:
 14. Los poblados propios no cortan tu Gran Ruta.
 15. Un jugador gana aunque no se haya dado cuenta de que tenía 10 puntos (la app lo detecta sola).
 16. Las alianzas entre jugadores están permitidas.
+17. **Banca sin recursos al comerciar o con Año de abundancia:** no podés pedir a la banca un recurso del que no quedan cartas.
+18. **Construcción de carreteras con pocos caminos:** si te queda 1 o 0 caminos en tu reserva, la carta igual se consume y colocás solo los que puedas.
+19. **Monopolio sin efecto:** si nadie tiene el recurso elegido, la carta igual se gasta.
+20. **Generación de tablero sin 6/8 vecinos:** usar un algoritmo acotado (*backtracking* o reintentos con tope) para garantizar que nunca quede en bucle infinito.
 
 ---
 

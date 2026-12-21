@@ -15,10 +15,10 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-04 | Partidas en vivo, con 5 minutos por turno | v1 |
 | RF-05 | Partidas por turnos (asincrónicas), con 24 horas por turno | v1 |
 | RF-06 | Tener varias partidas por turnos abiertas a la vez | v1 |
-| RF-07 | Pausar una partida en vivo y seguirla otro día, si todos votan que sí; quien no vota en 1 minuto cuenta como que no | v1 |
-| RF-08 | Si a un jugador se le vence el tiempo, la compu juega por él en su contra: solo tira los dados y él pierde una carta al azar; a la tercera vez seguida, la compu lo reemplaza y la partida sigue | v1 |
+| RF-07 | Pausar una partida en vivo y seguirla otro día si todos los jugadores conectados votan que sí (excluye desconectados >30 s o bots); quien no vota en 1 min cuenta como no; al reanudar conserva el tiempo restante (mín. 2 min) y la pausada no ocupa el cupo de 1 partida en vivo | v1 |
+| RF-08 | Si vence el tiempo de un turno propio, la compu juega en contra: tira dados (si sale 7 descarta al azar y mueve el ladrón al desierto sin robar) o coloca al azar en colocación inicial, y el jugador pierde 1 carta al azar (si tiene); a la 3.ª vez seguida pasa a espectador y la compu lo reemplaza | v1 |
 | RF-09 | En vivo, si un jugador se desconecta, su reloj sigue corriendo y al vencer la compu juega por él hasta que vuelva | v1 |
-| RF-10 | En partidas por turnos: resumen de lo que hicieron los demás al entrar; descarte al azar por la compu si alguien no descarta a tiempo con el 7; ofertas de comercio sin respuesta que se rechazan solas al terminar el turno | v1 |
+| RF-10 | En partidas por turnos: resumen al entrar; con el 7 se pausa el reloj del activo y se abre ventana paralela de 12 h para descartar (vencida, descarte al azar; al retomar, mín. 4 h al activo); ofertas y contraofertas (máx. 2 por hilo) vencen al terminar el turno | v1 |
 
 ### Crear una partida
 | Id | Requisito | Versión |
@@ -26,8 +26,8 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-11 | Elegir de 2 a 4 jugadores, solo con el juego base (de a 2 con la variante "Catán para dos") | v1 |
 | RF-12 | Elegir de 2 a 6 jugadores y ver solo las versiones que sirven para esa cantidad | Más adelante |
 | RF-13 | Elegir tablero al azar o tablero fijo para principiantes | v1 |
-| RF-14 | Elegir dados al azar o mazo de dados (36 cartas) | v1 |
-| RF-15 | Elegir reglas caseras que quedan fijas toda la partida: ladrón amigable y sin ladrón al principio | v1 |
+| RF-14 | Elegir dados al azar o mazo de dados (36 cartas; se rebaraja cuando quedan 5) | v1 |
+| RF-15 | Elegir reglas caseras fijas toda la partida (combinables): ladrón amigable (≤2 puntos visibles) y sin ladrón al principio (hasta que todos tengan 3 puntos visibles; antes no actúa ni el 7 ni los Caballeros). Variante "comerciar y construir combinados" siempre activa en v1 | v1 |
 | RF-16 | Puntos para ganar fijos en 10 | v1 |
 
 ### Reglas y contenido
@@ -39,8 +39,8 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 ### Comercio y compu
 | Id | Requisito | Versión |
 |---|---|---|
-| RF-19 | Ofrecer un intercambio a todos o a quien uno elija, con contraofertas | v1 |
-| RF-20 | La compu ofrece y acepta intercambios con los jugadores y comercia con la banca | v1 |
+| RF-19 | Ofrecer un intercambio a todos o a quien uno elija, con hasta 2 contraofertas por hilo | v1 |
+| RF-20 | La compu ofrece y acepta intercambios y comercia con la banca (en asincrónico responde al instante y no envía ofertas que frenen el turno humano) | v1 |
 | RF-21 | La compu tiene un solo nivel de dificultad | v1 |
 | RF-22 | Los turnos de la compu se ven animados paso a paso | v1 |
 
@@ -58,8 +58,8 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 ### Cuentas, amigos y comunicación
 | Id | Requisito | Versión |
 |---|---|---|
-| RF-30 | Entrar con Google | v1 |
-| RF-31 | Perfil con avatar y color elegido | v1 |
+| RF-30 | Entrar con Google; si no hay internet la primera vez, permitir invitado local contra la compu y vincular después | v1 |
+| RF-31 | Perfil con avatar y color preferido (si dos jugadores chocan en el lobby, al segundo se le asigna otro libre editable antes de empezar) | v1 |
 | RF-32 | Lista de amigos; agregar por nombre de usuario o con un link de invitación | v1 |
 | RF-33 | Invitar a una partida: dentro de la app si el amigo está conectado, con notificación al celular si no | v1 |
 | RF-34 | Notificación al celular cuando te toca jugar en una partida por turnos | v1 |
@@ -69,28 +69,28 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | Id | Requisito | Versión |
 |---|---|---|
 | RF-36 | Estadísticas de partidas | v1 |
-| RF-37 | Ranking entre amigos, que cuenta solo partidas con amigos | v1 |
+| RF-37 | Ranking entre amigos por puntos de posición (solo partidas 100% humanas validadas online; las mixtas y contra compu dan XP/logros pero no ranking) | v1 |
 | RF-38 | Nivel de jugador que sube con la experiencia; las partidas contra la compu también suman | v1 |
 | RF-39 | Logros que desbloquean avatares o diseños de piezas y se ven en el perfil | v1 |
-| RF-40 | Experiencia y logros de partidas sin internet se actualizan al volver la conexión | v1 |
+| RF-40 | Experiencia y logros de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario) | v1 |
 
 ### Distribución
 | Id | Requisito | Versión |
 |---|---|---|
-| RF-41 | Instalación con un APK publicado en los releases de GitHub | v1 |
-| RF-42 | Al abrirse, la app avisa si hay versión nueva y ofrece actualizar | v1 |
-| RF-43 | Online solo juegan juntos jugadores con la misma versión | v1 |
+| RF-41 | Instalación con un APK publicado en los releases de GitHub (keystore permanente respaldado) | v1 |
+| RF-42 | Al abrirse, la app lee `latest.json`, avisa si hay versión nueva y ofrece abrir la descarga en el navegador (sin `REQUEST_INSTALL_PACKAGES`) | v1 |
+| RF-43 | Online solo juegan juntos jugadores con la misma `protocolVersion` (separada de `appVersion` para no congelar partidas ante arreglos menores) | v1 |
 
 ## Requisitos no funcionales
 | Id | Requisito | Versión |
 |---|---|---|
-| RNF-01 | App Android escrita en Kotlin (motor 3D pendiente, ver [decisión 0002](decisiones/0002-motor-3d.md)) | v1 |
+| RNF-01 | App Android en Kotlin nativo (Compose + SceneView/Filament, [decisión 0002](decisiones/0002-motor-3d.md)) con backend Firebase Blaze + Cloud Run en Kotlin ([decisión 0003](decisiones/0003-backend-firebase-cloud-run.md)) | v1 |
 | RNF-02 | Solo celular, en horizontal | v1 |
 | RNF-03 | Solo en español | v1 |
 | RNF-04 | Gratis, para jugar entre amigos, sin publicar en tiendas | v1 |
 | RNF-05 | Gráficos 3D tipo juguete, coloridos, con guiños retro de los 90; efectos de sonido sin música | v1 |
 | RNF-06 | Fácil de entender, también para chicos y adolescentes | v1 |
 | RNF-07 | Accesibilidad: colores para daltónicos, letra más grande y un símbolo propio por jugador en sus piezas | v1 |
-| RNF-08 | Ningún jugador puede ver la mano ni las cartas ocultas de otro, ni manipular el azar (propuesto) | v1 |
+| RNF-08 | En partidas online, ningún jugador puede ver la mano ni las cartas ocultas de otro, ni manipular el azar (validado en servidor) | v1 |
 | RNF-09 | Nombre propio: "Ovejas y Ladrillos", sin la palabra "Catán" | v1 |
-| RNF-10 | Tablet | Más adelante |
+| RNF-10 | Tablet y modo "pasar el teléfono" (varios jugadores en un mismo celular) | Más adelante |

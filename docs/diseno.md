@@ -1,150 +1,131 @@
-# Documento de diseño del juego
+# Diseño de *Ovejas y Ladrillos*
 
-Plantilla para ir completando. Lo marcado como **Decidido** lo definió Sebas; lo marcado como **Pendiente** está por decidir.
+Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las secciones 1–11 está **decidido**. La sección 12 solo guarda temas post-v1 (no bloquean el desarrollo de la v1).
 
 Última actualización: 2026-12-21
 
 ---
 
-## 1. Visión
-**Decidido:** un juego de Catán para Android, con el juego base y todas las expansiones oficiales, para jugar contra la computadora y contra amigos.
-
-**Principio de diseño (decidido):** todo el juego tiene que ser fácil de entender, también para chicos y adolescentes.
-
-Pendiente: frase corta que resuma la experiencia que buscamos.
+## 1. Visión y público
+- Juego de colonizar una isla, comerciar y construir, basado en las reglas de Catán, para Android.
+- **Nombre propio:** *Ovejas y Ladrillos* (sin la palabra "Catán", que es marca registrada). Antes de publicarlo algún día, verificar que el nombre esté libre.
+- **Principio de diseño:** todo el juego tiene que ser fácil de entender, también para chicos y adolescentes.
+- **Público:** grupo de amigos de alrededor de 40 años, con onda gamer.
 
 ## 2. Plataforma y tecnología
-- **Decidido:** Android, en Kotlin.
-- **Decidido:** por ahora solo para celular. Tablet queda para más adelante.
-- **Decidido:** se juega con el celular horizontal, con las cartas del jugador y el chat a los costados del tablero.
-- Pendiente: versión mínima de Android.
-- **Decidido:** por ahora la app sale solo en español.
+- **Android en Kotlin nativo** (Jetpack Compose + SceneView/Filament para 3D). Ver [ADR 0001](decisiones/0001-android-kotlin.md) y [ADR 0002](decisiones/0002-motor-3d.md).
+- **Versión mínima de Android:** **API 28 (Android 9.0)**.
+- **Backend online:** Firebase Blaze (alerta de presupuesto en \$1) + Cloud Run en Kotlin/JVM. Ver [ADR 0003](decisiones/0003-backend-firebase-cloud-run.md) y [arquitectura.md](arquitectura.md).
+- Solo celular en **horizontal** (tablet queda para más adelante).
+- Solo **español**.
 
-## 3. Público
-**Decidido:** un grupo de amigos de alrededor de 40 años. Algo orientado al gaming.
+## 3. Modos de juego
+- Contra la computadora (funciona **sin internet**; XP y logros se sincronizan al volver la conexión).
+- Contra amigos online.
+- Mezclando amigos y compu en la misma partida (ej. 2 amigos + 2 compus).
+- Partidas **en vivo** (5 min/turno) o **por turnos / asincrónicas** (24 h/turno).
+- Varias partidas asincrónicas abiertas a la vez; en vivo, **una activa a la vez** (una partida en vivo pausada no ocupa ese lugar).
+- Varios jugadores en un mismo teléfono ("pasar el teléfono") queda para después de la v1.
 
-## 4. Modos de juego
-- **Decidido:** contra la computadora.
-- **Decidido:** las partidas contra la compu se pueden jugar sin internet. El login, la experiencia y los logros se actualizan cuando vuelve la conexión.
-- **Decidido:** contra amigos.
-- **Decidido:** se pueden mezclar amigos y compu en la misma partida (por ejemplo, dos amigos y dos compus).
-- **Decidido:** partidas por turnos asincrónicos (cada uno juega cuando puede) o en vivo online.
-- **Decidido:** se pueden tener varias partidas por turnos abiertas a la vez, con distintos grupos de amigos. En vivo, una a la vez (a confirmar).
-- **Decidido:** una partida en vivo se puede pausar y seguir otro día.
-- **Decidido:** para pausar se vota y tienen que estar de acuerdo todos los jugadores.
-- **Decidido:** si alguien no vota la pausa en 1 minuto, cuenta como que no.
-- Pendiente: ¿varios jugadores en el mismo teléfono (pasar el teléfono)?
+### Pausa en partidas en vivo
+- Se puede pausar y retomar otro día mediante votación unánime de los jugadores **conectados** (se excluye del quórum a quienes estén desconectados >30 s o ya fueron reemplazados por la compu).
+- Si un jugador elegible no vota en 1 minuto, cuenta como **no**.
+- Al pausar se guarda el tiempo restante del turno; al reanudar, el jugador activo conserva ese tiempo (mínimo 2 minutos).
 
-### Tiempo por turno
-- **Decidido:** en vivo los tiempos son más cortos; en asincrónico el tiempo entre jugadas es largo, "pero no eterno".
-- **Decidido:** 5 minutos por turno en vivo y 24 horas por turno en asincrónico.
-
-### Si alguien no juega a tiempo
-- **Decidido:** la partida no se cancela. Si se vence el tiempo, la compu juega por ese jugador, pero en su contra:
-  - Solo tira los dados (no construye ni comercia).
-  - El jugador pierde una carta al azar.
-  - Si le pasa tres veces seguidas, la compu lo reemplaza del todo y la partida sigue.
-
-### Partidas en vivo
-- **Decidido:** en vivo, si un jugador se desconecta, su reloj de turno sigue corriendo normal; al vencer, la compu juega por él (con la regla de arriba) hasta que vuelva.
+### Desconexión y vencimiento de tiempo
+- En vivo, si alguien se desconecta, su reloj de 5 min sigue corriendo; al vencer, la compu juega en su contra hasta que vuelva.
+- Cuando vence el tiempo de un **turno propio**, la partida no se cancela; la compu juega en contra:
+  - En fase de **tirar/jugar:** solo tira los dados (no construye ni comercia). Si sale 7, descarta al azar y mueve el ladrón al desierto (sin robar).
+  - En **colocación inicial:** coloca en un vértice/arista legal al azar de bajo puntaje.
+  - Pierde 1 carta al azar (si tiene 0, no pierde nada).
+  - A la **tercera vez seguida** en turnos propios, la compu lo reemplaza del todo, queda como espectador y la partida sigue. (Vencer un descarte ajeno por 7 no suma a ese contador.)
 
 ### Partidas por turnos (asincrónicas)
-- **Decidido:** al entrar, el jugador ve un resumen rápido de lo que hicieron los demás desde su último turno.
-- **Decidido:** si sale un 7 y un jugador no descarta a tiempo, la compu descarta al azar por él.
-- **Decidido:** una oferta de comercio sin respuesta se rechaza sola cuando termina ese turno.
+- Al entrar, resumen rápido de lo ocurrido desde el último turno propio.
+- Si sale un **7**, se pausa el reloj de 24 h del jugador activo y se abre una ventana paralela de **12 h** para que descarten los afectados. Si no descartan a tiempo, la compu descarta al azar. Al resolverse, el activo retoma con su tiempo restante (mínimo 4 h).
+- Una oferta de comercio sin respuesta (y sus contraofertas) se rechaza sola al terminar ese turno. **Máximo 2 contraofertas** por hilo.
 
-Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-juego.md).
+## 4. Crear una partida (v1)
+- **Jugadores:** 2, 3 o 4. De a 2 usa la variante oficial *Catán para dos* ([mercaderes-y-barbaros.md §1](reglas/mercaderes-y-barbaros.md#1-catán-para-dos-variante-oficial-de-2-jugadores)).
+  - En versiones futuras (5-6 y expansiones), mostrar solo las versiones compatibles según [docs/README.md](README.md#cantidad-de-jugadores-por-versión).
+- **Tablero:** al azar o fijo para principiantes ([reglas/beginner_board.json](reglas/beginner_board.json)).
+- **Origen de números:** dados al azar (2d6) o mazo de dados (36 cartas, se vuelve a mezclar cuando quedan 5).
+- **Puntos para ganar:** fijos en 10.
+- **Variante activa siempre en v1:** *comerciar y construir combinados* (en cualquier orden y varias veces en el mismo turno).
+- **Reglas caseras opcionales** (fijas toda la partida, combinables entre sí):
+  - **Ladrón amigable:** no roba ni bloquea a quien tiene **2 puntos visibles o menos** (no cuenta cartas de PV ocultas).
+  - **Sin ladrón al principio:** el ladrón no actúa hasta que todos tengan **3 puntos visibles**. Antes de eso, si sale 7 no hay descarte ni robo; los Caballeros se pueden comprar pero no jugar.
 
-## 5. Crear una partida
-- **Decidido:** al crear la partida se elige cuántos juegan. En la primera versión se elige de 2 a 4 jugadores y solo el juego base. Cuando lleguen la ampliación 5-6 y las expansiones (en versiones siguientes), la app va a mostrar solo las versiones que sirven para la cantidad elegida. Tabla en [README.md](README.md#cantidad-de-jugadores-por-versión).
-- **Decidido:** al crear la partida se elige el tablero: al azar o el tablero fijo para principiantes.
-- **Decidido:** hay reglas caseras o variantes opcionales. Se eligen al crear la partida y quedan fijas toda la partida.
-- **Decidido:** reglas caseras que se pueden elegir:
-  - **Ladrón amigable:** el ladrón no le roba ni bloquea a quien tiene 2 puntos o menos.
-  - **Sin ladrón al principio:** el ladrón no actúa hasta que todos los jugadores tengan 3 puntos.
-- Pendiente: si se suman otras variantes (por ejemplo comerciar y construir combinados, cartas de eventos).
-- **Decidido:** los puntos para ganar quedan fijos en 10.
-- **Decidido:** al crear la partida se elige cómo salen los números: dados al azar o mazo de dados (36 cartas, una por cada combinación de dos dados, para que los números salgan más parejos).
+## 5. Contenido y versiones
+- **v1:** solo juego base (2–4 jugadores).
+- **Más adelante:** Navegantes, Ciudades y Caballeros, Mercaderes y Bárbaros, Exploradores y Piratas, y ampliaciones 5-6.
 
-## 6. Contenido
-- **Decidido:** juego base y todas las expansiones: Navegantes, Ciudades y Caballeros, Mercaderes y Bárbaros, Exploradores y Piratas, y sus ampliaciones 5-6.
-- **Decidido:** la primera versión sale solo con el Catán base. Las expansiones se van agregando en versiones siguientes, a medida que el base funcione bien.
-- **Decidido:** la primera versión es para 2, 3 y 4 jugadores (de a 2 con la variante oficial "Catán para dos"). La ampliación 5-6 queda para más adelante.
-- Pendiente: en qué orden se suman las expansiones.
-- Pendiente: combinaciones entre expansiones.
+## 6. Inteligencia artificial
+- Un solo nivel de dificultad en v1.
+- Comercia con todos (ofrece/acepta/contraoferta con jugadores y comercia con la banca).
+- En **asincrónico**, responde ofertas de humanos al instante y **no** envía ofertas que frenen el turno esperando respuesta humana.
+- Juega "limpio" (no ve cartas ocultas de los rivales).
+- Sus turnos se muestran animados paso a paso.
 
-## 7. Inteligencia artificial
-- **Decidido:** por ahora la compu tiene un solo nivel de dificultad (se pueden sumar más adelante).
-- **Decidido:** la compu comercia con todos: ofrece y acepta intercambios con los jugadores, además de comerciar con la banca.
-- **Decidido:** los turnos de la compu se muestran animados paso a paso, como si jugara una persona conectada.
+## 7. Pantallas, ayudas y experiencia de juego
+Flujo completo en [pantallas.md](pantallas.md). Resumen:
+- Pantalla principal con partidas abiertas; primero las que te toca jugar.
+- Tutorial interactivo para quien nunca jugó.
+- Reglamento consultable dentro de la app en cualquier momento.
+- Durante la partida, marcar dónde se puede construir y qué construcciones alcanzan con las cartas actuales.
+- Fin de partida con resumen, datos curiosos (ej. qué números salieron más) y botón de revancha.
 
-## 8. Pantallas y flujo
-Pendiente:
-- Inicio
-- Crear partida
-- Lobby / invitar amigos
-- Tablero y turno
-- Comercio
-- Fin de partida
-- Configuración
-- Tutorial / reglas dentro de la app
+## 8. Estilo visual, zoom, sonido y accesibilidad
+- **3D tipo juguete**, colorido y caricaturesco (referencia visual: Monopoly en celular).
+- **Cámara fija** (el jugador no la rota).
+- **Zoom:** doble toque acerca **~2×** centrado en esa zona; arrastrar mueve el tablero dentro de límites; otro doble toque (o botón "ver todo") vuelve a la vista completa.
+- **Cartas y chat en paneles que se esconden** a los costados del tablero.
+- **Paletas (2 curadas):** estándar vibrante y daltónica (**Okabe-Ito**).
+- **Tipografía:** títulos con onda retro pixel/geométrica de los 90 y texto normal/números en sans-serif muy legible (con opción de letra más grande).
+- **Símbolos por jugador en sus piezas** (además del color): `●` círculo, `▲` triángulo, `■` cuadrado, `◆` rombo.
+- **Sonido:** **sin música**; efectos de sonido retro de los 90 para todas las acciones (dados, construir madera/piedra, comercio, robo, 7, victoria, click de menú).
+- Arte e identidad visual 100% propios (no usar nombre, logo ni arte de CATAN).
 
-**Decidido:** la pantalla principal muestra las partidas abiertas, con las que te toca jugar arriba de todo.
+## 9. Cuentas, amigos y comunicación
+- Inicio de sesión con **Google**. Si no hay internet la primera vez, permite **invitado local** contra la compu y vincular Google después.
+- Perfil con **avatar** y **color preferido**. Si dos jugadores chocan en el lobby, el primero lo conserva y al segundo se le asigna otro libre (editable antes de empezar).
+- **Lista de amigos:** buscar por nombre de usuario único o compartir link de invitación (ej. WhatsApp, con página web de respaldo si todavía no tiene la app).
+- Invitaciones dentro de la app si el amigo está conectado; **notificación push** si no lo está.
+- Push cuando te toca jugar en partidas por turnos.
+- **Chat dentro de la partida:** texto, frases rápidas prearmadas y emojis.
+- **Comercio entre jugadores:** ofrecer a todos o a jugadores elegidos, con contraofertas (máx. 2 por hilo).
 
-**Decidido:** la app incluye un tutorial que enseña a jugar a quien nunca jugó Catán.
+## 10. Progreso, estadísticas, ranking y logros
+- **Estadísticas** de partidas por jugador y resumen al final de cada partida.
+- **Ranking entre amigos** (solo partidas **100% humanas** desde el inicio, validadas online; si un amigo es reemplazado por compu en medio de la partida igual cuenta; partidas contra compu y mixtas dan XP/logros pero no ranking):
+  - **2 jugadores:** 1.° `+3`, 2.° `0`
+  - **3 jugadores:** 1.° `+3`, 2.° `+1`, 3.° `0`
+  - **4 jugadores:** 1.° `+3`, 2.° `+2`, 3.° `+1`, 4.° `0`
+- **Nivel y XP:**
+  - `50 XP` por terminar una partida + `50 XP` por ganar + `25 XP` bonus si es online.
+  - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**.
+  - Fórmula de nivel simple: `xpParaSubir(nivel) = 100 * nivel` (nivel 1→2: 100 XP, 2→3: 200 XP, etc.).
+- **10 logros iniciales (v1)** (visibles en el perfil; desbloquean avatares o skins de piezas):
+  1. *Primera colonia:* ganar tu primera partida.
+  2. *Minimalista:* ganar sin construir ninguna ciudad.
+  3. *Ladrón profesional:* robar 10 cartas en total (acumulado).
+  4. *Señor de los caminos:* conseguir la Gran Ruta Comercial 3 veces.
+  5. *Comandante:* conseguir el Gran Ejército 3 veces.
+  6. *Mercader nato:* cerrar 10 intercambios con otros jugadores (acumulado).
+  7. *Rey de la banca:* hacer 5 intercambios marítimos en una sola partida.
+  8. *Estratega oculto:* ganar teniendo 2 o más cartas de Punto de Victoria.
+  9. *Duelo en la isla:* ganar una partida de *Catán para dos*.
+  10. *Maratonista:* terminar 10 partidas.
 
-**Decidido:** aunque el sistema aplica las reglas solo, el reglamento del juego se puede consultar desde dentro de la app en cualquier momento.
+## 11. Distribución y negocio
+- Gratis, para jugar entre amigos; no se publica en tiendas.
+- APK publicado en [releases de GitHub](https://github.com/sebasechazu/catan-mobile/releases), firmado siempre con el mismo keystore permanente respaldado.
+- Al abrirse, la app revisa `latest.json` (en Firebase Hosting) y, si hay versión nueva, ofrece abrir la descarga del APK en el navegador (sin `REQUEST_INSTALL_PACKAGES`).
+- Se separa `appVersion` (visible) de `protocolVersion` (compatibilidad de reglas/mensajes). Online solo juegan juntos jugadores con la misma `protocolVersion`.
 
-**Decidido:** durante la partida, el juego marca dónde se puede construir y qué construcciones te alcanzan con las cartas que tenés.
-
-**Decidido:** al terminar la partida se muestra un resumen con datos curiosos (por ejemplo, qué números salieron más) y un botón de revancha.
-
-## 9. Estilo visual y sonido
-- **Decidido:** gráficos en 3D, vistosos. Referencia: cómo se ve el juego de Monopoly en el celular.
-- **Decidido:** cámara fija, como en el Monopoly de Steam. El jugador no gira la cámara: mira el tablero como a través de una cámara. Con un doble toque se acerca una zona del tablero.
-- **Decidido:** el chat y las cartas van en paneles que se esconden.
-- Pendiente: afinar cómo funciona el acercamiento (zoom).
-- Pendiente: el 3D condiciona el motor o la tecnología gráfica; ver [arquitectura.md](arquitectura.md).
-- **Decidido:** sin música; con efectos de sonido para todas las acciones (dados, construir, etc.).
-- **Decidido:** estilo caricaturesco y colorido (no realista).
-- **Decidido:** la identidad visual tiene que tener onda gamer, pensada para el público del punto 3.
-- **Decidido:** identidad visual: tablero 3D tipo juguete, colorido, con menús y efectos de sonido con guiños retro a los juegos de los 90 (sigue sin música).
-- **Decidido:** accesibilidad: opción de colores para daltónicos y opción de letra más grande.
-- **Decidido:** además del color, cada jugador tiene un símbolo propio en sus piezas, para distinguirlos sin depender del color.
-- Pendiente: paleta, tipografía y animaciones.
-
-Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visual tienen que ser propios.
-
-## 10. Online y cuentas
-- **Decidido:** las cuentas se crean y se entra con Google.
-- **Decidido:** cada jugador tiene un perfil con avatar y un color elegido.
-- **Decidido:** lista de amigos. A un amigo conectado le llega la invitación a la partida dentro de la app.
-- **Decidido:** un amigo se agrega buscándolo por nombre de usuario o compartiéndole un link de invitación (por ejemplo, por WhatsApp).
-- **Decidido:** si el amigo no está conectado, le llega una notificación al celular con la invitación.
-- **Decidido:** chat dentro de la partida, para negociar los intercambios.
-- **Decidido:** el chat tiene texto, frases rápidas ya armadas y emojis para reaccionar sin escribir.
-- **Decidido:** en el comercio entre jugadores se puede ofrecer a todos a la vez o elegir a quién ofrecer, y se pueden hacer contraofertas.
-- **Decidido:** en partidas por turnos, llega una notificación al celular cuando te toca jugar.
-- **Decidido:** estadísticas de partidas y ranking entre amigos.
-- **Decidido:** el ranking entre amigos cuenta solo las partidas con amigos. Las partidas contra la compu (también las sin internet) suman experiencia y logros, pero no ranking.
-- **Decidido:** cada jugador tiene un nivel que sube con la experiencia que gana en las partidas.
-- **Decidido:** el juego tiene logros (por ejemplo, "ganaste sin construir ciudades" o "robaste 10 veces").
-- **Decidido:** los logros desbloquean cosas (por ejemplo avatares o diseños nuevos para las piezas) y se ven en el perfil, para que los amigos vean quién es el mejor.
-- Pendiente: emparejamiento con desconocidos.
-
-## 11. Negocio
-- **Decidido:** por ahora la app es gratis.
-- **Decidido:** es para jugar entre amigos; no se publica en tiendas.
-- **Decidido:** los amigos la instalan con un APK publicado en GitHub (releases), sin tienda.
-- **Decidido:** al abrirse, la app revisa si hay una versión nueva en los releases de GitHub y ofrece actualizar.
-- **Decidido:** online solo juegan juntos los jugadores que tienen la misma versión.
-- **Decidido:** el juego va a tener un nombre propio, sin la palabra "Catán" (es marca registrada), por si algún día se publica. "Catán Mobile" queda como nombre de trabajo del repo.
-- **Decidido:** el juego se llama **Ovejas y Ladrillos**.
-- Nota: antes de publicarlo, verificar que el nombre esté libre.
-- Nota: si algún día se publicara, también haría falta arte propio.
-
-## 12. Arquitectura
-Pendiente. Ver [arquitectura.md](arquitectura.md).
-
-## 13. Preguntas abiertas
-- (agregar acá)
+## 12. Post-v1 (no bloquea la primera versión)
+- Orden de las expansiones y sus combinaciones.
+- Emparejamiento con desconocidos.
+- Más niveles de IA.
+- Tablet y modo "pasar el teléfono".
+- Frase corta de visión/marketing.
