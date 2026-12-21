@@ -72,7 +72,8 @@ Pendiente:
 ## 9. Estilo visual y sonido
 - **Decidido:** gráficos en 3D, vistosos. Referencia: cómo se ve el juego de Monopoly en el celular.
 - Pendiente: el 3D condiciona el motor o la tecnología gráfica; ver [arquitectura.md](arquitectura.md).
-- Pendiente: paleta, tipografía, animaciones, música y sonidos.
+- **Decidido:** sin música; con efectos de sonido para todas las acciones (dados, construir, etc.).
+- Pendiente: paleta, tipografía y animaciones.
 
 Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visual tienen que ser propios.
 
