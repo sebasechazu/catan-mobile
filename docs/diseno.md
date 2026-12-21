@@ -25,7 +25,7 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
 
 ## 4. Modos de juego
 - **Decidido:** contra la computadora.
-- **Decidido:** las partidas contra la compu se pueden jugar sin internet. El login y el ranking se actualizan cuando vuelve la conexión.
+- **Decidido:** las partidas contra la compu se pueden jugar sin internet. El login, la experiencia y los logros se actualizan cuando vuelve la conexión.
 - **Decidido:** contra amigos.
 - **Decidido:** se pueden mezclar amigos y compu en la misma partida (por ejemplo, dos amigos y dos compus).
 - **Decidido:** partidas por turnos asincrónicos (cada uno juega cuando puede) o en vivo online.
@@ -116,6 +116,7 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 - **Decidido:** en el comercio entre jugadores se puede ofrecer a todos a la vez o elegir a quién ofrecer, y se pueden hacer contraofertas.
 - **Decidido:** en partidas por turnos, llega una notificación al celular cuando te toca jugar.
 - **Decidido:** estadísticas de partidas y ranking entre amigos.
+- **Decidido:** el ranking entre amigos cuenta solo las partidas con amigos. Las partidas contra la compu (también las sin internet) suman experiencia y logros, pero no ranking.
 - **Decidido:** cada jugador tiene un nivel que sube con la experiencia que gana en las partidas.
 - **Decidido:** el juego tiene logros (por ejemplo, "ganaste sin construir ciudades" o "robaste 10 veces").
 - **Decidido:** los logros desbloquean cosas (por ejemplo avatares o diseños nuevos para las piezas) y se ven en el perfil, para que los amigos vean quién es el mejor.
