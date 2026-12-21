@@ -11,6 +11,15 @@ Todavía sin decidir. Cada decisión que se tome acá se registra también en [d
 - ¿Cómo se representan los mapas (base, escenarios de expansiones)?
 - ¿Cómo se agregan las expansiones como módulos?
 
+## Motor gráfico para el 3D (pendiente)
+El diseño pide gráficos 3D vistosos. Eso afecta qué tecnología usar junto con Kotlin. Opciones a evaluar, sin elegir todavía:
+- **Kotlin con una biblioteca 3D para Android** (por ejemplo Filament o SceneView): todo en Kotlin, pero el 3D y las animaciones son más trabajo a mano.
+- **libGDX**: motor de juegos que se puede usar con Kotlin; el soporte 3D es más básico.
+- **Un motor de juegos completo** (por ejemplo Unity o Godot): mucho más fácil para el 3D, pero el código del juego no sería Kotlin (C# o GDScript), lo que choca con la decisión [0001](decisiones/0001-android-kotlin.md).
+- **Mezcla:** reglas del juego en Kotlin y la parte visual en otro motor.
+
+Cuando se elija, registrarlo como una decisión nueva en [decisiones/](decisiones/).
+
 ## Componentes
 Pendiente.
 

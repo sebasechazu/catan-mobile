@@ -65,7 +65,9 @@ Pendiente:
 - Tutorial / reglas dentro de la app
 
 ## 9. Estilo visual y sonido
-Pendiente: estilo gráfico, paleta, tipografía, animaciones, música y sonidos.
+- **Decidido:** gráficos en 3D, vistosos. Referencia: cómo se ve el juego de Monopoly en el celular.
+- Pendiente: el 3D condiciona el motor o la tecnología gráfica; ver [arquitectura.md](arquitectura.md).
+- Pendiente: paleta, tipografía, animaciones, música y sonidos.
 
 Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visual tienen que ser propios.
 
