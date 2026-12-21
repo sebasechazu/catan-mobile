@@ -80,6 +80,7 @@ Pendiente:
 
 ## 9. Estilo visual y sonido
 - **Decidido:** gráficos en 3D, vistosos. Referencia: cómo se ve el juego de Monopoly en el celular.
+- **Decidido:** cámara fija, como en el Monopoly de Steam. El jugador no gira ni hace zoom: mira el tablero como a través de una cámara.
 - Pendiente: el 3D condiciona el motor o la tecnología gráfica; ver [arquitectura.md](arquitectura.md).
 - **Decidido:** sin música; con efectos de sonido para todas las acciones (dados, construir, etc.).
 - Pendiente: paleta, tipografía y animaciones.
