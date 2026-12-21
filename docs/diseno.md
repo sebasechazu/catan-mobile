@@ -50,7 +50,7 @@ Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-j
 - Pendiente: combinaciones entre expansiones.
 
 ## 7. Inteligencia artificial
-- Pendiente: niveles de dificultad.
+- **Decidido:** por ahora la compu tiene un solo nivel de dificultad (se pueden sumar más adelante).
 - Pendiente: si la IA puede comerciar con humanos.
 
 ## 8. Pantallas y flujo
