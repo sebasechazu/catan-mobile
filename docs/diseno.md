@@ -15,7 +15,8 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
 
 ## 2. Plataforma y tecnología
 - **Decidido:** Android, en Kotlin.
-- Pendiente: versión mínima de Android, tablets, orientación de pantalla.
+- **Decidido:** por ahora solo para celular. Tablet queda para más adelante.
+- Pendiente: versión mínima de Android y orientación de pantalla.
 - **Decidido:** por ahora la app sale solo en español.
 
 ## 3. Público
