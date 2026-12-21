@@ -88,7 +88,7 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 ## 11. Negocio
 - **Decidido:** por ahora la app es gratis.
 - **Decidido:** es para jugar entre amigos; no se publica en tiendas.
-- Pendiente: cómo se distribuye a los amigos (por ejemplo, un APK desde GitHub).
+- **Decidido:** los amigos la instalan con un APK publicado en GitHub (releases), sin tienda.
 - Nota: si algún día se publicara, haría falta nombre y arte propios, porque Catán es marca registrada.
 
 ## 12. Arquitectura
