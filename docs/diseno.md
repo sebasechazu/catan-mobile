@@ -80,6 +80,7 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 
 ## 10. Online y cuentas
 - **Decidido:** las cuentas se crean y se entra con Google.
+- **Decidido:** cada jugador tiene un perfil con avatar y un color elegido.
 - **Decidido:** lista de amigos. A un amigo conectado le llega la invitación a la partida dentro de la app.
 - **Decidido:** si el amigo no está conectado, le llega una notificación al celular con la invitación.
 - **Decidido:** chat dentro de la partida, para negociar los intercambios.
