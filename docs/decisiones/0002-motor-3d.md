@@ -2,6 +2,7 @@
 
 - Fecha: 2026-12-21
 - Estado: **propuesta** (no decidida)
+- Nota (2026-12-21): Sebas posterga la decisión para más adelante; todavía no conoce mucho Godot. El prototipo queda para cuando se pase a código.
 
 ## Contexto
 El [diseño](../diseno.md) pide un juego en 3D, vistoso, con el Monopoly del celular como referencia. La decisión [0001](0001-android-kotlin.md) dice Android en Kotlin. Además el juego necesita:
