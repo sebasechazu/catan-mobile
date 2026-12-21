@@ -17,7 +17,7 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
 - **Decidido:** por ahora la app sale solo en español.
 
 ## 3. Público
-Pendiente: a quién está dirigido (jugadores que ya conocen Catán, nuevos, ambos).
+**Decidido:** un grupo de amigos de alrededor de 40 años. Algo orientado al gaming.
 
 ## 4. Modos de juego
 - **Decidido:** contra la computadora.
@@ -85,6 +85,7 @@ Pendiente:
 - Pendiente: el 3D condiciona el motor o la tecnología gráfica; ver [arquitectura.md](arquitectura.md).
 - **Decidido:** sin música; con efectos de sonido para todas las acciones (dados, construir, etc.).
 - **Decidido:** estilo caricaturesco y colorido (no realista).
+- **Decidido:** la identidad visual tiene que tener onda gamer, pensada para el público del punto 3.
 - Pendiente: la identidad visual concreta (por ejemplo piezas de juguete brillantes, plastilina o low poly).
 - Pendiente: paleta, tipografía y animaciones.
 
