@@ -27,7 +27,7 @@ Pendiente: a quién está dirigido (jugadores que ya conocen Catán, nuevos, amb
 
 ### Tiempo por turno
 - **Decidido:** en vivo los tiempos son más cortos; en asincrónico el tiempo entre jugadas es largo, "pero no eterno".
-- **Propuesta (sin confirmar):** un par de minutos por turno en vivo y unas 24 horas en asincrónico.
+- **Decidido:** 5 minutos por turno en vivo y 24 horas por turno en asincrónico.
 
 ### Si alguien no juega a tiempo
 - **Decidido:** la partida no se cancela. Si se vence el tiempo, la compu juega por ese jugador, pero en su contra:
