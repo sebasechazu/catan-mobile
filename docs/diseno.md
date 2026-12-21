@@ -43,7 +43,11 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
   - Solo tira los dados (no construye ni comercia).
   - El jugador pierde una carta al azar.
   - Si le pasa tres veces seguidas, la compu lo reemplaza del todo y la partida sigue.
-- Pendiente: qué hace la compu cuando el jugador vencido tiene que decidir fuera de su turno (por ejemplo, el descarte por el 7).
+
+### Partidas por turnos (asincrónicas)
+- **Decidido:** al entrar, el jugador ve un resumen rápido de lo que hicieron los demás desde su último turno.
+- **Decidido:** si sale un 7 y un jugador no descarta a tiempo, la compu descarta al azar por él.
+- **Decidido:** una oferta de comercio sin respuesta se rechaza sola cuando termina ese turno.
 - Pendiente: qué pasa si alguien se desconecta en vivo (¿se aplica la misma regla?).
 
 Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-juego.md).
