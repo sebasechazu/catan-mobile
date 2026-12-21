@@ -32,6 +32,7 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
 - **Decidido:** se pueden tener varias partidas por turnos abiertas a la vez, con distintos grupos de amigos. En vivo, una a la vez (a confirmar).
 - **Decidido:** una partida en vivo se puede pausar y seguir otro día.
 - **Decidido:** para pausar se vota y tienen que estar de acuerdo todos los jugadores.
+- **Decidido:** si alguien no vota la pausa en 1 minuto, cuenta como que no.
 - Pendiente: ¿varios jugadores en el mismo teléfono (pasar el teléfono)?
 
 ### Tiempo por turno
@@ -48,7 +49,7 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
 - **Decidido:** al entrar, el jugador ve un resumen rápido de lo que hicieron los demás desde su último turno.
 - **Decidido:** si sale un 7 y un jugador no descarta a tiempo, la compu descarta al azar por él.
 - **Decidido:** una oferta de comercio sin respuesta se rechaza sola cuando termina ese turno.
-- Pendiente: qué pasa si alguien se desconecta en vivo (¿se aplica la misma regla?).
+- **Decidido:** en vivo, si un jugador se desconecta, su reloj de turno sigue corriendo normal; al vencer, la compu juega por él (con la regla de arriba) hasta que vuelva.
 
 Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-juego.md).
 
