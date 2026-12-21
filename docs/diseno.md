@@ -43,7 +43,7 @@ Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-j
 - **Decidido:** al crear la partida se elige cuántos juegan (2 a 6) y la app muestra solo las versiones que sirven para esa cantidad. Tabla en [README.md](README.md#cantidad-de-jugadores-por-versión).
 - **Decidido:** al crear la partida se elige el tablero: al azar o el tablero fijo para principiantes.
 - Pendiente: qué variantes opcionales se ofrecen (comerciar y construir combinados, ladrón amigable, cartas de eventos, etc.).
-- Pendiente: puntos para ganar configurables o fijos.
+- **Decidido:** los puntos para ganar quedan fijos en 10.
 
 ## 6. Contenido
 - **Decidido:** juego base y todas las expansiones: Navegantes, Ciudades y Caballeros, Mercaderes y Bárbaros, Exploradores y Piratas, y sus ampliaciones 5-6.
