@@ -44,7 +44,10 @@ Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-j
 - **Decidido:** al crear la partida se elige cuántos juegan (2 a 6) y la app muestra solo las versiones que sirven para esa cantidad. Tabla en [README.md](README.md#cantidad-de-jugadores-por-versión).
 - **Decidido:** al crear la partida se elige el tablero: al azar o el tablero fijo para principiantes.
 - **Decidido:** hay reglas caseras o variantes opcionales. Se eligen al crear la partida y quedan fijas toda la partida.
-- Pendiente: cuáles se ofrecen (por ejemplo comerciar y construir combinados, ladrón amigable, cartas de eventos).
+- **Decidido:** reglas caseras que se pueden elegir:
+  - **Ladrón amigable:** el ladrón no le roba ni bloquea a quien tiene 2 puntos o menos.
+  - **Sin ladrón al principio:** el ladrón no actúa hasta que todos los jugadores tengan 3 puntos.
+- Pendiente: si se suman otras variantes (por ejemplo comerciar y construir combinados, cartas de eventos).
 - **Decidido:** los puntos para ganar quedan fijos en 10.
 
 ## 6. Contenido
