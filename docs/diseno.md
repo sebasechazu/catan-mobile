@@ -76,7 +76,8 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 - **Decidido:** lista de amigos. A un amigo conectado le llega la invitación a la partida dentro de la app.
 - **Decidido:** si el amigo no está conectado, le llega una notificación al celular con la invitación.
 - **Decidido:** chat dentro de la partida, para negociar los intercambios.
-- Pendiente: en partidas por turnos, ¿se avisa con una notificación cuando te toca jugar?
+- **Decidido:** en partidas por turnos, llega una notificación al celular cuando te toca jugar.
+- **Decidido:** estadísticas de partidas y ranking entre amigos.
 - Pendiente: emparejamiento con desconocidos.
 
 ## 11. Negocio
