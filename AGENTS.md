@@ -26,3 +26,4 @@
 - No agregar el permiso `REQUEST_INSTALL_PACKAGES` (las actualizaciones se descargan desde el navegador).
 - En online, nunca exponer manos ajenas, cartas de PV ocultas ni el orden del mazo al cliente.
 - Mantener la app en español y con accesibilidad (`minSdk 28`, paleta daltónica Okabe-Ito, letra más grande, símbolos `● ▲ ■ ◆` en las piezas).
+- No usar emojis en la UI; usar iconos vectoriales de librería (por ejemplo Material Symbols o Lucide) o assets propios de `assets/`.

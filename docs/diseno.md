@@ -83,6 +83,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - **Paletas (2 curadas):** estándar vibrante y daltónica (**Okabe-Ito**).
 - **Tipografía:** títulos con onda retro pixel/geométrica de los 90 y texto normal/números en sans-serif muy legible (con opción de letra más grande).
 - **Símbolos por jugador en sus piezas** (además del color): `●` círculo, `▲` triángulo, `■` cuadrado, `◆` rombo.
+- **Iconografía:** no usar emojis en la UI; usar iconos vectoriales de librería (ej. Material Symbols / Lucide) o assets propios de `assets/`.
 - **Sonido:** **sin música**; efectos de sonido retro de los 90 para todas las acciones (dados, construir madera/piedra, comercio, robo, 7, victoria, click de menú).
 - Arte e identidad visual 100% propios (no usar nombre, logo ni arte de CATAN).
 
