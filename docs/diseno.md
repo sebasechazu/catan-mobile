@@ -107,7 +107,8 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 - **Decidido:** es para jugar entre amigos; no se publica en tiendas.
 - **Decidido:** los amigos la instalan con un APK publicado en GitHub (releases), sin tienda.
 - **Decidido:** el juego va a tener un nombre propio, sin la palabra "Catán" (es marca registrada), por si algún día se publica. "Catán Mobile" queda como nombre de trabajo del repo.
-- Pendiente: elegir el nombre.
+- **Decidido:** el juego se llama **Ovejas y Ladrillos**.
+- Nota: antes de publicarlo, verificar que el nombre esté libre.
 - Nota: si algún día se publicara, también haría falta arte propio.
 
 ## 12. Arquitectura
