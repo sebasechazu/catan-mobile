@@ -45,11 +45,13 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
   - El jugador pierde una carta al azar.
   - Si le pasa tres veces seguidas, la compu lo reemplaza del todo y la partida sigue.
 
+### Partidas en vivo
+- **Decidido:** en vivo, si un jugador se desconecta, su reloj de turno sigue corriendo normal; al vencer, la compu juega por él (con la regla de arriba) hasta que vuelva.
+
 ### Partidas por turnos (asincrónicas)
 - **Decidido:** al entrar, el jugador ve un resumen rápido de lo que hicieron los demás desde su último turno.
 - **Decidido:** si sale un 7 y un jugador no descarta a tiempo, la compu descarta al azar por él.
 - **Decidido:** una oferta de comercio sin respuesta se rechaza sola cuando termina ese turno.
-- **Decidido:** en vivo, si un jugador se desconecta, su reloj de turno sigue corriendo normal; al vencer, la compu juega por él (con la regla de arriba) hasta que vuelva.
 
 Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-juego.md).
 
