@@ -81,6 +81,8 @@ Pendiente:
 
 **Decidido:** la app incluye un tutorial que enseña a jugar a quien nunca jugó Catán.
 
+**Decidido:** aunque el sistema aplica las reglas solo, el reglamento del juego se puede consultar desde dentro de la app en cualquier momento.
+
 **Decidido:** durante la partida, el juego marca dónde se puede construir y qué construcciones te alcanzan con las cartas que tenés.
 
 **Decidido:** al terminar la partida se muestra un resumen con datos curiosos (por ejemplo, qué números salieron más) y un botón de revancha.
