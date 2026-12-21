@@ -129,6 +129,8 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 - **Decidido:** por ahora la app es gratis.
 - **Decidido:** es para jugar entre amigos; no se publica en tiendas.
 - **Decidido:** los amigos la instalan con un APK publicado en GitHub (releases), sin tienda.
+- **Decidido:** al abrirse, la app revisa si hay una versión nueva en los releases de GitHub y ofrece actualizar.
+- **Decidido:** online solo juegan juntos los jugadores que tienen la misma versión.
 - **Decidido:** el juego va a tener un nombre propio, sin la palabra "Catán" (es marca registrada), por si algún día se publica. "Catán Mobile" queda como nombre de trabajo del repo.
 - **Decidido:** el juego se llama **Ovejas y Ladrillos**.
 - Nota: antes de publicarlo, verificar que el nombre esté libre.
