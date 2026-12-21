@@ -113,6 +113,7 @@ Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visu
 - **Decidido:** en el comercio entre jugadores se puede ofrecer a todos a la vez o elegir a quién ofrecer, y se pueden hacer contraofertas.
 - **Decidido:** en partidas por turnos, llega una notificación al celular cuando te toca jugar.
 - **Decidido:** estadísticas de partidas y ranking entre amigos.
+- **Decidido:** cada jugador tiene un nivel que sube con la experiencia que gana en las partidas.
 - **Decidido:** el juego tiene logros (por ejemplo, "ganaste sin construir ciudades" o "robaste 10 veces").
 - **Decidido:** los logros desbloquean cosas (por ejemplo avatares o diseños nuevos para las piezas) y se ven en el perfil, para que los amigos vean quién es el mejor.
 - Pendiente: emparejamiento con desconocidos.
