@@ -66,6 +66,8 @@ Pendiente:
 - Configuración
 - Tutorial / reglas dentro de la app
 
+**Decidido:** la app incluye un tutorial que enseña a jugar a quien nunca jugó Catán.
+
 ## 9. Estilo visual y sonido
 - **Decidido:** gráficos en 3D, vistosos. Referencia: cómo se ve el juego de Monopoly en el celular.
 - Pendiente: el 3D condiciona el motor o la tecnología gráfica; ver [arquitectura.md](arquitectura.md).
