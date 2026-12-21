@@ -1,23 +1,96 @@
 # Requisitos
 
-Lista de lo que la app tiene que hacer. Se completa a medida que se decide el [diseño](diseno.md).
+Lo que la app tiene que hacer, sacado del [diseño](diseno.md). Si algo cambia en el diseño, se actualiza acá.
+
+La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 
 ## Requisitos funcionales
-| Id | Requisito | Estado |
+
+### Modos de juego
+| Id | Requisito | Versión |
 |---|---|---|
-| RF-01 | Jugar contra la computadora | Decidido |
-| RF-02 | Jugar contra amigos | Decidido |
-| RF-03 | Partidas por turnos asincrónicos | Decidido |
-| RF-04 | Partidas en vivo online | Decidido |
-| RF-05 | Elegir cuántos juegan: de 2 a 4 en la primera versión (solo juego base); de 2 a 6, con las versiones posibles para esa cantidad, cuando lleguen la ampliación 5-6 y las expansiones | Decidido |
-| RF-06 | Juego base con sus reglas completas ([reglas/base.md](reglas/base.md)) | Decidido |
-| RF-07 | Expansiones oficiales y ampliaciones 5-6, en versiones siguientes a la primera | Decidido |
-| RF-08 | (agregar) | Pendiente |
+| RF-01 | Jugar contra la compu, también sin internet | v1 |
+| RF-02 | Jugar contra amigos online | v1 |
+| RF-03 | Mezclar amigos y compu en la misma partida | v1 |
+| RF-04 | Partidas en vivo, con 5 minutos por turno | v1 |
+| RF-05 | Partidas por turnos (asincrónicas), con 24 horas por turno | v1 |
+| RF-06 | Tener varias partidas por turnos abiertas a la vez | v1 |
+| RF-07 | Pausar una partida en vivo y seguirla otro día, si todos votan que sí; quien no vota en 1 minuto cuenta como que no | v1 |
+| RF-08 | Si a un jugador se le vence el tiempo, la compu juega por él en su contra: solo tira los dados y él pierde una carta al azar; a la tercera vez seguida, la compu lo reemplaza y la partida sigue | v1 |
+| RF-09 | En vivo, si un jugador se desconecta, su reloj sigue corriendo y al vencer la compu juega por él hasta que vuelva | v1 |
+| RF-10 | En partidas por turnos: resumen de lo que hicieron los demás al entrar; descarte al azar por la compu si alguien no descarta a tiempo con el 7; ofertas de comercio sin respuesta que se rechazan solas al terminar el turno | v1 |
+
+### Crear una partida
+| Id | Requisito | Versión |
+|---|---|---|
+| RF-11 | Elegir de 2 a 4 jugadores, solo con el juego base (de a 2 con la variante "Catán para dos") | v1 |
+| RF-12 | Elegir de 2 a 6 jugadores y ver solo las versiones que sirven para esa cantidad | Más adelante |
+| RF-13 | Elegir tablero al azar o tablero fijo para principiantes | v1 |
+| RF-14 | Elegir dados al azar o mazo de dados (36 cartas) | v1 |
+| RF-15 | Elegir reglas caseras que quedan fijas toda la partida: ladrón amigable y sin ladrón al principio | v1 |
+| RF-16 | Puntos para ganar fijos en 10 | v1 |
+
+### Reglas y contenido
+| Id | Requisito | Versión |
+|---|---|---|
+| RF-17 | Juego base con sus reglas completas ([reglas/base.md](reglas/base.md)), aplicadas por el sistema | v1 |
+| RF-18 | Expansiones oficiales y ampliaciones 5-6 | Más adelante |
+
+### Comercio y compu
+| Id | Requisito | Versión |
+|---|---|---|
+| RF-19 | Ofrecer un intercambio a todos o a quien uno elija, con contraofertas | v1 |
+| RF-20 | La compu ofrece y acepta intercambios con los jugadores y comercia con la banca | v1 |
+| RF-21 | La compu tiene un solo nivel de dificultad | v1 |
+| RF-22 | Los turnos de la compu se ven animados paso a paso | v1 |
+
+### Pantallas y ayudas
+| Id | Requisito | Versión |
+|---|---|---|
+| RF-23 | Pantalla principal con las partidas abiertas, primero las que te toca jugar | v1 |
+| RF-24 | Tutorial para quien nunca jugó | v1 |
+| RF-25 | Reglamento consultable dentro de la app en cualquier momento | v1 |
+| RF-26 | Marcar dónde se puede construir y qué alcanza con las cartas que tenés | v1 |
+| RF-27 | Pantalla de fin de partida con datos curiosos y botón de revancha | v1 |
+| RF-28 | Cámara fija; doble toque para acercar una zona del tablero | v1 |
+| RF-29 | Chat y cartas en paneles que se esconden | v1 |
+
+### Cuentas, amigos y comunicación
+| Id | Requisito | Versión |
+|---|---|---|
+| RF-30 | Entrar con Google | v1 |
+| RF-31 | Perfil con avatar y color elegido | v1 |
+| RF-32 | Lista de amigos; agregar por nombre de usuario o con un link de invitación | v1 |
+| RF-33 | Invitar a una partida: dentro de la app si el amigo está conectado, con notificación al celular si no | v1 |
+| RF-34 | Notificación al celular cuando te toca jugar en una partida por turnos | v1 |
+| RF-35 | Chat en la partida con texto, frases rápidas y emojis | v1 |
+
+### Progreso
+| Id | Requisito | Versión |
+|---|---|---|
+| RF-36 | Estadísticas de partidas | v1 |
+| RF-37 | Ranking entre amigos, que cuenta solo partidas con amigos | v1 |
+| RF-38 | Nivel de jugador que sube con la experiencia; las partidas contra la compu también suman | v1 |
+| RF-39 | Logros que desbloquean avatares o diseños de piezas y se ven en el perfil | v1 |
+| RF-40 | Experiencia y logros de partidas sin internet se actualizan al volver la conexión | v1 |
+
+### Distribución
+| Id | Requisito | Versión |
+|---|---|---|
+| RF-41 | Instalación con un APK publicado en los releases de GitHub | v1 |
+| RF-42 | Al abrirse, la app avisa si hay versión nueva y ofrece actualizar | v1 |
+| RF-43 | Online solo juegan juntos jugadores con la misma versión | v1 |
 
 ## Requisitos no funcionales
-| Id | Requisito | Estado |
+| Id | Requisito | Versión |
 |---|---|---|
-| RNF-01 | App Android escrita en Kotlin | Decidido |
-| RNF-02 | Gratis | Decidido |
-| RNF-03 | Ningún jugador puede ver la mano ni las cartas ocultas de otro, ni manipular el azar | Propuesto |
-| RNF-04 | (rendimiento, batería, conexión, accesibilidad, idiomas) | Pendiente |
+| RNF-01 | App Android escrita en Kotlin (motor 3D pendiente, ver [decisión 0002](decisiones/0002-motor-3d.md)) | v1 |
+| RNF-02 | Solo celular, en horizontal | v1 |
+| RNF-03 | Solo en español | v1 |
+| RNF-04 | Gratis, para jugar entre amigos, sin publicar en tiendas | v1 |
+| RNF-05 | Gráficos 3D tipo juguete, coloridos, con guiños retro de los 90; efectos de sonido sin música | v1 |
+| RNF-06 | Fácil de entender, también para chicos y adolescentes | v1 |
+| RNF-07 | Accesibilidad: colores para daltónicos, letra más grande y un símbolo propio por jugador en sus piezas | v1 |
+| RNF-08 | Ningún jugador puede ver la mano ni las cartas ocultas de otro, ni manipular el azar (propuesto) | v1 |
+| RNF-09 | Nombre propio: "Ovejas y Ladrillos", sin la palabra "Catán" | v1 |
+| RNF-10 | Tablet | Más adelante |
