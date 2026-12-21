@@ -23,6 +23,7 @@ Pendiente: a quién está dirigido (jugadores que ya conocen Catán, nuevos, amb
 - **Decidido:** contra la computadora.
 - **Decidido:** las partidas contra la compu se pueden jugar sin internet. El login y el ranking se actualizan cuando vuelve la conexión.
 - **Decidido:** contra amigos.
+- **Decidido:** se pueden mezclar amigos y compu en la misma partida (por ejemplo, dos amigos y dos compus).
 - **Decidido:** partidas por turnos asincrónicos (cada uno juega cuando puede) o en vivo online.
 - Pendiente: ¿varios jugadores en el mismo teléfono (pasar el teléfono)?
 
