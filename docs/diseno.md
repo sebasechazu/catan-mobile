@@ -27,6 +27,7 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
 - **Decidido:** contra amigos.
 - **Decidido:** se pueden mezclar amigos y compu en la misma partida (por ejemplo, dos amigos y dos compus).
 - **Decidido:** partidas por turnos asincrónicos (cada uno juega cuando puede) o en vivo online.
+- **Decidido:** se pueden tener varias partidas por turnos abiertas a la vez, con distintos grupos de amigos. En vivo, una a la vez (a confirmar).
 - **Decidido:** una partida en vivo se puede pausar y seguir otro día.
 - **Decidido:** para pausar se vota y tienen que estar de acuerdo todos los jugadores.
 - Pendiente: ¿varios jugadores en el mismo teléfono (pasar el teléfono)?
