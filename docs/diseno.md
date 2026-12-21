@@ -84,6 +84,8 @@ Pendiente:
 - **Decidido:** cámara fija, como en el Monopoly de Steam. El jugador no gira ni hace zoom: mira el tablero como a través de una cámara.
 - Pendiente: el 3D condiciona el motor o la tecnología gráfica; ver [arquitectura.md](arquitectura.md).
 - **Decidido:** sin música; con efectos de sonido para todas las acciones (dados, construir, etc.).
+- **Decidido:** estilo caricaturesco y colorido (no realista).
+- Pendiente: la identidad visual concreta (por ejemplo piezas de juguete brillantes, plastilina o low poly).
 - Pendiente: paleta, tipografía y animaciones.
 
 Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visual tienen que ser propios.
