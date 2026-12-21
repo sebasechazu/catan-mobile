@@ -23,8 +23,18 @@ Pendiente: a quién está dirigido (jugadores que ya conocen Catán, nuevos, amb
 - **Decidido:** contra amigos.
 - **Decidido:** partidas por turnos asincrónicos (cada uno juega cuando puede) o en vivo online.
 - Pendiente: ¿varios jugadores en el mismo teléfono (pasar el teléfono)?
-- Pendiente: plazos por turno en asincrónico y qué pasa si vencen.
-- Pendiente: qué pasa si alguien abandona o se desconecta.
+
+### Tiempo por turno
+- **Decidido:** en vivo los tiempos son más cortos; en asincrónico el tiempo entre jugadas es largo, "pero no eterno".
+- **Propuesta (sin confirmar):** un par de minutos por turno en vivo y unas 24 horas en asincrónico.
+
+### Si alguien no juega a tiempo
+- **Decidido:** la partida no se cancela. Si se vence el tiempo, la compu juega por ese jugador, pero en su contra:
+  - Solo tira los dados (no construye ni comercia).
+  - El jugador pierde una carta al azar.
+  - Si le pasa tres veces seguidas, la compu lo reemplaza del todo y la partida sigue.
+- Pendiente: qué hace la compu cuando el jugador vencido tiene que decidir fuera de su turno (por ejemplo, el descarte por el 7).
+- Pendiente: qué pasa si alguien se desconecta en vivo (¿se aplica la misma regla?).
 
 Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-juego.md).
 
@@ -60,7 +70,12 @@ Pendiente: estilo gráfico, paleta, tipografía, animaciones, música y sonidos.
 Nota: el nombre, logo y arte de CATAN tienen dueño. El arte y la identidad visual tienen que ser propios.
 
 ## 10. Online y cuentas
-Pendiente: cuentas de usuario, cómo se invita a amigos, emparejamiento con desconocidos, chat, notificaciones de "es tu turno".
+- **Decidido:** las cuentas se crean y se entra con Google.
+- **Decidido:** lista de amigos. A un amigo conectado le llega la invitación a la partida dentro de la app.
+- **Decidido:** si el amigo no está conectado, le llega una notificación al celular con la invitación.
+- **Decidido:** chat dentro de la partida, para negociar los intercambios.
+- Pendiente: en partidas por turnos, ¿se avisa con una notificación cuando te toca jugar?
+- Pendiente: emparejamiento con desconocidos.
 
 ## 11. Negocio
 - **Decidido:** por ahora la app es gratis.
