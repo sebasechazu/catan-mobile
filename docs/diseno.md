@@ -40,7 +40,7 @@ Reglas que complican cada modo: ver [reglas/modos-de-juego.md](reglas/modos-de-j
 
 ## 5. Crear una partida
 - **Decidido:** al crear la partida se elige cuántos juegan (2 a 6) y la app muestra solo las versiones que sirven para esa cantidad. Tabla en [README.md](README.md#cantidad-de-jugadores-por-versión).
-- Pendiente: tablero fijo, variable o ambos.
+- **Decidido:** al crear la partida se elige el tablero: al azar o el tablero fijo para principiantes.
 - Pendiente: qué variantes opcionales se ofrecen (comerciar y construir combinados, ladrón amigable, cartas de eventos, etc.).
 - Pendiente: puntos para ganar configurables o fijos.
 
