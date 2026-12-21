@@ -83,6 +83,8 @@ Pendiente:
 
 **Decidido:** durante la partida, el juego marca dónde se puede construir y qué construcciones te alcanzan con las cartas que tenés.
 
+**Decidido:** al terminar la partida se muestra un resumen con datos curiosos (por ejemplo, qué números salieron más) y un botón de revancha.
+
 ## 9. Estilo visual y sonido
 - **Decidido:** gráficos en 3D, vistosos. Referencia: cómo se ve el juego de Monopoly en el celular.
 - **Decidido:** cámara fija, como en el Monopoly de Steam. El jugador no gira ni hace zoom: mira el tablero como a través de una cámara.
