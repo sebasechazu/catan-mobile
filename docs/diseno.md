@@ -81,6 +81,8 @@ Pendiente:
 
 **Decidido:** la app incluye un tutorial que enseña a jugar a quien nunca jugó Catán.
 
+**Decidido:** durante la partida, el juego marca dónde se puede construir y qué construcciones te alcanzan con las cartas que tenés.
+
 ## 9. Estilo visual y sonido
 - **Decidido:** gráficos en 3D, vistosos. Referencia: cómo se ve el juego de Monopoly en el celular.
 - **Decidido:** cámara fija, como en el Monopoly de Steam. El jugador no gira ni hace zoom: mira el tablero como a través de una cámara.
