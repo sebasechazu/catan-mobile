@@ -16,7 +16,8 @@ Pendiente: frase corta que resuma la experiencia que buscamos.
 ## 2. Plataforma y tecnología
 - **Decidido:** Android, en Kotlin.
 - **Decidido:** por ahora solo para celular. Tablet queda para más adelante.
-- Pendiente: versión mínima de Android y orientación de pantalla.
+- **Decidido:** se juega con el celular horizontal, con las cartas del jugador y el chat a los costados del tablero.
+- Pendiente: versión mínima de Android.
 - **Decidido:** por ahora la app sale solo en español.
 
 ## 3. Público
