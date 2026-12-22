@@ -12,11 +12,11 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-01 | Jugar contra la compu, también sin internet | v1 |
 | RF-02 | Jugar contra amigos online | v1 |
 | RF-03 | Mezclar amigos y compu en la misma partida | v1 |
-| RF-04 | Partidas en vivo, con 5 minutos por turno | v1 |
+| RF-04 | Partidas en vivo, con 5 minutos por turno y 1 minuto para descartar cuando sale un 7 (pausa el reloj del activo; vencido, descarte al azar) | v1 |
 | RF-05 | Partidas por turnos (asincrónicas), con 24 horas por turno | v1 |
 | RF-06 | Tener varias partidas por turnos abiertas a la vez | v1 |
 | RF-07 | Pausar una partida en vivo y seguirla otro día si todos los jugadores conectados votan que sí (excluye desconectados >30 s o bots); quien no vota en 1 min cuenta como no; al reanudar conserva el tiempo restante (mín. 2 min) y la pausada no ocupa el cupo de 1 partida en vivo | v1 |
-| RF-08 | Si vence el tiempo de un turno propio, la compu juega en contra: tira dados (si sale 7 descarta al azar y mueve el ladrón al desierto sin robar) o coloca al azar en colocación inicial, y el jugador pierde 1 carta al azar (si tiene); a la 3.ª vez seguida pasa a espectador y la compu lo reemplaza | v1 |
+| RF-08 | Si vence el tiempo de un turno propio, la compu juega en contra: tira dados (si sale 7 descarta al azar y mueve el ladrón al desierto sin robar, o lo deja ahí si ya estaba) o coloca al azar en colocación inicial, y el jugador pierde 1 carta de recurso al azar, que vuelve a la banca (si tiene); vencer después de tirar también cuenta; a la 3.ª vez seguida pasa a espectador, que ve solo lo público, y la compu lo reemplaza | v1 |
 | RF-09 | En vivo, si un jugador se desconecta, su reloj sigue corriendo y al vencer la compu juega en su contra hasta que vuelva | v1 |
 | RF-10 | En partidas por turnos: resumen al entrar; con el 7 se pausa el reloj del activo y se abre ventana paralela de 12 h para descartar (vencida, descarte al azar; al retomar, mín. 4 h al activo); ofertas y contraofertas (máx. 2 por hilo) vencen al terminar el turno | v1 |
 
@@ -25,9 +25,9 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 |---|---|---|
 | RF-11 | Elegir de 2 a 4 jugadores, solo con el juego base (de a 2 con la variante oficial "Catán para dos", que en la app se llama "Duelo en la isla") | v1 |
 | RF-12 | Elegir de 2 a 6 jugadores y ver solo las versiones que sirven para esa cantidad | Más adelante |
-| RF-13 | Elegir tablero al azar o tablero fijo para principiantes | v1 |
+| RF-13 | Elegir tablero al azar (números en la espiral oficial) o tablero fijo para principiantes; en los dos, cada jugador coloca sus primeros poblados | v1 |
 | RF-14 | Elegir dados al azar o mazo de dados (36 cartas; se rebaraja cuando quedan 5) | v1 |
-| RF-15 | Elegir reglas caseras fijas toda la partida (combinables): ladrón amigable (≤2 puntos visibles) y sin ladrón al principio (hasta que todos tengan 3 puntos visibles; antes no actúa ni el 7 ni los Caballeros). Variante "comerciar y construir combinados" siempre activa en v1 | v1 |
+| RF-15 | Elegir reglas caseras fijas toda la partida (combinables): ladrón amigable (no se pone al lado de quien tiene ≤2 puntos visibles ni le roba, sin proteger a los neutrales; [variante oficial](reglas/mercaderes-y-barbaros.md#4-ladrón-amigable-variante)) y sin ladrón al principio (hasta que todos tengan 3 puntos visibles, sin contar a los neutrales; antes no actúa ni el 7 ni los Caballeros). Variante "comerciar y construir combinados" siempre activa en v1 | v1 |
 | RF-16 | Puntos para ganar fijos en 10 | v1 |
 
 ### Reglas y contenido
@@ -69,10 +69,10 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | Id | Requisito | Versión |
 |---|---|---|
 | RF-36 | Estadísticas de partidas | v1 |
-| RF-37 | Ranking entre amigos por puntos de posición (solo partidas 100% humanas validadas online; las mixtas y contra compu dan XP/logros pero no ranking) | v1 |
+| RF-37 | Ranking entre amigos por puntos de posición (solo partidas 100% humanas validadas online; las mixtas y contra compu dan XP/logros pero no ranking); en un empate, los dos cobran el puesto más alto | v1 |
 | RF-38 | Nivel de jugador que sube con la experiencia; las partidas contra la compu también suman | v1 |
 | RF-39 | Logros que desbloquean avatares o diseños de piezas y se ven en el perfil | v1 |
-| RF-40 | Experiencia y logros de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario) | v1 |
+| RF-40 | Experiencia y logros de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario, que se reinicia a la medianoche de Argentina según el servidor y cuenta para el día en que se vuelve a conectar) | v1 |
 
 ### Distribución
 | Id | Requisito | Versión |
@@ -91,6 +91,6 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RNF-05 | Gráficos 3D tipo juguete, coloridos, con guiños retro de los 90; efectos de sonido sin música | v1 |
 | RNF-06 | Fácil de entender, también para chicos y adolescentes | v1 |
 | RNF-07 | Accesibilidad: colores para daltónicos, letra más grande y un símbolo propio por jugador en sus piezas | v1 |
-| RNF-08 | En partidas online, ningún jugador puede ver la mano ni las cartas ocultas de otro, ni manipular el azar (validado en servidor) | v1 |
+| RNF-08 | En partidas online, ningún jugador ni espectador puede ver la mano ni las cartas ocultas de otro, ni manipular el azar (validado en servidor) | v1 |
 | RNF-09 | Nombre propio: "Ovejas y Ladrillos", sin la palabra "Catán" | v1 |
 | RNF-10 | Tablet y modo "pasar el teléfono" (varios jugadores en un mismo celular) | Más adelante |

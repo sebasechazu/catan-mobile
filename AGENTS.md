@@ -16,10 +16,11 @@
 5. **Reglas de la v1 únicamente:**
    - [docs/reglas/base.md](docs/reglas/base.md)
    - [docs/reglas/beginner_board.json](docs/reglas/beginner_board.json)
-   - Sección 1 (*Catán para dos*) de [docs/reglas/mercaderes-y-barbaros.md](docs/reglas/mercaderes-y-barbaros.md)
+   - Secciones 1 (*Catán para dos*) y 4 (*Ladrón amigable*) de [docs/reglas/mercaderes-y-barbaros.md](docs/reglas/mercaderes-y-barbaros.md)
    - [docs/reglas/modos-de-juego.md](docs/reglas/modos-de-juego.md)
+6. [docs/plan-de-tests.md](docs/plan-de-tests.md) — qué hay que probar y en qué orden.
 
-> **Ignorar durante la v1:** `navegantes.md`, `ciudades-y-caballeros.md`, `exploradores-y-piratas.md`, `ampliacion-5-6.md` y secciones 2–10 de `mercaderes-y-barbaros.md`. Son para versiones futuras.
+> **Ignorar durante la v1:** `navegantes.md`, `ciudades-y-caballeros.md`, `exploradores-y-piratas.md`, `ampliacion-5-6.md` y las secciones 2, 3 y 5–10 de `mercaderes-y-barbaros.md`. Son para versiones futuras.
 
 ## Reglas de oro del proyecto
 - No usar la palabra "Catán" ni arte/logos oficiales dentro de la app (el nombre del juego es **Ovejas y Ladrillos**, y el modo de a dos es **Duelo en la isla**).

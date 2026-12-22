@@ -9,10 +9,11 @@
 | [arquitectura.md](arquitectura.md) | Arquitectura decidida, componentes y modelo de datos |
 | [pantallas.md](pantallas.md) | Flujo detallado de las 8 pantallas v1 (celular horizontal) |
 | [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) | Maqueta interactiva de referencia de las 8 pantallas |
+| [plan-de-tests.md](plan-de-tests.md) | Qué hay que probar: reglas, compu contra compu, online y a mano |
 | [decisiones/](decisiones/) | Registro de decisiones aceptadas (ADRs 0001–0003) |
 | [reglas/](reglas/) | Reglas del juego, como especificación para programar |
 
-> **Alcance v1:** para desarrollar la primera versión solo hacen falta [base.md](reglas/base.md), [beginner_board.json](reglas/beginner_board.json), la sección 1 (*Catán para dos*) de [mercaderes-y-barbaros.md](reglas/mercaderes-y-barbaros.md) y [modos-de-juego.md](reglas/modos-de-juego.md). Las demás expansiones y las ampliaciones 5-6 son para versiones posteriores.
+> **Alcance v1:** para desarrollar la primera versión solo hacen falta [base.md](reglas/base.md), [beginner_board.json](reglas/beginner_board.json), las secciones 1 (*Catán para dos*) y 4 (*Ladrón amigable*) de [mercaderes-y-barbaros.md](reglas/mercaderes-y-barbaros.md) y [modos-de-juego.md](reglas/modos-de-juego.md). Las demás expansiones y las ampliaciones 5-6 son para versiones posteriores.
 
 ## Reglas
 | Archivo | Contenido |

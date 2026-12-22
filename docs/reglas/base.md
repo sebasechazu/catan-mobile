@@ -77,13 +77,13 @@ El tablero base tiene 19 hexágonos, 54 vértices y 72 aristas.
 ## 3. Armado del tablero
 
 ### Armado para principiantes
-El reglamento trae un tablero fijo dibujado (terrenos, números, puertos y posiciones iniciales de cada color). Sirve como "mapa recomendado" para la primera partida. En la app se carga desde [beginner_board.json](beginner_board.json), que por ahora tiene terrenos, números y puertos, pero no las posiciones iniciales.
+El reglamento trae un tablero fijo dibujado (terrenos, números, puertos y posiciones iniciales de cada color). Sirve como "mapa recomendado" para la primera partida. En la app se carga desde [beginner_board.json](beginner_board.json), que tiene terrenos, números y puertos. No trae piezas puestas: en la v1 cada jugador coloca sus primeros poblados y caminos, como en la sección 4.
 
 ### Armado variable
 1. Mezclar los 19 hexágonos y ubicarlos al azar.
 2. Ubicar los 9 puertos al azar en los lugares de puerto del marco.
-3. Poner las fichas de número por orden alfabético: empezar en un hexágono de una esquina y seguir en espiral en sentido antihorario hacia el centro, saltando el desierto.
-4. Variante totalmente al azar: poner las fichas mezcladas y después intercambiar las necesarias para que **no queden dos números rojos (6 y 8) en hexágonos vecinos**.
+3. Poner las fichas de número por orden alfabético: empezar en un hexágono de una esquina y seguir en espiral en sentido antihorario hacia el centro, saltando el desierto. **Es la forma que usa la app en la v1:** con la secuencia de la sección 1, el 6 y el 8 nunca quedan vecinos.
+4. Variante totalmente al azar (no se usa en la v1): poner las fichas mezcladas y después intercambiar las necesarias para que **no queden dos números rojos (6 y 8) en hexágonos vecinos**.
 
 ### Preparación común
 - Recursos en 5 pilas boca arriba (la "banca").
@@ -130,7 +130,7 @@ Además:
 Si la suma es 7:
 1. Nadie produce.
 2. **Descarte:** cada jugador con **más de 7 cartas de recurso** en la mano descarta la mitad, redondeando hacia abajo (8 → descarta 4, 9 → 4, 11 → 5). Las cartas de desarrollo no cuentan. Cada jugador elige qué descarta. Esto afecta a **todos**, no solo al que tiró.
-3. **Mover el ladrón (obligatorio):** el que tiró lo mueve a **otro** hexágono (no puede dejarlo donde está). Puede ir al desierto.
+3. **Mover el ladrón (obligatorio):** el que tiró lo mueve a **otro** hexágono (no puede dejarlo donde está, salvo cuando juega la compu por tiempo vencido: ver [diseno.md, sección 3](../diseno.md#desconexión-y-vencimiento-de-tiempo)). Puede ir al desierto.
 4. **Robar:** el que lo movió elige a un rival que tenga poblado o ciudad pegado al hexágono nuevo y le saca **1 carta de recurso al azar**. Si hay varios rivales, elige a uno. Si ese rival no tiene cartas, no roba nada. No se roba a uno mismo.
 5. Después, el turno sigue con comercio y construcción.
 
@@ -246,7 +246,7 @@ Para programar: es el recorrido más largo **sin repetir aristas** en el grafo d
 ## 12. Gran Ejército (2 puntos)
 - La gana el primero que tenga **3 Caballeros jugados** (boca arriba). Los que tenés en la mano no cuentan.
 - Otro jugador se la saca cuando tiene **más** Caballeros jugados que el dueño (empatar no alcanza).
-- Los Caballeros jugados no se pierden nunca, así que esta carta solo cambia de mano por superación.
+- Con 3 o 4 jugadores, los Caballeros jugados no se pierden nunca, así que esta carta solo cambia de mano por superación. De a dos se pueden descartar: ver [mercaderes-y-barbaros.md, sección 1](mercaderes-y-barbaros.md#1-catán-para-dos-variante-oficial-de-2-jugadores).
 
 ---
 
@@ -292,7 +292,7 @@ Ya mencionados arriba, juntos acá para la lista de pruebas:
 17. **Banca sin recursos al comerciar o con Año de abundancia:** no podés pedir a la banca un recurso del que no quedan cartas.
 18. **Construcción de carreteras con pocos caminos:** si te queda 1 o 0 caminos en tu reserva, la carta igual se consume y colocás solo los que puedas.
 19. **Monopolio sin efecto:** si nadie tiene el recurso elegido, la carta igual se gasta.
-20. **Generación de tablero sin 6/8 vecinos:** usar un algoritmo acotado (*backtracking* o reintentos con tope) para garantizar que nunca quede en bucle infinito.
+20. **Generación de tablero sin 6/8 vecinos:** la espiral oficial ya lo garantiza. Si más adelante se usa la variante totalmente al azar, usar un algoritmo acotado (*backtracking* o reintentos con tope) para garantizar que nunca quede en bucle infinito.
 
 ---
 
