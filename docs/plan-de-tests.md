@@ -10,8 +10,6 @@ Es solo planificación: dice qué probar, no cómo programarlo. El orden es el d
 
 Entre paréntesis va de dónde sale: “base” es [base.md](reglas/base.md), “dos” es la sección 1 de [mercaderes-y-barbaros.md](reglas/mercaderes-y-barbaros.md), “diseño” es [diseno.md](diseno.md), y RF y RNF son los [requisitos](requisitos.md). “Caso 3” es el tercero de la lista de base §15.
 
-La marca ⚠ señala un fallo que los documentos todavía no resuelven. Está explicado al final, en [Preguntas abiertas](#preguntas-abiertas).
-
 ## 1. Motor de reglas
 
 Se prueba solo `catan-core`, sin celular ni internet. Cada prueba arma una situación, hace una jugada y compara el resultado. Los dados y los mazos los fija la prueba, así siempre da lo mismo.
@@ -255,7 +253,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Fallo:** Se rechaza entrar a una segunda partida en vivo.
 - [ ] **O15. Solo juegan juntas las versiones compatibles.** (RF-43)
     - **Éxito:** Con distinta `appVersion` se entra igual.
-    - **Fallo:** Con distinta `protocolVersion` no se entra al online hasta actualizar. ⚠
+    - **Fallo:** Con distinta `protocolVersion` no se entra al online hasta actualizar. En partidas por turnos, el reloj de quien no actualizó se frena 24 horas como máximo. Si para entonces no actualizó, lo reemplaza la compu, sin esperar tres turnos vencidos.
 - [ ] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34)
     - **Éxito:** Avisan cuando te toca, cuando tenés que descartar y cuando te invitan sin tener la app abierta.
     - **Fallo:** Si el aviso no llega o no diste permiso, la partida igual aparece primera al abrir la app. El reloj no espera al aviso.
@@ -332,11 +330,3 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
     - **Fallo:** Si se cerró en medio de una jugada, esa jugada quedó entera o no quedó.
 
 No llevan prueba propia RF-21, RNF-01 y RNF-04, porque son decisiones. RF-12, RF-18 y RNF-10 son para más adelante.
-
-## Preguntas abiertas
-
-Queda un caso que los documentos no resuelven. La última columna es una sugerencia, no una decisión. Los otros siete se cerraron el 22 de diciembre de 2026 y ya están en las pruebas.
-
-| Pregunta | Qué falta definir | Prueba | Sugerencia |
-| --- | --- | --- | --- |
-| Versión incompatible | ¿Qué pasa con las partidas por turnos abiertas de quien no actualizó? | O15 | Se frena su reloj, hasta 7 días. Después lo reemplaza la compu |
