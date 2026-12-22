@@ -30,3 +30,6 @@ En planificación. Por ahora solo hay documentación: todavía no hay código.
 
 ## Aviso
 CATAN es una marca de CATAN GmbH. Este es un proyecto personal, sin relación con sus dueños. Las reglas de `docs/reglas/` son resúmenes propios; los reglamentos oficiales están en https://www.catan.com/understand-catan/game-rules
+
+## Licencia
+Todos los derechos reservados. Se puede ver el proyecto, pero no usarlo, copiarlo, modificarlo ni distribuirlo sin permiso escrito del autor. Ver [LICENSE](LICENSE).
