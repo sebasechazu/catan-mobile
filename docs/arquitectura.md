@@ -34,9 +34,5 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
 - **¿Cómo se agregan las expansiones como módulos?** El motor funciona como un reducer determinista `(GameState, GameCommand, Rng) -> Result<Pair<GameState, List<GameEvent>>>` con hooks de reglas (`RuleSet`). Los eventos alimentan animaciones 3D, efectos de sonido, resumen al entrar, estadísticas y logros.
 - **¿Cómo funciona la distribución por APK y los links de invitación?** GitHub Actions publica el APK firmado en GitHub Releases y actualiza `latest.json` en Firebase Hosting; la app lee `latest.json` al abrirse y ofrece abrir la descarga en el navegador. Se separa `appVersion` de `protocolVersion`. Los links de invitación usan App Links con página web de respaldo en Firebase Hosting.
 
-## Alternativas evaluadas
-- **AWS serverless (Amplify Gen 2 / Lambda Kotlin + DynamoDB + EventBridge Scheduler + Cognito):** también tiene capa *Always Free* permanente y ejecuta Kotlin en Lambda, pero agrega complejidad (IAM, API Gateway/AppSync) e igual requiere FCM para push en Android. Descartado por simplicidad a favor de Firebase + Cloud Run.
-- **Godot 4 + Godot-JVM:** descartado en [0002](decisiones/0002-motor-3d.md) por fricción con plugins de terceros para Firebase/Google/FCM.
-
 ## Modelo de datos (alto nivel)
 Entidades principales de `catan-core`: `Board` (hexágonos axiales, vértices, aristas, puertos), `GameConfig` (jugadores, mapa, origen de números, reglas caseras, `protocolVersion`), `GameState` (fase, jugador activo, piezas, manos privadas, mazo, ladrón, ofertas de comercio, `pendingResponses`, `pauseVote`, `turnDeadlineAt`), `GameCommand`, `GameEvent` y `PlayerGameView`.
