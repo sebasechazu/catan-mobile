@@ -28,7 +28,7 @@ Son los puntos delicados en online y, sobre todo, en asincrónico, porque la par
 - La fase de construcción especial de la edición vieja multiplica las esperas; la de jugadores emparejados las reduce a dos jugadores por turno.
 
 ## 3. Notas para el modo en vivo online
-- El descarte por el 7 se puede hacer en paralelo (todos a la vez).
+- El descarte por el 7 se hace en paralelo (todos a la vez), con 1 minuto de plazo; después se descarta al azar.
 - Las ofertas de comercio necesitan mostrarse a todos y poder retirarse.
 - Si un jugador se desconecta, su reloj de 5 min sigue corriendo; al vencer, la compu juega en su contra hasta que vuelva (ver [diseno.md](../diseno.md)).
 

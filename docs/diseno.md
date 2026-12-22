@@ -33,12 +33,14 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - Al pausar se guarda el tiempo restante del turno; al reanudar, el jugador activo conserva ese tiempo (mínimo 2 minutos).
 
 ### Desconexión y vencimiento de tiempo
+- En vivo, si sale un **7**, los afectados tienen **1 minuto** para descartar. Si no eligen a tiempo, se descarta al azar.
 - En vivo, si alguien se desconecta, su reloj de 5 min sigue corriendo; al vencer, la compu juega en su contra hasta que vuelva.
 - Cuando vence el tiempo de un **turno propio**, la partida no se cancela; la compu juega en contra:
-  - En fase de **tirar/jugar:** solo tira los dados (no construye ni comercia). Si sale 7, descarta al azar y mueve el ladrón al desierto (sin robar).
+  - En fase de **tirar/jugar:** solo tira los dados (no construye ni comercia). Si sale 7, descarta al azar y mueve el ladrón al desierto (sin robar). Si ya está en el desierto, se queda ahí.
   - En **colocación inicial:** coloca en un vértice/arista legal al azar de bajo puntaje.
-  - Pierde 1 carta al azar (si tiene 0, no pierde nada).
-  - A la **tercera vez seguida** en turnos propios, la compu lo reemplaza del todo, queda como espectador y la partida sigue. (Vencer un descarte ajeno por 7 no suma a ese contador.)
+  - Pierde 1 carta de **recurso** al azar, que vuelve a la banca (si tiene 0, no pierde nada).
+  - Si el tiempo vence **después de tirar**, no se tira de nuevo, pero también pierde la carta y el turno cuenta para el reemplazo.
+  - A la **tercera vez seguida** en turnos propios, la compu lo reemplaza del todo, queda como espectador (ve solo la información pública, sin las cartas de nadie) y la partida sigue. (Vencer un descarte ajeno por 7 no suma a ese contador.)
 
 ### Partidas por turnos (asincrónicas)
 - Al entrar, resumen rápido de lo ocurrido desde el último turno propio.
@@ -48,13 +50,13 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 ## 4. Crear una partida (v1)
 - **Jugadores:** 2, 3 o 4. De a 2, el modo se llama **Duelo en la isla** en la app y usa la variante oficial *Catán para dos* ([mercaderes-y-barbaros.md §1](reglas/mercaderes-y-barbaros.md#1-catán-para-dos-variante-oficial-de-2-jugadores)).
   - En versiones futuras (5-6 y expansiones), mostrar solo las versiones compatibles según [docs/README.md](README.md#cantidad-de-jugadores-por-versión).
-- **Tablero:** al azar o fijo para principiantes ([reglas/beginner_board.json](reglas/beginner_board.json)).
+- **Tablero:** al azar (con los números en la espiral oficial, [base.md §3](reglas/base.md#3-armado-del-tablero)) o fijo para principiantes ([reglas/beginner_board.json](reglas/beginner_board.json)). En los dos, cada jugador coloca sus primeros poblados.
 - **Origen de números:** dados al azar (2d6) o mazo de dados (36 cartas, se vuelve a mezclar cuando quedan 5).
 - **Puntos para ganar:** fijos en 10.
 - **Variante activa siempre en v1:** *comerciar y construir combinados* (en cualquier orden y varias veces en el mismo turno).
 - **Reglas caseras opcionales** (fijas toda la partida, combinables entre sí):
-  - **Ladrón amigable:** no roba ni bloquea a quien tiene **2 puntos visibles o menos** (no cuenta cartas de PV ocultas).
-  - **Sin ladrón al principio:** el ladrón no actúa hasta que todos tengan **3 puntos visibles**. Antes de eso, si sale 7 no hay descarte ni robo; los Caballeros se pueden comprar pero no jugar.
+  - **Ladrón amigable:** el ladrón no puede ponerse al lado de un poblado de quien tiene **2 puntos visibles o menos** (no cuenta cartas de PV ocultas), ni robarle. Si no hay otro lugar, va al desierto o se queda ahí. Es la variante oficial de [mercaderes-y-barbaros.md §4](reglas/mercaderes-y-barbaros.md#4-ladrón-amigable-variante).
+  - **Sin ladrón al principio:** el ladrón no actúa hasta que todos tengan **3 puntos visibles** (de a dos cuentan solo los dos jugadores, no los neutrales). Antes de eso, si sale 7 no hay descarte ni robo; los Caballeros se pueden comprar pero no jugar.
 
 ## 5. Contenido y versiones
 - **v1:** solo juego base (2–4 jugadores).
@@ -99,12 +101,13 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 ## 10. Progreso, estadísticas, ranking y logros
 - **Estadísticas** de partidas por jugador y resumen al final de cada partida.
 - **Ranking entre amigos** (solo partidas **100% humanas** desde el inicio, validadas online; si un amigo es reemplazado por compu en medio de la partida igual cuenta; partidas contra compu y mixtas dan XP/logros pero no ranking):
+  - Si hay empate en puntos, los empatados cobran el puesto más alto.
   - **2 jugadores:** 1.° `+3`, 2.° `0`
   - **3 jugadores:** 1.° `+3`, 2.° `+1`, 3.° `0`
   - **4 jugadores:** 1.° `+3`, 2.° `+2`, 3.° `+1`, 4.° `0`
 - **Nivel y XP:**
   - `50 XP` por terminar una partida + `50 XP` por ganar + `25 XP` bonus si es online.
-  - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**.
+  - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**. El día cambia a la medianoche de Argentina, según el servidor.
   - Fórmula de nivel simple: `xpParaSubir(nivel) = 100 * nivel` (nivel 1→2: 100 XP, 2→3: 200 XP, etc.).
 - **10 logros iniciales (v1)** (visibles en el perfil; desbloquean avatares o skins de piezas):
   1. *Primera colonia:* ganar tu primera partida.

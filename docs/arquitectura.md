@@ -20,7 +20,7 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
   ├── Firebase Auth (Google Sign-In vía Credential Manager)
   ├── Firestore (estado público, PlayerGameView filtrada, chat, amigos, ranking)
   ├── Cloud Run (Ktor + catan-core: valida comandos, RNG, estado oculto, IA)
-  ├── Cloud Tasks (timers exactos: 5 min, 24 h, 12 h descarte, 1 min pausa)
+  ├── Cloud Tasks (timers exactos: 5 min, 24 h, 12 h o 1 min descarte, 1 min pausa)
   ├── FCM (notificaciones push gratis: turno, descarte, invitaciones, ofertas)
   └── Firebase Hosting (latest.json para actualizar APK + assetlinks.json / web de invitación)
 ```
