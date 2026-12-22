@@ -33,7 +33,7 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - Al pausar se guarda el tiempo restante del turno; al reanudar, el jugador activo conserva ese tiempo (mínimo 2 minutos).
 
 ### Desconexión y vencimiento de tiempo
-- En vivo, si sale un **7**, los afectados tienen **1 minuto** para descartar. Si no eligen a tiempo, se descarta al azar.
+- En vivo, si sale un **7**, los afectados tienen **1 minuto** para descartar, y mientras tanto se pausa el reloj de quien está jugando. Si no eligen a tiempo, se descarta al azar.
 - En vivo, si alguien se desconecta, su reloj de 5 min sigue corriendo; al vencer, la compu juega en su contra hasta que vuelva.
 - Cuando vence el tiempo de un **turno propio**, la partida no se cancela; la compu juega en contra:
   - En fase de **tirar/jugar:** solo tira los dados (no construye ni comercia). Si sale 7, descarta al azar y mueve el ladrón al desierto (sin robar). Si ya está en el desierto, se queda ahí.
@@ -107,7 +107,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
   - **4 jugadores:** 1.° `+3`, 2.° `+2`, 3.° `+1`, 4.° `0`
 - **Nivel y XP:**
   - `50 XP` por terminar una partida + `50 XP` por ganar + `25 XP` bonus si es online.
-  - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**. El día cambia a la medianoche de Argentina, según el servidor.
+  - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**. El día cambia a la medianoche de Argentina, según el servidor, y lo jugado sin internet cuenta para el día en que se vuelve a conectar.
   - Fórmula de nivel simple: `xpParaSubir(nivel) = 100 * nivel` (nivel 1→2: 100 XP, 2→3: 200 XP, etc.).
 - **10 logros iniciales (v1)** (visibles en el perfil; desbloquean avatares o skins de piezas):
   1. *Primera colonia:* ganar tu primera partida.

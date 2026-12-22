@@ -12,7 +12,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-01 | Jugar contra la compu, también sin internet | v1 |
 | RF-02 | Jugar contra amigos online | v1 |
 | RF-03 | Mezclar amigos y compu en la misma partida | v1 |
-| RF-04 | Partidas en vivo, con 5 minutos por turno y 1 minuto para descartar cuando sale un 7 (vencido, descarte al azar) | v1 |
+| RF-04 | Partidas en vivo, con 5 minutos por turno y 1 minuto para descartar cuando sale un 7 (pausa el reloj del activo; vencido, descarte al azar) | v1 |
 | RF-05 | Partidas por turnos (asincrónicas), con 24 horas por turno | v1 |
 | RF-06 | Tener varias partidas por turnos abiertas a la vez | v1 |
 | RF-07 | Pausar una partida en vivo y seguirla otro día si todos los jugadores conectados votan que sí (excluye desconectados >30 s o bots); quien no vota en 1 min cuenta como no; al reanudar conserva el tiempo restante (mín. 2 min) y la pausada no ocupa el cupo de 1 partida en vivo | v1 |
@@ -72,7 +72,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-37 | Ranking entre amigos por puntos de posición (solo partidas 100% humanas validadas online; las mixtas y contra compu dan XP/logros pero no ranking); en un empate, los dos cobran el puesto más alto | v1 |
 | RF-38 | Nivel de jugador que sube con la experiencia; las partidas contra la compu también suman | v1 |
 | RF-39 | Logros que desbloquean avatares o diseños de piezas y se ven en el perfil | v1 |
-| RF-40 | Experiencia y logros de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario, que se reinicia a la medianoche de Argentina según el servidor) | v1 |
+| RF-40 | Experiencia y logros de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario, que se reinicia a la medianoche de Argentina según el servidor y cuenta para el día en que se vuelve a conectar) | v1 |
 
 ### Distribución
 | Id | Requisito | Versión |

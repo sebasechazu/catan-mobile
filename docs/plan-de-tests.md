@@ -113,7 +113,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [ ] **O07. El turno vence aunque la app esté cerrada.** A los 5 minutos en vivo y a las 24 horas por turnos. (RF-04, RF-05, RF-08)
 - [ ] **O08. Una jugada justo al vencer no rompe la partida.** Vale la jugada o el vencimiento, nunca los dos. (RF-08)
 - [ ] **O09. El 7 por turnos respeta los plazos.** Se frena el reloj del activo y hay 12 horas para descartar. Después se descarta al azar, y el activo retoma con 4 horas como mínimo. (RF-10)
-- [ ] **O10. El 7 en vivo no traba la partida.** Hay 1 minuto para descartar. Si alguien no elige, se descarta al azar y el juego sigue. (RF-04)
+- [ ] **O10. El 7 en vivo no traba la partida.** Hay 1 minuto para descartar, y mientras tanto se frena el reloj de quien está jugando. Si alguien no elige, se descarta al azar y el juego sigue. (RF-04)
 - [ ] **O11. La pausa necesita a todos los conectados.** No votar en 1 minuto es un no. Los desconectados hace más de 30 segundos y la compu no cuentan. Al volver quedan 2 minutos como mínimo. (RF-07)
 - [ ] **O12. Quien se desconecta puede volver.** Su reloj sigue corriendo. Si vence, la compu solo tira los dados y él pierde 1 carta, como en M40. Al volver retoma su lugar, si no fue reemplazado. (RF-09)
 
@@ -125,7 +125,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [ ] **O16. Llegan las notificaciones.** Cuando te toca y cuando te invitan sin tener la app abierta. (RF-33, RF-34)
 - [ ] **O17. El ranking suma solo partidas 100% humanas.** Una mixta no suma. Una en la que la compu reemplazó a alguien sí. Los puntos coinciden con la tabla para 2, 3 y 4 jugadores. Si dos empatan, los dos cobran el puesto más alto. (RF-37)
 - [ ] **O18. La experiencia se calcula bien.** 50 por terminar, 50 más por ganar y 25 más si es online. Del nivel 1 al 2 hacen falta 100, y del 2 al 3, 200. (RF-38)
-- [ ] **O19. Lo jugado sin internet se suma una sola vez.** Sincronizar dos veces no duplica, y el tope es de 200 por día y se reinicia a la medianoche de Argentina. (RF-40)
+- [ ] **O19. Lo jugado sin internet se suma una sola vez.** Sincronizar dos veces no duplica, y el tope es de 200 por día y se reinicia a la medianoche de Argentina. Lo jugado otro día cuenta para el día en que se vuelve a conectar. (RF-40)
 - [ ] **O20. Cada logro se desbloquea en su momento.** Con 9 cartas robadas todavía no, con 10 sí. Se prueban los 10 logros y las estadísticas. (RF-36, RF-39)
 
 ## 4. A mano en el celular
