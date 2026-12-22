@@ -21,7 +21,7 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
   ├── Firestore (estado público, PlayerGameView filtrada, chat, amigos, ranking)
   ├── Cloud Run (Ktor + catan-core: valida comandos, RNG, estado oculto, IA)
   ├── Cloud Tasks (timers exactos: 5 min, 24 h, 12 h o 1 min descarte, 1 min pausa)
-  ├── FCM (notificaciones push gratis: turno, descarte, invitaciones, ofertas)
+  ├── FCM (notificaciones push gratis: turno, descarte, invitaciones y, por turnos, ofertas)
   └── Firebase Hosting (latest.json para actualizar APK + assetlinks.json / web de invitación)
 ```
 
@@ -29,7 +29,7 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
 - **¿Dónde viven las reglas del juego?** En el módulo `catan-core` (Kotlin puro, sin dependencias de Android), compartido entre el cliente (modo offline y tests) y el servidor en Cloud Run (modo online). No se duplican reglas.
 - **¿Cómo se sortean dados y mazos sin trampas?** En partidas online, **solo** en Cloud Run. El estado completo (`ServerGameState`) se guarda en una colección privada inaccesible al cliente; cada jugador recibe una proyección filtrada (`PlayerGameView`) donde solo ve sus propias cartas y la cantidad de cartas de los demás.
 - **¿Cómo se manejan los relojes y timeouts con la app cerrada?** Cloud Tasks programa la ejecución exacta al `deadlineAt` de cada turno/descarte/voto de pausa y llama a Cloud Run. Si el servidor estuvo caído, al volver no castiga los turnos que vencieron durante la caída y le da al jugador activo un nuevo `deadlineAt` ([diseño §3](diseno.md#desconexión-y-vencimiento-de-tiempo)).
-- **¿Cómo se avisa "es tu turno"?** Cloud Run envía una notificación push vía FCM v1 al cambiar el turno, al pedir descarte, al recibir una invitación o una oferta de comercio.
+- **¿Cómo se avisa "es tu turno"?** Cloud Run envía una notificación push vía FCM v1 al cambiar el turno, al pedir descarte, al recibir una invitación o, solo en partidas por turnos, una oferta de comercio.
 - **¿Cómo se representan los mapas?** Con coordenadas hexagonales axiales `(q, r)` en JSON declarativos (`VertexId` y `EdgeId` derivados canónicamente). El mismo modelo sirve para el mapa base (19 hex), 5-6 (30 hex) y las expansiones.
 - **¿Cómo se agregan las expansiones como módulos?** El motor funciona como un reducer determinista `(GameState, GameCommand, Rng) -> Result<Pair<GameState, List<GameEvent>>>` con hooks de reglas (`RuleSet`). Los eventos alimentan animaciones 3D, efectos de sonido, resumen al entrar, estadísticas y logros.
 - **¿Cómo funciona la distribución por APK y los links de invitación?** GitHub Actions publica el APK firmado en GitHub Releases y actualiza `latest.json` en Firebase Hosting; la app lee `latest.json` al abrirse y ofrece abrir la descarga en el navegador. Se separa `appVersion` de `protocolVersion`. Los links de invitación usan App Links con página web de respaldo en Firebase Hosting.

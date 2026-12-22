@@ -38,7 +38,7 @@ Inicio / Login (Google o Invitado local)
 
 3. **Crear partida**
    - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Duelo en la isla*, el modo de a dos).
-   - Modo: **Contra compu** (offline u online), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**.
+   - Modo: **Contra compu** (siempre en el celular, sin internet), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**.
    - Tablero: **Al azar** o **Principiantes**.
    - Números: **Dados al azar** o **Mazo de dados (36)**.
    - Reglas caseras (switches combinables): **Ladrón amigable** y **Sin ladrón al principio**.

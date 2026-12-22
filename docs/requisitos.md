@@ -9,7 +9,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 ### Modos de juego
 | Id | Requisito | Versión |
 |---|---|---|
-| RF-01 | Jugar contra la compu, también sin internet | v1 |
+| RF-01 | Jugar contra la compu, también sin internet. Si no hay otros humanos, la partida se juega siempre en el celular, sin pasar por el servidor | v1 |
 | RF-02 | Jugar contra amigos online | v1 |
 | RF-03 | Mezclar amigos y compu en la misma partida | v1 |
 | RF-04 | Partidas en vivo, con 5 minutos por turno y 1 minuto para descartar cuando sale un 7 (pausa el reloj del activo; vencido, descarte al azar) | v1 |
@@ -58,11 +58,11 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 ### Cuentas, amigos y comunicación
 | Id | Requisito | Versión |
 |---|---|---|
-| RF-30 | Entrar con Google; si no hay internet la primera vez, o si Google falla, permitir invitado local contra la compu y vincular después; si la cuenta ya tenía perfil, se le suma lo del invitado | v1 |
+| RF-30 | Entrar con Google; si no hay internet la primera vez, o si Google falla, permitir invitado local contra la compu y vincular después; al vincular, el invitado conserva toda su experiencia, sus logros y sus estadísticas, sin tope y una sola vez; si la cuenta ya tenía perfil, se le suman | v1 |
 | RF-31 | Perfil con avatar y color preferido (si dos jugadores chocan en el lobby, al segundo se le asigna otro libre editable antes de empezar) | v1 |
 | RF-32 | Lista de amigos; agregar por nombre de usuario o con un link de invitación | v1 |
 | RF-33 | Invitar a una partida: dentro de la app si el amigo está conectado, con notificación al celular si no | v1 |
-| RF-34 | Notificación al celular cuando te toca jugar en una partida por turnos | v1 |
+| RF-34 | Notificación al celular, en partidas por turnos, cuando te toca jugar, cuando tenés que descartar y cuando te llega una oferta de comercio | v1 |
 | RF-35 | Chat en la partida con texto, frases rápidas y emojis | v1 |
 
 ### Progreso
@@ -70,9 +70,9 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 |---|---|---|
 | RF-36 | Estadísticas de partidas | v1 |
 | RF-37 | Ranking entre amigos por puntos de posición (solo partidas 100% humanas validadas online; las mixtas y contra compu dan XP/logros pero no ranking, y las cerradas porque no quedó ningún humano tampoco suman); en un empate, los dos cobran el puesto más alto | v1 |
-| RF-38 | Nivel de jugador que sube con la experiencia; las partidas contra la compu también suman; quien fue reemplazado por la compu no cobra XP por esa partida | v1 |
+| RF-38 | Nivel de jugador que sube con la experiencia; las jugadas solo contra la compu también suman, sin el bono de online; quien fue reemplazado por la compu no cobra XP por esa partida | v1 |
 | RF-39 | Logros que desbloquean avatares o diseños de piezas y se ven en el perfil | v1 |
-| RF-40 | Experiencia y logros de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario, que se reinicia a la medianoche de Argentina según el servidor y cuenta para el día en que se vuelve a conectar) | v1 |
+| RF-40 | Experiencia, logros y estadísticas de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario de experiencia, que se reinicia a la medianoche de Argentina según el servidor y cuenta para el día en que se vuelve a conectar; el tope no corre para lo jugado como invitado antes de vincular) | v1 |
 
 ### Distribución
 | Id | Requisito | Versión |

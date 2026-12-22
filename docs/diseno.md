@@ -20,7 +20,7 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - Solo **español**.
 
 ## 3. Modos de juego
-- Contra la computadora (funciona **sin internet**; XP y logros se sincronizan al volver la conexión).
+- Contra la computadora: se juega siempre en el celular, **sin internet** y sin el bono de XP de online. XP, logros y estadísticas se sincronizan al volver la conexión.
 - Contra amigos online.
 - Mezclando amigos y compu en la misma partida (ej. 2 amigos + 2 compus).
 - Partidas **en vivo** (5 min/turno) o **por turnos / asincrónicas** (24 h/turno).
@@ -95,11 +95,11 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - Arte e identidad visual 100% propios (no usar nombre, logo ni arte de CATAN).
 
 ## 9. Cuentas, amigos y comunicación
-- Inicio de sesión con **Google**. Si no hay internet la primera vez, o si Google falla, permite **invitado local** contra la compu y vincular Google después. Si esa cuenta de Google ya tenía perfil, se le suma lo que hizo el invitado (con el tope diario de XP de §10).
+- Inicio de sesión con **Google**. Si no hay internet la primera vez, o si Google falla, permite **invitado local** contra la compu y vincular Google después. Al vincular, conserva **toda** su experiencia, sus logros y sus estadísticas, una sola vez y sin el tope diario de §10. Si esa cuenta de Google ya tenía perfil, se le suma todo eso.
 - Perfil con **avatar** y **color preferido**. Si dos jugadores chocan en el lobby, el primero lo conserva y al segundo se le asigna otro libre (editable antes de empezar).
 - **Lista de amigos:** buscar por nombre de usuario único o compartir link de invitación (ej. WhatsApp, con página web de respaldo si todavía no tiene la app).
 - Invitaciones dentro de la app si el amigo está conectado; **notificación push** si no lo está.
-- Push cuando te toca jugar en partidas por turnos.
+- Push en partidas por turnos: cuando te toca jugar, cuando tenés que descartar y cuando te llega una oferta de comercio. En vivo, las ofertas no mandan push.
 - **Chat dentro de la partida:** texto, frases rápidas prearmadas y emojis.
 - **Comercio entre jugadores:** ofrecer a todos o a jugadores elegidos, con contraofertas (máx. 2 por hilo).
 
@@ -111,8 +111,8 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
   - **3 jugadores:** 1.° `+3`, 2.° `+1`, 3.° `0`
   - **4 jugadores:** 1.° `+3`, 2.° `+2`, 3.° `+1`, 4.° `0`
 - **Nivel y XP:**
-  - `50 XP` por terminar una partida + `50 XP` por ganar + `25 XP` bonus si es online. Quien fue reemplazado por la compu no cobra XP por esa partida.
-  - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**. El día cambia a la medianoche de Argentina, según el servidor, y lo jugado sin internet cuenta para el día en que se vuelve a conectar.
+  - `50 XP` por terminar una partida + `50 XP` por ganar + `25 XP` bonus si es online (jugar solo contra la compu nunca lo es). Quien fue reemplazado por la compu no cobra XP por esa partida.
+  - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**, que corre para lo jugado después de vincular Google (lo del invitado pasa entero, §9). El día cambia a la medianoche de Argentina, según el servidor, y lo jugado sin internet cuenta para el día en que se vuelve a conectar.
   - Fórmula de nivel simple: `xpParaSubir(nivel) = 100 * nivel` (nivel 1→2: 100 XP, 2→3: 200 XP, etc.).
 - **10 logros iniciales (v1)** (visibles en el perfil; desbloquean avatares o skins de piezas):
   1. *Primera colonia:* ganar tu primera partida.

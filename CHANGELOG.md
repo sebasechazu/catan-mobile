@@ -15,6 +15,9 @@
 - 13 imágenes 3D tipo juguete e iconos propios para 2, 3 y 4 jugadores.
 
 ### Cambiado
+- Al vincular Google, el invitado conserva toda su experiencia, sus logros y sus estadísticas, sin tope y una sola vez.
+- Jugar solo contra la compu es siempre sin internet y sin el bono de online.
+- Las ofertas de comercio mandan notificación solo en partidas por turnos.
 - El modo de a dos se llama "Duelo en la isla" en la app.
 - El ladrón amigable sigue la variante oficial (`mercaderes-y-barbaros.md` §4).
 

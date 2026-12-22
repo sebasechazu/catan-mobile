@@ -2,7 +2,7 @@
 
 Última actualización: 2026-12-22
 
-Propuesta para construir la v1 de a partes, empezando por jugar contra la compu sin internet. No cambia el alcance ni las reglas: solo reparte lo que ya está en [requisitos.md](requisitos.md), [pantallas.md](pantallas.md) y [plan-de-tests.md](plan-de-tests.md). No tiene fechas.
+Orden para construir la v1 de a partes, empezando por jugar contra la compu sin internet. No cambia el alcance ni las reglas: solo reparte lo que ya está en [requisitos.md](requisitos.md), [pantallas.md](pantallas.md) y [plan-de-tests.md](plan-de-tests.md). No tiene fechas.
 
 | Etapa | Qué se puede jugar al terminarla | Requisitos | Pruebas |
 |---|---|---|---|
@@ -85,10 +85,9 @@ Propuesta para construir la v1 de a partes, empezando por jugar contra la compu 
 - Pruebas: M42 sin el ranking, O02 sin notificaciones ni resumen, O04 y A07 sin el chat, O07 y O24 en vivo, O14 con una sola partida en vivo, y O15 sin el reloj de partidas por turnos.
 
 **Necesita antes:**
-- La etapa 2, porque lo que ganó el invitado se pasa a la cuenta de Google.
+- La etapa 2, porque todo lo que ganó el invitado se pasa a la cuenta de Google.
 - Firebase en el plan pago, con tarjeta y alerta de $1, y el servidor ([decisión 0003](decisiones/0003-backend-firebase-cloud-run.md)).
 - La página web que abre el link de invitación.
-- Resolver los puntos 1 a 3 de [Para decidir](#para-decidir).
 
 ## Etapa 4. En vivo completo
 
@@ -109,7 +108,7 @@ Propuesta para construir la v1 de a partes, empezando por jugar contra la compu 
 
 ## Etapa 5. Por turnos
 
-**Al terminarla:** hay varias partidas abiertas a la vez, con 24 horas por turno. El celular avisa cuando te toca, y al entrar ves un resumen de lo que pasó. Con esto la v1 está completa.
+**Al terminarla:** hay varias partidas abiertas a la vez, con 24 horas por turno. El celular avisa cuando te toca o te ofrecen un intercambio, y al entrar ves un resumen de lo que pasó. Con esto la v1 está completa.
 
 **Requisitos (9):** RF-05, RF-06, RF-08, RF-10, RF-20, RF-23, RF-33, RF-34, RF-43.
 
@@ -121,18 +120,11 @@ Propuesta para construir la v1 de a partes, empezando por jugar contra la compu 
 - Online: O02, O07, O09, O14, O15, O16, O24.
 - A mano: A08.
 
-**Necesita antes:** la etapa 3, y también la 4 si se respeta este orden. Falta resolver el punto 4 de [Para decidir](#para-decidir).
+**Necesita antes:** la etapa 3, y también la 4 si se respeta este orden.
 
 ---
 
-## Para decidir
-
-Son cosas que los documentos no dicen, o dicen distinto. Ninguna frena las etapas 1 y 2.
-
-1. **Experiencia del invitado al vincular Google.** El tope es de 200 XP por día para lo jugado sin internet, y cuenta para el día en que se conecta ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)). Hasta la etapa 3 todo se juega sin cuenta, así que quien haya juntado 1.000 XP podría pasar solo 200. La prueba A12 dice que el progreso no se pierde.
-2. **Contra la compu, pero online.** [pantallas.md](pantallas.md) ofrece jugar contra la compu “offline u online”. Ningún documento dice en qué cambia, ni si cobra los 25 XP de online.
-3. **Estadísticas del invitado.** RF-40 pasa a la cuenta la experiencia y los logros, pero no nombra las estadísticas.
-4. **Aviso por una oferta de comercio.** [arquitectura.md](arquitectura.md) manda una notificación cuando llega una oferta. El diseño, los requisitos y la prueba O16 no la nombran.
+## Aclaración
 
 Contra la compu sin internet se toma que no hay reloj, porque los plazos están definidos solo para partidas en vivo y por turnos.
 

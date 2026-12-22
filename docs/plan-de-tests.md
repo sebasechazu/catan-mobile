@@ -255,17 +255,17 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Éxito:** Con distinta `appVersion` se entra igual.
     - **Fallo:** Con distinta `protocolVersion` no se entra al online hasta actualizar. En partidas por turnos, el reloj de quien no actualizó se frena 24 horas como máximo. Si para entonces no actualizó, lo reemplaza la compu, sin esperar tres turnos vencidos.
 - [ ] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34)
-    - **Éxito:** Avisan cuando te toca, cuando tenés que descartar y cuando te invitan sin tener la app abierta.
-    - **Fallo:** Si el aviso no llega o no diste permiso, la partida igual aparece primera al abrir la app. El reloj no espera al aviso.
+    - **Éxito:** Avisan cuando te toca, cuando tenés que descartar, cuando te invitan sin tener la app abierta y, en partidas por turnos, cuando te llega una oferta de comercio.
+    - **Fallo:** Una oferta en vivo no manda aviso. Si el aviso no llega o no diste permiso, la partida igual aparece primera al abrir la app. El reloj no espera al aviso.
 - [ ] **O17. El ranking suma solo partidas 100% humanas.** (RF-37)
     - **Éxito:** Los puntos coinciden con la tabla para 2, 3 y 4 jugadores. Si dos empatan, los dos cobran el puesto más alto. Suma igual si la compu reemplazó a alguien.
     - **Fallo:** Una partida mixta o contra la compu no suma. Tampoco una que se cerró porque no quedó ningún humano.
 - [ ] **O18. La experiencia se calcula bien.** (RF-38)
     - **Éxito:** 50 por terminar, 50 más por ganar y 25 más si es online. Del nivel 1 al 2 hacen falta 100, y del 2 al 3, 200.
-    - **Fallo:** Una partida sin terminar no suma, y una perdida no cobra los 50 de ganar. Quien fue reemplazado por la compu no cobra nada.
+    - **Fallo:** Una partida sin terminar no suma, una perdida no cobra los 50 de ganar y una contra la compu sola no cobra los 25 de online. Quien fue reemplazado por la compu no cobra nada.
 - [ ] **O19. Lo jugado sin internet se suma una sola vez.** (RF-40)
     - **Éxito:** Al volver la conexión se suma, y cuenta para ese día, no para el día en que se jugó.
-    - **Fallo:** Sincronizar dos veces no duplica. Pasados los 200 del día no suma más, hasta la medianoche de Argentina.
+    - **Fallo:** Sincronizar dos veces no duplica. Pasados los 200 del día no suma más, hasta la medianoche de Argentina. Ese tope no toca lo que ya traía el invitado (A12).
 - [ ] **O20. Cada logro se desbloquea en su momento.** (RF-36, RF-39)
     - **Éxito:** Con 10 cartas robadas se desbloquea. Se prueban los 10 logros y las estadísticas.
     - **Fallo:** Con 9 todavía no, y uno ya desbloqueado no se repite.
@@ -323,8 +323,8 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
     - **Éxito:** Al entrar aparecen el perfil, los amigos y las partidas abiertas.
     - **Fallo:** Sin internet la primera vez, o si Google falla, se puede jugar como invitado.
 - [ ] **A12. Vincular Google no pierde el progreso del invitado.** (RF-30, RF-40)
-    - **Éxito:** Después de vincular siguen la experiencia, los logros y las partidas. Si esa cuenta ya tenía perfil, se le suma lo del invitado, con el tope diario de siempre.
-    - **Fallo:** Si se cancela o se corta, sigue como invitado con todo lo que tenía y puede probar de nuevo.
+    - **Éxito:** Después de vincular siguen toda la experiencia, sin tope diario, los logros, las estadísticas y las partidas. Si esa cuenta ya tenía perfil, se le suma todo lo del invitado.
+    - **Fallo:** Vincular dos veces no suma dos veces. Si se cancela o se corta, sigue como invitado con todo lo que tenía y puede probar de nuevo.
 - [ ] **A13. Cerrar la app de golpe no pierde la partida contra la compu.** (RF-01, RF-23, arquitectura)
     - **Éxito:** Al abrirla de nuevo, la partida está en la pantalla principal y se puede seguir.
     - **Fallo:** Si se cerró en medio de una jugada, esa jugada quedó entera o no quedó.
