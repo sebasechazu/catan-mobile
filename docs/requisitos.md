@@ -27,7 +27,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-12 | Elegir de 2 a 6 jugadores y ver solo las versiones que sirven para esa cantidad | Más adelante |
 | RF-13 | Elegir tablero al azar (números en la espiral oficial) o tablero fijo para principiantes; en los dos, cada jugador coloca sus primeros poblados | v1 |
 | RF-14 | Elegir dados al azar o mazo de dados (36 cartas; se rebaraja cuando quedan 5) | v1 |
-| RF-15 | Elegir reglas caseras fijas toda la partida (combinables): ladrón amigable (no se pone al lado de quien tiene ≤2 puntos visibles ni le roba; [variante oficial](reglas/mercaderes-y-barbaros.md#4-ladrón-amigable-variante)) y sin ladrón al principio (hasta que todos tengan 3 puntos visibles, sin contar a los neutrales; antes no actúa ni el 7 ni los Caballeros). Variante "comerciar y construir combinados" siempre activa en v1 | v1 |
+| RF-15 | Elegir reglas caseras fijas toda la partida (combinables): ladrón amigable (no se pone al lado de quien tiene ≤2 puntos visibles ni le roba, sin proteger a los neutrales; [variante oficial](reglas/mercaderes-y-barbaros.md#4-ladrón-amigable-variante)) y sin ladrón al principio (hasta que todos tengan 3 puntos visibles, sin contar a los neutrales; antes no actúa ni el 7 ni los Caballeros). Variante "comerciar y construir combinados" siempre activa en v1 | v1 |
 | RF-16 | Puntos para ganar fijos en 10 | v1 |
 
 ### Reglas y contenido

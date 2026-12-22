@@ -55,7 +55,7 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - **Puntos para ganar:** fijos en 10.
 - **Variante activa siempre en v1:** *comerciar y construir combinados* (en cualquier orden y varias veces en el mismo turno).
 - **Reglas caseras opcionales** (fijas toda la partida, combinables entre sí):
-  - **Ladrón amigable:** el ladrón no puede ponerse al lado de un poblado de quien tiene **2 puntos visibles o menos** (no cuenta cartas de PV ocultas), ni robarle. Si no hay otro lugar, va al desierto o se queda ahí. Es la variante oficial de [mercaderes-y-barbaros.md §4](reglas/mercaderes-y-barbaros.md#4-ladrón-amigable-variante).
+  - **Ladrón amigable:** el ladrón no puede ponerse al lado de un poblado de quien tiene **2 puntos visibles o menos** (no cuenta cartas de PV ocultas), ni robarle. Si no hay otro lugar, va al desierto o se queda ahí. De a dos protege solo a los dos jugadores, no a los neutrales. Es la variante oficial de [mercaderes-y-barbaros.md §4](reglas/mercaderes-y-barbaros.md#4-ladrón-amigable-variante).
   - **Sin ladrón al principio:** el ladrón no actúa hasta que todos tengan **3 puntos visibles** (de a dos cuentan solo los dos jugadores, no los neutrales). Antes de eso, si sale 7 no hay descarte ni robo; los Caballeros se pueden comprar pero no jugar.
 
 ## 5. Contenido y versiones

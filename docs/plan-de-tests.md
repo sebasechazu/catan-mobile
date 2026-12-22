@@ -8,8 +8,6 @@ Es solo planificación: dice qué probar, no cómo programarlo. El orden es el d
 
 **Cómo leerlo:** la parte en negrita dice qué demuestra la prueba, y sigue el caso a probar. Entre paréntesis va de dónde sale: “base” es [base.md](reglas/base.md), “dos” es la sección 1 de [mercaderes-y-barbaros.md](reglas/mercaderes-y-barbaros.md), “diseño” es [diseno.md](diseno.md), y RF y RNF son los [requisitos](requisitos.md). “Caso 3” es el tercero de la lista de base §15.
 
-**Falta decidir:** si de a dos el ladrón amigable protege a los neutrales. La prueba que depende de eso (M37) lleva la marca ⚠.
-
 ## 1. Motor de reglas
 
 Se prueba solo `catan-core`, sin celular ni internet. Cada prueba arma una situación, hace una jugada y compara el resultado. Los dados y los mazos los fija la prueba, así siempre da lo mismo.
@@ -76,7 +74,7 @@ Se prueba solo `catan-core`, sin celular ni internet. Cada prueba arma una situa
 
 ### Reglas caseras y tiempo vencido
 
-- [ ] **M37. El ladrón amigable cuida a quien tiene 2 puntos visibles o menos.** El ladrón no puede ponerse al lado de sus poblados ni robarle. Si no hay otro lugar, va al desierto o se queda ahí. El descarte por el 7 sigue igual, y las cartas de punto ocultas no cuentan. ⚠ (RF-15, mercaderes-y-barbaros.md §4)
+- [ ] **M37. El ladrón amigable cuida a quien tiene 2 puntos visibles o menos.** El ladrón no puede ponerse al lado de sus poblados ni robarle. Si no hay otro lugar, va al desierto o se queda ahí. El descarte por el 7 sigue igual, y las cartas de punto ocultas no cuentan. De a dos, los neutrales no están protegidos. (RF-15, mercaderes-y-barbaros.md §4)
 - [ ] **M38. Sin ladrón al principio, un 7 no hace nada.** Vale hasta que todos tengan 3 puntos visibles. Los Caballeros se compran pero no se juegan. De a dos, los neutrales no cuentan. (RF-15)
 - [ ] **M39. Las dos reglas caseras funcionan juntas.** (RF-15)
 - [ ] **M40. Si vence el turno, la compu tira y nada más.** No construye ni comercia. Se pierde 1 carta de recurso al azar, si hay, y vuelve a la banca. Si el jugador ya había tirado, no se tira de nuevo, pero la carta se pierde igual. Con un 7, el ladrón va al desierto sin robar, o se queda ahí si ya estaba. (RF-08)

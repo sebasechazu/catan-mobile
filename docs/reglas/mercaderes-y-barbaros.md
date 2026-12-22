@@ -35,6 +35,7 @@ Jugadores: 3-4 (5-6 con la ampliación), y **2 jugadores** con la variante "Cat�
 ## 4. Ladrón amigable (variante)
 - El ladrón no puede ponerse al lado de poblados de un jugador que tenga **2 puntos visibles o menos** (no cuenta cartas de Punto de Victoria ocultas, para no delatarlas), y no se le puede robar. Si no hay lugar posible, va o se queda en el desierto.
 - El descarte por el 7 sigue igual.
+- En la app, de a dos protege solo a los dos jugadores, no a los neutrales.
 
 ## 5. Escenario: Los pescadores de Catán (10 puntos)
 - Bancos de pesca en la costa (números 4, 5, 6, 8, 9, 10) y un lago en lugar del desierto (2, 3, 11, 12). Poblado 1 pescado, ciudad 2.
