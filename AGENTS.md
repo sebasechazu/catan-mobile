@@ -19,6 +19,7 @@
    - Secciones 1 (*Catán para dos*) y 4 (*Ladrón amigable*) de [docs/reglas/mercaderes-y-barbaros.md](docs/reglas/mercaderes-y-barbaros.md)
    - [docs/reglas/modos-de-juego.md](docs/reglas/modos-de-juego.md)
 6. [docs/plan-de-tests.md](docs/plan-de-tests.md) — qué hay que probar y en qué orden.
+7. [docs/etapas.md](docs/etapas.md) — en qué etapas se reparte la v1, y qué requisitos y pruebas cierran cada una.
 
 > **Ignorar durante la v1:** `navegantes.md`, `ciudades-y-caballeros.md`, `exploradores-y-piratas.md`, `ampliacion-5-6.md` y las secciones 2, 3 y 5–10 de `mercaderes-y-barbaros.md`. Son para versiones futuras.
 

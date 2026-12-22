@@ -23,6 +23,7 @@ En planificación. Por ahora solo hay documentación: todavía no hay código.
 | [Arquitectura](docs/arquitectura.md) | Stack, módulos, modelo de datos y flujo cliente-servidor |
 | [Pantallas](docs/pantallas.md) | Flujo de las 8 pantallas de la v1, con una [maqueta interactiva online](https://sebasechazu.github.io/ovejas-y-ladrillos/maqueta-ovejas-y-ladrillos.html) ([archivo](docs/maqueta-ovejas-y-ladrillos.html)) |
 | [Plan de tests](docs/plan-de-tests.md) | Qué hay que probar, por partes |
+| [Etapas](docs/etapas.md) | En qué orden se construye la v1 y qué se puede jugar en cada etapa |
 | [Decisiones](docs/decisiones/) | Registro de decisiones de arquitectura (ADRs) |
 | [Reglas](docs/reglas/) | Reglas del juego base, expansiones y ampliaciones 5-6 |
 | [Assets](assets/README.md) | Imágenes e iconos propios, y los que faltan |

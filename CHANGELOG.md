@@ -7,6 +7,7 @@
 - Notas sobre qué reglas pesan en cada modo de juego.
 - Diseño de la v1 cerrado, con requisitos por versión y las decisiones 0002 (motor 3D) y 0003 (backend).
 - Plan de tests (`docs/plan-de-tests.md`).
+- Etapas de la v1 (`docs/etapas.md`), con el reparto de requisitos y pruebas.
 - Reglas que faltaba definir: plazo de descarte en vivo, tiempo vencido, espectador, empates en el ranking, fichas y neutrales de a dos, números del tablero al azar, colocación en el tablero de principiantes y tope diario de XP.
 - Flujo de las 8 pantallas y maqueta interactiva de referencia, con acceso directo a cuatro momentos: descarte por un 7, abandonar, actualización obligatoria y Duelo en la isla.
 - Tablero fijo para principiantes (`beginner_board.json`).
