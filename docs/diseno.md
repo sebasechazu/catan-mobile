@@ -31,6 +31,7 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - Se puede pausar y retomar otro día mediante votación unánime de los jugadores **conectados** (se excluye del quórum a quienes estén desconectados >30 s o ya fueron reemplazados por la compu).
 - Si un jugador elegible no vota en 1 minuto, cuenta como **no**.
 - Al pausar se guarda el tiempo restante del turno; al reanudar, el jugador activo conserva ese tiempo (mínimo 2 minutos).
+- Para reanudar tienen que estar todos los jugadores que no fueron reemplazados por la compu.
 
 ### Desconexión y vencimiento de tiempo
 - En vivo, si sale un **7**, los afectados tienen **1 minuto** para descartar, y mientras tanto se pausa el reloj de quien está jugando. Si no eligen a tiempo, se descarta al azar.
@@ -41,6 +42,9 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
   - Pierde 1 carta de **recurso** al azar, que vuelve a la banca (si tiene 0, no pierde nada).
   - Si el tiempo vence **después de tirar**, no se tira de nuevo, pero también pierde la carta y el turno cuenta para el reemplazo.
   - A la **tercera vez seguida** en turnos propios, la compu lo reemplaza del todo, queda como espectador (ve solo la información pública, sin las cartas de nadie) y la partida sigue. (Vencer un descarte ajeno por 7 no suma a ese contador.)
+- Un jugador puede **abandonar** la partida a propósito: la compu lo reemplaza del todo, igual que a la tercera vez.
+- Si la compu reemplazó a **todos los humanos**, la partida se cierra y no suma al ranking.
+- Si se cae el **servidor**, un turno que vence durante la caída no tiene castigo ni cuenta para el reemplazo. Al volver, el jugador activo retoma con su tiempo restante (mínimo 2 minutos en vivo y 4 h por turnos).
 
 ### Partidas por turnos (asincrónicas)
 - Al entrar, resumen rápido de lo ocurrido desde el último turno propio.
@@ -90,7 +94,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - Arte e identidad visual 100% propios (no usar nombre, logo ni arte de CATAN).
 
 ## 9. Cuentas, amigos y comunicación
-- Inicio de sesión con **Google**. Si no hay internet la primera vez, permite **invitado local** contra la compu y vincular Google después.
+- Inicio de sesión con **Google**. Si no hay internet la primera vez, o si Google falla, permite **invitado local** contra la compu y vincular Google después. Si esa cuenta de Google ya tenía perfil, se le suma lo que hizo el invitado (con el tope diario de XP de §10).
 - Perfil con **avatar** y **color preferido**. Si dos jugadores chocan en el lobby, el primero lo conserva y al segundo se le asigna otro libre (editable antes de empezar).
 - **Lista de amigos:** buscar por nombre de usuario único o compartir link de invitación (ej. WhatsApp, con página web de respaldo si todavía no tiene la app).
 - Invitaciones dentro de la app si el amigo está conectado; **notificación push** si no lo está.
@@ -106,7 +110,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
   - **3 jugadores:** 1.° `+3`, 2.° `+1`, 3.° `0`
   - **4 jugadores:** 1.° `+3`, 2.° `+2`, 3.° `+1`, 4.° `0`
 - **Nivel y XP:**
-  - `50 XP` por terminar una partida + `50 XP` por ganar + `25 XP` bonus si es online.
+  - `50 XP` por terminar una partida + `50 XP` por ganar + `25 XP` bonus si es online. Quien fue reemplazado por la compu no cobra XP por esa partida.
   - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**. El día cambia a la medianoche de Argentina, según el servidor, y lo jugado sin internet cuenta para el día en que se vuelve a conectar.
   - Fórmula de nivel simple: `xpParaSubir(nivel) = 100 * nivel` (nivel 1→2: 100 XP, 2→3: 200 XP, etc.).
 - **10 logros iniciales (v1)** (visibles en el perfil; desbloquean avatares o skins de piezas):

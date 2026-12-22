@@ -17,8 +17,8 @@ Jugadores: 3-4 (5-6 con la ampliación), y **2 jugadores** con la variante "Cat�
 - Cada vez que construís un camino o poblado, le das gratis un camino o poblado a un neutral (**lo ubica el jugador activo** en un lugar legal; camino si no hay lugar legal para poblado; si no hay lugar para ninguno, no se da nada). Ciudades y cartas no dan nada a los neutrales. Los neutrales no reciben recursos, pero pueden tener la Gran Ruta Comercial.
 - **Fichas de comercio:** hay 20 en total y cada jugador arranca con 5. Se puede hacer **una acción por turno**. Por la acción se paga 1 ficha si tenés igual o menos puntos **visibles** que el rival, o 2 si tenés más. Acciones:
   - **Comercio forzado:** primero sacás 2 cartas al azar al rival (o las que tenga si tiene menos de 2) y después le das 2 tuyas a elección (requiere tener al menos 2 cartas después de robar).
-  - **Mover el ladrón** al desierto.
-- Se ganan fichas: 2 por descartar un Caballero jugado (una vez por turno; **recalcula el Gran Ejército al instante**: si el rival tiene 3 o más Caballeros jugados y supera al dueño, pasa al rival; si empatan con 3 o más, lo conserva el dueño; si nadie llega a 3, queda afuera); al construir un poblado pegado al desierto 2, en la costa 1, ambos 3.
+  - **Mover el ladrón** al desierto. No se puede pagar por esta acción si ya está ahí.
+- Se ganan fichas: 2 por descartar un Caballero jugado (una vez por turno; **recalcula el Gran Ejército al instante**: si el rival tiene 3 o más Caballeros jugados y supera al dueño, pasa al rival; si empatan con 3 o más, lo conserva el dueño; si nadie llega a 3, queda afuera); al construir un poblado pegado al desierto 2, en la costa 1, ambos 3. Si no quedan suficientes de las 20, se cobran las que queden.
 - Se gana con 10 puntos, como en el base.
 
 ## 2. Cartas de eventos (reemplazan a los dados)

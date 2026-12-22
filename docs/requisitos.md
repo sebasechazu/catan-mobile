@@ -15,8 +15,8 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-04 | Partidas en vivo, con 5 minutos por turno y 1 minuto para descartar cuando sale un 7 (pausa el reloj del activo; vencido, descarte al azar) | v1 |
 | RF-05 | Partidas por turnos (asincrónicas), con 24 horas por turno | v1 |
 | RF-06 | Tener varias partidas por turnos abiertas a la vez | v1 |
-| RF-07 | Pausar una partida en vivo y seguirla otro día si todos los jugadores conectados votan que sí (excluye desconectados >30 s o bots); quien no vota en 1 min cuenta como no; al reanudar conserva el tiempo restante (mín. 2 min) y la pausada no ocupa el cupo de 1 partida en vivo | v1 |
-| RF-08 | Si vence el tiempo de un turno propio, la compu juega en contra: tira dados (si sale 7 descarta al azar y mueve el ladrón al desierto sin robar, o lo deja ahí si ya estaba) o coloca al azar en colocación inicial, y el jugador pierde 1 carta de recurso al azar, que vuelve a la banca (si tiene); vencer después de tirar también cuenta; a la 3.ª vez seguida pasa a espectador, que ve solo lo público, y la compu lo reemplaza | v1 |
+| RF-07 | Pausar una partida en vivo y seguirla otro día si todos los jugadores conectados votan que sí (excluye desconectados >30 s o bots); quien no vota en 1 min cuenta como no; para reanudar tienen que estar todos los no reemplazados por la compu; al reanudar conserva el tiempo restante (mín. 2 min) y la pausada no ocupa el cupo de 1 partida en vivo | v1 |
+| RF-08 | Si vence el tiempo de un turno propio, la compu juega en contra: tira dados (si sale 7 descarta al azar y mueve el ladrón al desierto sin robar, o lo deja ahí si ya estaba) o coloca al azar en colocación inicial, y el jugador pierde 1 carta de recurso al azar, que vuelve a la banca (si tiene); vencer después de tirar también cuenta; a la 3.ª vez seguida pasa a espectador, que ve solo lo público, y la compu lo reemplaza; también lo reemplaza si abandona a propósito; si no queda ningún humano, la partida se cierra; un turno que vence con el servidor caído no se castiga (al volver, mín. 2 min en vivo y 4 h por turnos) | v1 |
 | RF-09 | En vivo, si un jugador se desconecta, su reloj sigue corriendo y al vencer la compu juega en su contra hasta que vuelva | v1 |
 | RF-10 | En partidas por turnos: resumen al entrar; con el 7 se pausa el reloj del activo y se abre ventana paralela de 12 h para descartar (vencida, descarte al azar; al retomar, mín. 4 h al activo); ofertas y contraofertas (máx. 2 por hilo) vencen al terminar el turno | v1 |
 
@@ -58,7 +58,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 ### Cuentas, amigos y comunicación
 | Id | Requisito | Versión |
 |---|---|---|
-| RF-30 | Entrar con Google; si no hay internet la primera vez, permitir invitado local contra la compu y vincular después | v1 |
+| RF-30 | Entrar con Google; si no hay internet la primera vez, o si Google falla, permitir invitado local contra la compu y vincular después; si la cuenta ya tenía perfil, se le suma lo del invitado | v1 |
 | RF-31 | Perfil con avatar y color preferido (si dos jugadores chocan en el lobby, al segundo se le asigna otro libre editable antes de empezar) | v1 |
 | RF-32 | Lista de amigos; agregar por nombre de usuario o con un link de invitación | v1 |
 | RF-33 | Invitar a una partida: dentro de la app si el amigo está conectado, con notificación al celular si no | v1 |
@@ -69,8 +69,8 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | Id | Requisito | Versión |
 |---|---|---|
 | RF-36 | Estadísticas de partidas | v1 |
-| RF-37 | Ranking entre amigos por puntos de posición (solo partidas 100% humanas validadas online; las mixtas y contra compu dan XP/logros pero no ranking); en un empate, los dos cobran el puesto más alto | v1 |
-| RF-38 | Nivel de jugador que sube con la experiencia; las partidas contra la compu también suman | v1 |
+| RF-37 | Ranking entre amigos por puntos de posición (solo partidas 100% humanas validadas online; las mixtas y contra compu dan XP/logros pero no ranking, y las cerradas porque no quedó ningún humano tampoco suman); en un empate, los dos cobran el puesto más alto | v1 |
+| RF-38 | Nivel de jugador que sube con la experiencia; las partidas contra la compu también suman; quien fue reemplazado por la compu no cobra XP por esa partida | v1 |
 | RF-39 | Logros que desbloquean avatares o diseños de piezas y se ven en el perfil | v1 |
 | RF-40 | Experiencia y logros de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario, que se reinicia a la medianoche de Argentina según el servidor y cuenta para el día en que se vuelve a conectar) | v1 |
 

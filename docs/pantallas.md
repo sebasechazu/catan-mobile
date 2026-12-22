@@ -28,7 +28,7 @@ Inicio / Login (Google o Invitado local)
 
 1. **Inicio / Login**
    - Botón principal **Entrar con Google** (Credential Manager).
-   - Botón secundario **Jugar sin cuenta (solo compu offline)** si no hay conexión la primera vez.
+   - Botón secundario **Jugar sin cuenta (solo compu offline)** si no hay conexión la primera vez o si Google falla.
    - Si `latest.json` tiene una versión más nueva: banner o modal con notas de cambios y botón **Actualizar** (abre el navegador). Si `protocolVersion` es incompatible, bloquea el acceso online hasta actualizar.
 
 2. **Pantalla principal**
