@@ -2,6 +2,8 @@
 
 Todas las pantallas están pensadas para **celular en horizontal** (poca altura útil). Durante la partida, el tablero 3D ocupa el centro y los paneles de **cartas** y **chat** son retráctiles a los costados.
 
+> **Maqueta interactiva de referencia:** [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) (abrir en cualquier navegador para ver las 8 pantallas, el tablero 3D, el modal unificado de comercio y los controles de accesibilidad).
+
 ## Flujo principal
 
 ```text
