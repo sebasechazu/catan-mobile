@@ -10,7 +10,7 @@ Es solo planificación: dice qué probar, no cómo programarlo. El orden es el d
 
 Entre paréntesis va de dónde sale: “base” es [base.md](reglas/base.md), “dos” es la sección 1 de [mercaderes-y-barbaros.md](reglas/mercaderes-y-barbaros.md), “diseño” es [diseno.md](diseno.md), y RF y RNF son los [requisitos](requisitos.md). “Caso 3” es el tercero de la lista de base §15.
 
-La marca ⚠ señala un fallo que los documentos todavía no resuelven. Están juntos al final, en [Preguntas abiertas](#preguntas-abiertas).
+La marca ⚠ señala un fallo que los documentos todavía no resuelven. Está explicado al final, en [Preguntas abiertas](#preguntas-abiertas).
 
 ## 1. Motor de reglas
 
@@ -145,7 +145,7 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
     - **Fallo:** Si el segundo número repite el primero, se tira de nuevo y el repetido no produce.
 - [ ] **M35. Las fichas de comercio se cobran y se ganan bien.** (dos)
     - **Éxito:** Hay 20 y se arranca con 5. La acción cuesta 1, o 2 si vas ganando en puntos visibles. Un poblado pegado al desierto da 2, uno en la costa da 1 y uno en ambos da 3.
-    - **Fallo:** Se rechaza una segunda acción en el turno, una acción sin fichas suficientes, o un comercio forzado si no te quedan 2 cartas para dar. ⚠ Pregunta 8
+    - **Fallo:** Se rechaza una segunda acción en el turno, una acción sin fichas suficientes, un comercio forzado si no te quedan 2 cartas para dar, o pagar por mover el ladrón al desierto si ya está ahí. Si se acaban las 20, se cobran las que queden.
 - [ ] **M36. Descartar un Caballero puede costar el Gran Ejército.** (dos, base §12)
     - **Éxito:** Da 2 fichas y se recalcula en el momento.
     - **Fallo:** Se rechaza descartar un segundo en el mismo turno, o descartar uno que no está jugado.
@@ -169,7 +169,7 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
     - **Fallo:** Al vencer, el poblado y el camino van al azar a un lugar válido, y la colocación sigue con el próximo.
 - [ ] **M42. A la tercera vez seguida, la compu reemplaza al jugador.** (RF-08)
     - **Éxito:** Un turno jugado a tiempo vuelve la cuenta a cero. No contestar un descarte ajeno no suma.
-    - **Fallo:** Tres turnos propios vencidos seguidos lo dejan como espectador. Un turno que vence después de tirar también suma. ⚠ Pregunta 3
+    - **Fallo:** Tres turnos propios vencidos seguidos lo dejan como espectador. Un turno que vence después de tirar también suma. Si la compu reemplazó a todos los humanos, la partida se cierra y no suma al ranking.
 
 El caso 16, las alianzas, no necesita prueba porque el juego no las controla.
 
@@ -239,11 +239,11 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Éxito:** Hay 1 minuto para descartar, y mientras tanto se frena el reloj de quien está jugando.
     - **Fallo:** Si alguien no elige, se descarta al azar y el juego sigue.
 - [ ] **O11. La pausa necesita a todos los conectados.** (RF-07)
-    - **Éxito:** Si todos votan que sí, se pausa. Al volver quedan 2 minutos como mínimo.
-    - **Fallo:** Un no, o no votar en 1 minuto, deja la partida en marcha. Los desconectados hace más de 30 segundos y la compu no cuentan. ⚠ Pregunta 2
+    - **Éxito:** Si todos votan que sí, se pausa. Sigue cuando están todos los que no reemplazó la compu, con 2 minutos como mínimo.
+    - **Fallo:** Un no, o no votar en 1 minuto, deja la partida en marcha. Los desconectados hace más de 30 segundos y la compu no cuentan. Si falta alguno para volver, la partida sigue en pausa.
 - [ ] **O12. Quien se desconecta puede volver.** (RF-09)
     - **Éxito:** Si vuelve antes de que venza su reloj, sigue jugando como si nada.
-    - **Fallo:** Su reloj sigue corriendo. Si vence, pasa lo de M40. Al volver retoma su lugar, salvo que ya haya sido reemplazado. ⚠ Pregunta 4
+    - **Fallo:** Su reloj sigue corriendo. Si vence, pasa lo de M40. Al volver retoma su lugar, salvo que ya haya sido reemplazado. Si alguien abandona a propósito, la compu lo reemplaza.
 
 ### Partidas y progreso
 
@@ -255,16 +255,16 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Fallo:** Se rechaza entrar a una segunda partida en vivo.
 - [ ] **O15. Solo juegan juntas las versiones compatibles.** (RF-43)
     - **Éxito:** Con distinta `appVersion` se entra igual.
-    - **Fallo:** Con distinta `protocolVersion` no se entra al online hasta actualizar. ⚠ Pregunta 7
+    - **Fallo:** Con distinta `protocolVersion` no se entra al online hasta actualizar. ⚠
 - [ ] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34)
     - **Éxito:** Avisan cuando te toca, cuando tenés que descartar y cuando te invitan sin tener la app abierta.
     - **Fallo:** Si el aviso no llega o no diste permiso, la partida igual aparece primera al abrir la app. El reloj no espera al aviso.
 - [ ] **O17. El ranking suma solo partidas 100% humanas.** (RF-37)
     - **Éxito:** Los puntos coinciden con la tabla para 2, 3 y 4 jugadores. Si dos empatan, los dos cobran el puesto más alto. Suma igual si la compu reemplazó a alguien.
-    - **Fallo:** Una partida mixta o contra la compu no suma.
+    - **Fallo:** Una partida mixta o contra la compu no suma. Tampoco una que se cerró porque no quedó ningún humano.
 - [ ] **O18. La experiencia se calcula bien.** (RF-38)
     - **Éxito:** 50 por terminar, 50 más por ganar y 25 más si es online. Del nivel 1 al 2 hacen falta 100, y del 2 al 3, 200.
-    - **Fallo:** Una partida sin terminar no suma, y una perdida no cobra los 50 de ganar. ⚠ Pregunta 4
+    - **Fallo:** Una partida sin terminar no suma, y una perdida no cobra los 50 de ganar. Quien fue reemplazado por la compu no cobra nada.
 - [ ] **O19. Lo jugado sin internet se suma una sola vez.** (RF-40)
     - **Éxito:** Al volver la conexión se suma, y cuenta para ese día, no para el día en que se jugó.
     - **Fallo:** Sincronizar dos veces no duplica. Pasados los 200 del día no suma más, hasta la medianoche de Argentina.
@@ -284,8 +284,8 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Éxito:** Todo lo pendiente se suma y sale de la cola.
     - **Fallo:** Si se corta a la mitad, lo que faltaba queda guardado en el celular y se manda en la próxima conexión, sin duplicar lo anterior.
 - [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura)
-    - **Éxito:** Al volver, la partida sigue desde la última jugada aceptada.
-    - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. ⚠ Pregunta 1
+    - **Éxito:** Al volver, la partida sigue desde la última jugada aceptada, con 2 minutos como mínimo en vivo y 4 horas por turnos.
+    - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. Un turno que venció durante la caída no tiene castigo ni suma para el reemplazo.
 
 ## 4. A mano en el celular
 
@@ -323,10 +323,10 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
     - **Fallo:** No tiene uno propio: es cuestión de gusto.
 - [ ] **A11. Se entra con Google.** (RF-30)
     - **Éxito:** Al entrar aparecen el perfil, los amigos y las partidas abiertas.
-    - **Fallo:** Sin internet la primera vez, se puede jugar como invitado. ⚠ Pregunta 6
+    - **Fallo:** Sin internet la primera vez, o si Google falla, se puede jugar como invitado.
 - [ ] **A12. Vincular Google no pierde el progreso del invitado.** (RF-30, RF-40)
-    - **Éxito:** Después de vincular siguen la experiencia, los logros y las partidas.
-    - **Fallo:** Si se cancela o se corta, sigue como invitado con todo lo que tenía y puede probar de nuevo. ⚠ Pregunta 5
+    - **Éxito:** Después de vincular siguen la experiencia, los logros y las partidas. Si esa cuenta ya tenía perfil, se le suma lo del invitado, con el tope diario de siempre.
+    - **Fallo:** Si se cancela o se corta, sigue como invitado con todo lo que tenía y puede probar de nuevo.
 - [ ] **A13. Cerrar la app de golpe no pierde la partida contra la compu.** (RF-01, RF-23, arquitectura)
     - **Éxito:** Al abrirla de nuevo, la partida está en la pantalla principal y se puede seguir.
     - **Fallo:** Si se cerró en medio de una jugada, esa jugada quedó entera o no quedó.
@@ -335,15 +335,8 @@ No llevan prueba propia RF-21, RNF-01 y RNF-04, porque son decisiones. RF-12, RF
 
 ## Preguntas abiertas
 
-Son fallos que los documentos no resuelven. La última columna es una sugerencia, no una decisión.
+Queda un caso que los documentos no resuelven. La última columna es una sugerencia, no una decisión. Los otros siete se cerraron el 22 de diciembre de 2026 y ya están en las pruebas.
 
 | Pregunta | Qué falta definir | Prueba | Sugerencia |
 | --- | --- | --- | --- |
-| 1. Caída del servidor | Si el turno vence mientras el servidor no anda, ¿se castiga igual? | O24 | No. Al volver, 2 minutos como mínimo en vivo y 4 horas por turnos |
-| 2. Volver de una pausa | ¿Quiénes tienen que estar para seguir la partida? | O11 | Todos los que no fueron reemplazados por la compu |
-| 3. Nadie presente | Si la compu reemplazó a todos los humanos, ¿la partida sigue sola? | M42 | Se cierra y no suma al ranking |
-| 4. Abandono y reemplazo | ¿Se puede dejar una partida a propósito? ¿Cobra experiencia quien fue reemplazado? | O12, O18 | Sí, y la compu lo reemplaza. No cobra experiencia |
-| 5. Google con perfil previo | Si esa cuenta ya tenía perfil, ¿qué pasa con lo que hizo el invitado? | A12 | Se suma al perfil, con el tope diario de siempre |
-| 6. Google no responde | Si hay internet pero Google falla, ¿se puede entrar como invitado? | A11 | Sí |
-| 7. Versión incompatible | ¿Qué pasa con las partidas por turnos abiertas de quien no actualizó? | O15 | Se frena su reloj hasta que actualice |
-| 8. Fichas de a dos | ¿Qué se cobra si se acaban las 20? ¿Se puede pagar por mover el ladrón al desierto si ya está ahí? | M35 | Las que queden, y no |
+| Versión incompatible | ¿Qué pasa con las partidas por turnos abiertas de quien no actualizó? | O15 | Se frena su reloj, hasta 7 días. Después lo reemplaza la compu |
