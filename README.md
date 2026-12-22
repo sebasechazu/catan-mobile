@@ -2,6 +2,8 @@
 
 Juego de colonizar una isla, comerciar y construir, basado en las reglas de Catán, para Android.
 
+**[Ver la maqueta online](https://sebasechazu.github.io/ovejas-y-ladrillos/maqueta-ovejas-y-ladrillos.html)**
+
 ## Estado
 En planificación. Por ahora solo hay documentación: todavía no hay código.
 
@@ -19,7 +21,7 @@ En planificación. Por ahora solo hay documentación: todavía no hay código.
 | [Diseño](docs/diseno.md) | Especificación funcional del juego (v1 cerrada) |
 | [Requisitos](docs/requisitos.md) | Lista verificable de requisitos por versión (v1 / más adelante) |
 | [Arquitectura](docs/arquitectura.md) | Stack, módulos, modelo de datos y flujo cliente-servidor |
-| [Pantallas](docs/pantallas.md) | Flujo de las 8 pantallas de la v1, con una [maqueta interactiva](docs/maqueta-ovejas-y-ladrillos.html) |
+| [Pantallas](docs/pantallas.md) | Flujo de las 8 pantallas de la v1, con una [maqueta interactiva online](https://sebasechazu.github.io/ovejas-y-ladrillos/maqueta-ovejas-y-ladrillos.html) ([archivo](docs/maqueta-ovejas-y-ladrillos.html)) |
 | [Plan de tests](docs/plan-de-tests.md) | Qué hay que probar, por partes |
 | [Decisiones](docs/decisiones/) | Registro de decisiones de arquitectura (ADRs) |
 | [Reglas](docs/reglas/) | Reglas del juego base, expansiones y ampliaciones 5-6 |
