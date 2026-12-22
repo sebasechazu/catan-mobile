@@ -1,0 +1,60 @@
+# Claves y credenciales: nunca se suben
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.p8
+keystore.properties
+signing.properties
+secrets.properties
+local.properties
+.env
+.env.*
+!.env.example
+google-services.json
+*service-account*.json
+*service_account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+application_default_credentials.json
+
+# Gradle y Kotlin
+.gradle/
+.kotlin/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+output-metadata.json
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Android Studio e IntelliJ
+.idea/
+*.iml
+
+# Firebase
+.firebase/
+.runtimeconfig.json
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+database-debug.log*
+pubsub-debug.log*
+
+# Node (herramientas de Firebase)
+node_modules/
+
+# Registros y sistema operativo
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
