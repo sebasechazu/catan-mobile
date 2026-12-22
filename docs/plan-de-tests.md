@@ -267,7 +267,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Éxito:** Al volver la conexión se suma, y cuenta para ese día, no para el día en que se jugó.
     - **Fallo:** Sincronizar dos veces no duplica. Pasados los 200 del día no suma más, hasta la medianoche de Argentina. Ese tope no toca lo que ya traía el invitado (A12).
 - [ ] **O20. Cada logro se desbloquea en su momento.** (RF-36, RF-39)
-    - **Éxito:** Con 10 cartas robadas se desbloquea. Se prueban los 10 logros y las estadísticas.
+    - **Éxito:** Con 10 cartas robadas se desbloquea, con su premio. Se prueban los 10 logros, sus premios y las estadísticas.
     - **Fallo:** Con 9 todavía no, y uno ya desbloqueado no se repite.
 
 ### Fallas técnicas
@@ -300,7 +300,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
     - **Fallo:** Al arrastrar, el tablero no se sale de sus límites. La cámara no gira.
 - [ ] **A04. Se puede jugar con la paleta daltónica y la letra grande.** (RNF-07)
     - **Éxito:** Los símbolos distinguen a los jugadores sin mirar el color.
-    - **Fallo:** Con la letra grande, ningún texto ni botón queda cortado o tapado.
+    - **Fallo:** Con un diseño de piezas especial, el color y el símbolo se siguen viendo. Con la letra grande, ningún texto ni botón queda cortado o tapado.
 - [ ] **A05. Todo está en español y en ningún lado dice “Catán”.** (RNF-03, RNF-09)
     - **Éxito:** El modo de a dos aparece como “Duelo en la isla”.
     - **Fallo:** No tiene uno propio. Conviene mirar también los mensajes de error.

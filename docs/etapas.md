@@ -40,8 +40,7 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 - Pruebas: A01 en modo avión, A03 sin el chat, C01 con 3 y 4 jugadores y sin reglas caseras, y M18 y C06 sin lo de partidas por turnos.
 
 **Necesita antes:**
-- Las 5 imágenes de cartas que figuran en [assets/README.md](../assets/README.md): Año de abundancia, Monopolio y Punto de victoria, más Caballero y Construcción de carreteras rehechas.
-- Los modelos 3D del tablero y las piezas. Hoy hay imágenes planas, y esos modelos no están en la lista de pendientes.
+- De la lista de [assets/README.md](../assets/README.md): las cartas, incluidas Gran Ruta y Gran Ejército, los recursos y las piezas que hay que rehacer, y el icono de la app. El tablero y las piezas en 3D se arman por código ([decisión 0002](decisiones/0002-motor-3d.md)).
 - La clave para firmar la app, creada y con copia de respaldo. Tiene que ser siempre la misma desde el primer APK.
 
 ## Etapa 2. Juego completo sin internet
@@ -64,7 +63,7 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Necesita antes:**
 - La etapa 1.
-- Los efectos de sonido, los avatares y los diseños de piezas, y decidir qué desbloquea cada logro.
+- Los efectos de sonido y los avatares de esa misma lista. Los tres diseños de piezas que dan los logros se arman por código.
 - El proyecto de Firebase, por ahora solo para publicar el archivo que avisa que hay versión nueva.
 
 ## Etapa 3. En vivo con amigos
@@ -120,7 +119,7 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 - Online: O02, O07, O09, O14, O15, O16, O24.
 - A mano: A08.
 
-**Necesita antes:** la etapa 3, y también la 4 si se respeta este orden.
+**Necesita antes:** la etapa 3, y también la 4 si se respeta este orden. Hace falta también el icono de las notificaciones.
 
 ---
 

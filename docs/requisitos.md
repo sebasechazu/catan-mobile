@@ -71,7 +71,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-36 | Estadísticas de partidas | v1 |
 | RF-37 | Ranking entre amigos por puntos de posición (solo partidas 100% humanas validadas online; las mixtas y contra compu dan XP/logros pero no ranking, y las cerradas porque no quedó ningún humano tampoco suman); en un empate, los dos cobran el puesto más alto | v1 |
 | RF-38 | Nivel de jugador que sube con la experiencia; las jugadas solo contra la compu también suman, sin el bono de online; quien fue reemplazado por la compu no cobra XP por esa partida | v1 |
-| RF-39 | Logros que desbloquean avatares o diseños de piezas y se ven en el perfil | v1 |
+| RF-39 | Logros que desbloquean avatares o diseños de piezas y se ven en el perfil (el premio de cada uno está en [diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)) | v1 |
 | RF-40 | Experiencia, logros y estadísticas de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario de experiencia, que se reinicia a la medianoche de Argentina según el servidor y cuenta para el día en que se vuelve a conectar; el tope no corre para lo jugado como invitado antes de vincular) | v1 |
 
 ### Distribución

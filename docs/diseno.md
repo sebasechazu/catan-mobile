@@ -83,7 +83,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - Fin de partida con resumen, datos curiosos (ej. qué números salieron más) y botón de revancha.
 
 ## 8. Estilo visual, zoom, sonido y accesibilidad
-- **3D tipo juguete**, colorido y caricaturesco (referencia visual: Monopoly en celular).
+- **3D tipo juguete**, colorido y caricaturesco (referencia visual: Monopoly en celular). El tablero y las piezas se arman por código con SceneView, sin modelos generados aparte ([ADR 0002](decisiones/0002-motor-3d.md)).
 - **Cámara fija** (el jugador no la rota).
 - **Zoom:** doble toque acerca **~2×** centrado en esa zona; arrastrar mueve el tablero dentro de límites; otro doble toque (o botón "ver todo") vuelve a la vista completa.
 - **Cartas y chat en paneles que se esconden** a los costados del tablero.
@@ -114,17 +114,18 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
   - `50 XP` por terminar una partida + `50 XP` por ganar + `25 XP` bonus si es online (jugar solo contra la compu nunca lo es). Quien fue reemplazado por la compu no cobra XP por esa partida.
   - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**, que corre para lo jugado después de vincular Google (lo del invitado pasa entero, §9). El día cambia a la medianoche de Argentina, según el servidor, y lo jugado sin internet cuenta para el día en que se vuelve a conectar.
   - Fórmula de nivel simple: `xpParaSubir(nivel) = 100 * nivel` (nivel 1→2: 100 XP, 2→3: 200 XP, etc.).
-- **10 logros iniciales (v1)** (visibles en el perfil; desbloquean avatares o skins de piezas):
-  1. *Primera colonia:* ganar tu primera partida.
-  2. *Minimalista:* ganar sin construir ninguna ciudad.
-  3. *Ladrón profesional:* robar 10 cartas en total (acumulado).
-  4. *Señor de los caminos:* conseguir la Gran Ruta Comercial 3 veces.
-  5. *Comandante:* conseguir el Gran Ejército 3 veces.
-  6. *Mercader nato:* cerrar 10 intercambios con otros jugadores (acumulado).
-  7. *Rey de la banca:* hacer 5 intercambios marítimos en una sola partida.
-  8. *Estratega oculto:* ganar teniendo 2 o más cartas de Punto de Victoria.
-  9. *Duelo en la isla:* ganar una partida de a dos.
-  10. *Maratonista:* terminar 10 partidas.
+- **10 logros iniciales (v1)** (visibles en el perfil). Siete dan un avatar y tres, un diseño de piezas:
+  1. *Primera colonia:* ganar tu primera partida. Premio: avatar de colono.
+  2. *Minimalista:* ganar sin construir ninguna ciudad. Premio: poblados rústicos de madera.
+  3. *Ladrón profesional:* robar 10 cartas en total (acumulado). Premio: avatar de mapache.
+  4. *Señor de los caminos:* conseguir la Gran Ruta Comercial 3 veces. Premio: caminos de piedra.
+  5. *Comandante:* conseguir el Gran Ejército 3 veces. Premio: avatar de caballero.
+  6. *Mercader nato:* cerrar 10 intercambios con otros jugadores (acumulado). Premio: avatar de mercader.
+  7. *Rey de la banca:* hacer 5 intercambios marítimos en una sola partida. Premio: avatar de rey.
+  8. *Estratega oculto:* ganar teniendo 2 o más cartas de Punto de Victoria. Premio: avatar de búho.
+  9. *Duelo en la isla:* ganar una partida de a dos. Premio: avatar de duelista.
+  10. *Maratonista:* terminar 10 partidas. Premio: todas las piezas doradas.
+  - Los diseños de piezas dejan siempre a la vista el color y el símbolo del jugador.
 
 ## 11. Distribución y negocio
 - Gratis, para jugar entre amigos; no se publica en tiendas.

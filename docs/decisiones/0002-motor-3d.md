@@ -22,6 +22,7 @@ Con la decisión [0003](0003-backend-firebase-cloud-run.md) (Firebase Blaze + Cl
   - Para un tablero de cámara fija con estética low-poly tipo juguete, SceneView/Filament sobra en rendimiento y calidad visual.
 - **En contra:**
   - Las animaciones 3D (dados, piezas, resaltados) y el raycasting se programan en código en vez de un editor visual tipo Godot/Unity.
+  - Los terrenos y las piezas también se arman por código (Sebas, 2026-12-22), así que las formas salen más simples. El ladrón es la más difícil.
 - **Alternativa evaluada y descartada por ahora:** Godot 4 + Godot-JVM (mejor editor 3D, pero depende de plugins comunitarios para Firebase/Google/FCM y genera APK más pesado). Unity fue descartado por requerir C#.
 
 ## Fuentes (consultadas el 2026-12-21)
