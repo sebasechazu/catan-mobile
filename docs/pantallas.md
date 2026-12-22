@@ -2,7 +2,9 @@
 
 Todas las pantallas están pensadas para **celular en horizontal** (poca altura útil). Durante la partida, el tablero 3D ocupa el centro y los paneles de **cartas** y **chat** son retráctiles a los costados.
 
-> **Maqueta interactiva de referencia:** [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) (abrir en cualquier navegador para ver las 8 pantallas, el tablero 3D, el modal unificado de comercio y los controles de accesibilidad).
+> **Maqueta interactiva de referencia:** [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) (abrir en cualquier navegador para ver las 8 pantallas, el tablero 3D, el modal unificado de comercio y los controles de accesibilidad). Es ilustrativa: si no coincide con este documento o con [diseno.md](diseno.md), mandan los documentos. Por ejemplo, en la maqueta se puede girar el tablero arrastrando, y en el juego la cámara es fija.
+>
+> Para verse bien necesita internet, porque carga los estilos (Tailwind) desde afuera.
 
 ## Flujo principal
 
@@ -63,7 +65,10 @@ Inicio / Login (Google o Invitado local)
    - **Datos curiosos:** gráfico simple de dados que salieron, recursos más producidos, quién robó más, camino más largo.
    - Botones **Revancha** (misma config/grupo) y **Volver al inicio**.
 
-8. **Configuración, Tutorial y Reglamento**
+8. **Perfil, amigos, ranking, tutorial, reglamento y configuración**
+   - Perfil: avatar, color preferido, nivel y XP, estadísticas, logros y cosméticos desbloqueados.
+   - Amigos: lista, búsqueda por nombre de usuario y link de invitación.
+   - Ranking: puntos entre amigos, solo de partidas 100% humanas ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)).
    - Configuración: **Paleta** (Estándar / Daltónica Okabe-Ito), **Tamaño de letra** (Normal / Grande), **Efectos de sonido** (on/off + volumen), **Cuenta** (vincular Google / cerrar sesión).
    - Tutorial: partida corta prearmada guiando colocación, tirada, 7/ladrón, comercio y construcción.
    - Reglamento: buscador y secciones cortas reutilizando `base.md` y *Catán para dos* (usando el nombre *Ovejas y Ladrillos*).

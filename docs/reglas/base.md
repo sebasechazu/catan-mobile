@@ -77,7 +77,7 @@ El tablero base tiene 19 hexágonos, 54 vértices y 72 aristas.
 ## 3. Armado del tablero
 
 ### Armado para principiantes
-El reglamento trae un tablero fijo dibujado (terrenos, números, puertos y posiciones iniciales de cada color). Sirve como "mapa recomendado" para la primera partida. En la app conviene cargarlo como un mapa predefinido copiando las posiciones del dibujo oficial.
+El reglamento trae un tablero fijo dibujado (terrenos, números, puertos y posiciones iniciales de cada color). Sirve como "mapa recomendado" para la primera partida. En la app se carga desde [beginner_board.json](beginner_board.json), que por ahora tiene terrenos, números y puertos, pero no las posiciones iniciales.
 
 ### Armado variable
 1. Mezclar los 19 hexágonos y ubicarlos al azar.
@@ -112,7 +112,7 @@ Un turno tiene estas fases, en orden:
 
 Además:
 - Se puede jugar **una** carta de desarrollo en cualquier momento del turno, incluso **antes** de tirar los dados.
-- **Variante oficial "comerciar y construir combinados":** dentro del turno se puede comerciar y construir en cualquier orden y varias veces. Con esta variante, un puerto se puede usar en el mismo turno en que se construye. Conviene que la app la ofrezca como opción (es como se juega en casi todas las apps digitales).
+- **Variante oficial "comerciar y construir combinados":** dentro del turno se puede comerciar y construir en cualquier orden y varias veces. Con esta variante, un puerto se puede usar en el mismo turno en que se construye. En la v1 está siempre activa ([diseño §4](../diseno.md#4-crear-una-partida-v1)).
 - Al terminar, el turno pasa al jugador de la izquierda (horario).
 
 ---
@@ -239,7 +239,7 @@ Las cartas de Progreso usadas salen del juego.
   - Si nadie tiene 5 o más, queda afuera.
 - Vuelve al juego cuando un único jugador tenga el camino más largo de 5 o más.
 
-Para programar: es un problema de "camino simple más largo" en el grafo de aristas propias, donde un vértice ocupado por un edificio rival no se puede atravesar. Con 15 caminos por jugador, una búsqueda en profundidad (DFS) desde cada extremo alcanza.
+Para programar: es el recorrido más largo **sin repetir aristas** en el grafo de aristas propias. Se puede pasar dos veces por el mismo vértice (si no, un circuito con una rama se mediría de menos), y un vértice ocupado por un edificio rival puede ser punta del recorrido pero no se puede atravesar. Con 15 caminos por jugador, una búsqueda en profundidad (DFS) desde **cada vértice** de la red alcanza; empezar solo desde los extremos no sirve, porque un circuito cerrado no tiene.
 
 ---
 
