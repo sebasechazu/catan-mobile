@@ -23,7 +23,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 ### Crear una partida
 | Id | Requisito | Versión |
 |---|---|---|
-| RF-11 | Elegir de 2 a 4 jugadores, solo con el juego base (de a 2 con la variante "Catán para dos") | v1 |
+| RF-11 | Elegir de 2 a 4 jugadores, solo con el juego base (de a 2 con la variante oficial "Catán para dos", que en la app se llama "Duelo en la isla") | v1 |
 | RF-12 | Elegir de 2 a 6 jugadores y ver solo las versiones que sirven para esa cantidad | Más adelante |
 | RF-13 | Elegir tablero al azar o tablero fijo para principiantes | v1 |
 | RF-14 | Elegir dados al azar o mazo de dados (36 cartas; se rebaraja cuando quedan 5) | v1 |

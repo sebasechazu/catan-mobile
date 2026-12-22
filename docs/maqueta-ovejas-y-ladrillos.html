@@ -306,7 +306,7 @@
                 <div class="flex-1 min-w-0">
                   <div id="duel-hint" class="invisible inline-flex items-center gap-2 text-amber-100 bg-amber-500/20 border border-amber-400/50 px-3 py-1.5 rounded-xl font-medium text-xs">
                     <svg class="w-4 h-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-                    <span><b>Modo Duelo (2J):</b> 2 neutrales, tirada doble y fichas de comercio.</span>
+                    <span><b>Duelo en la isla (2J):</b> 2 neutrales, tirada doble y fichas de comercio.</span>
                   </div>
                 </div>
                 <button onclick="go('lobby')" class="retro-btn shrink-0 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-8 py-2.5 rounded-2xl text-sm border-2 border-amber-600 shadow-lg flex items-center justify-center">
@@ -1235,7 +1235,7 @@
           { ok: false, name: 'Mercader nato', desc: '10 cambios entre jugadores', pct: 40, txt: '4 / 10' },
           { ok: false, name: 'Rey de la banca', desc: '5 cambios con la banca en una partida', pct: 40, txt: '2 / 5' },
           { ok: true, name: 'Estratega oculto', desc: 'Ganar con 2 PV ocultos' },
-          { ok: true, name: 'Duelo en la isla', desc: 'Ganar en Modo Duelo' },
+          { ok: true, name: 'Duelo en la isla', desc: 'Ganar una partida de a dos' },
           { ok: false, name: 'Maratonista', desc: 'Terminar 10 partidas', pct: 90, txt: '9 / 10' }
         ];
         el.innerHTML = `
@@ -1391,7 +1391,7 @@
                 <div class="text-[11px] text-slate-200 leading-snug">Gana quien alcance <b class="text-white">10 PV en su turno</b>. Comercio y construcción combinados.</div>
               </div>
               <div class="bg-amber-500/10 border border-amber-400/40 rounded-xl p-2.5 space-y-0.5">
-                <div class="font-black text-amber-300 uppercase text-[10px] tracking-wider">Modo Duelo 2J</div>
+                <div class="font-black text-amber-300 uppercase text-[10px] tracking-wider">Duelo en la isla (2J)</div>
                 <div class="text-[11px] text-slate-200 leading-snug"><b class="text-white">2 jugadores neutrales</b>, tirada doble y fichas de comercio.</div>
               </div>
             </div>
@@ -1458,7 +1458,7 @@
       players: {
         title: 'Cantidad de jugadores',
         items: [
-          ['2 jugadores (Modo Duelo):', 'Usa la variante oficial para dos con 2 jugadores neutrales, tirada doble en cada turno y fichas de comercio.'],
+          ['2 jugadores (Duelo en la isla):', 'Usa la variante oficial para dos con 2 jugadores neutrales, tirada doble en cada turno y fichas de comercio.'],
           ['3 o 4 jugadores:', 'Reglas clásicas del juego base en el mismo tablero de 19 hexágonos.']
         ]
       },
@@ -1508,7 +1508,7 @@
 
     const HOME_INVITES = [
       { id: 'inv1', name: 'La banda del jueves', from: 'Nico', meta: 'Por turnos • 4 jugadores • 24h' },
-      { id: 'inv2', name: 'Duelo rápido', from: 'Martín', meta: 'En vivo • 2 jugadores • Modo Duelo' }
+      { id: 'inv2', name: 'Duelo rápido', from: 'Martín', meta: 'En vivo • 2 jugadores • Duelo en la isla' }
     ];
     let pendingInvites = HOME_INVITES.slice();
 

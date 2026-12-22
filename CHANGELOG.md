@@ -11,6 +11,9 @@
 - `AGENTS.md`, guía para agentes de IA.
 - 13 imágenes 3D tipo juguete e iconos propios para 2, 3 y 4 jugadores.
 
+### Cambiado
+- El modo de a dos se llama "Duelo en la isla" en la app.
+
 ### Corregido
 - Contradicciones entre el diseño, los requisitos, las reglas y las pantallas.
 - Cómo medir la Gran Ruta Comercial cuando hay circuitos (`base.md` §11).

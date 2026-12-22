@@ -46,7 +46,7 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - Una oferta de comercio sin respuesta (y sus contraofertas) se rechaza sola al terminar ese turno. **Máximo 2 contraofertas** por hilo.
 
 ## 4. Crear una partida (v1)
-- **Jugadores:** 2, 3 o 4. De a 2 usa la variante oficial *Catán para dos* ([mercaderes-y-barbaros.md §1](reglas/mercaderes-y-barbaros.md#1-catán-para-dos-variante-oficial-de-2-jugadores)).
+- **Jugadores:** 2, 3 o 4. De a 2, el modo se llama **Duelo en la isla** en la app y usa la variante oficial *Catán para dos* ([mercaderes-y-barbaros.md §1](reglas/mercaderes-y-barbaros.md#1-catán-para-dos-variante-oficial-de-2-jugadores)).
   - En versiones futuras (5-6 y expansiones), mostrar solo las versiones compatibles según [docs/README.md](README.md#cantidad-de-jugadores-por-versión).
 - **Tablero:** al azar o fijo para principiantes ([reglas/beginner_board.json](reglas/beginner_board.json)).
 - **Origen de números:** dados al azar (2d6) o mazo de dados (36 cartas, se vuelve a mezclar cuando quedan 5).
@@ -115,7 +115,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
   6. *Mercader nato:* cerrar 10 intercambios con otros jugadores (acumulado).
   7. *Rey de la banca:* hacer 5 intercambios marítimos en una sola partida.
   8. *Estratega oculto:* ganar teniendo 2 o más cartas de Punto de Victoria.
-  9. *Duelo en la isla:* ganar una partida de *Catán para dos*.
+  9. *Duelo en la isla:* ganar una partida de a dos.
   10. *Maratonista:* terminar 10 partidas.
 
 ## 11. Distribución y negocio

@@ -22,7 +22,7 @@
 > **Ignorar durante la v1:** `navegantes.md`, `ciudades-y-caballeros.md`, `exploradores-y-piratas.md`, `ampliacion-5-6.md` y secciones 2–10 de `mercaderes-y-barbaros.md`. Son para versiones futuras.
 
 ## Reglas de oro del proyecto
-- No usar la palabra "Catán" ni arte/logos oficiales dentro de la app (el nombre del juego es **Ovejas y Ladrillos**).
+- No usar la palabra "Catán" ni arte/logos oficiales dentro de la app (el nombre del juego es **Ovejas y Ladrillos**, y el modo de a dos es **Duelo en la isla**).
 - No duplicar reglas del juego fuera de `catan-core`.
 - No agregar el permiso `REQUEST_INSTALL_PACKAGES` (las actualizaciones se descargan desde el navegador).
 - En online, nunca exponer manos ajenas, cartas de PV ocultas ni el orden del mazo al cliente.
