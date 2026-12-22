@@ -4,10 +4,11 @@
 
 | Documento | Para qué sirve |
 |---|---|
-| [diseno.md](diseno.md) | Especificación de diseño del juego y pendientes abiertos |
+| [diseno.md](diseno.md) | Especificación de diseño del juego (v1 cerrada) |
 | [requisitos.md](requisitos.md) | Requisitos funcionales y no funcionales por versión |
 | [arquitectura.md](arquitectura.md) | Arquitectura decidida, componentes y modelo de datos |
 | [pantallas.md](pantallas.md) | Flujo detallado de las 8 pantallas v1 (celular horizontal) |
+| [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) | Maqueta interactiva de referencia de las 8 pantallas |
 | [decisiones/](decisiones/) | Registro de decisiones aceptadas (ADRs 0001–0003) |
 | [reglas/](reglas/) | Reglas del juego, como especificación para programar |
 
