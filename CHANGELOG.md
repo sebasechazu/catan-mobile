@@ -7,6 +7,7 @@
 - Notas sobre qué reglas pesan en cada modo de juego.
 - Diseño de la v1 cerrado, con requisitos por versión y las decisiones 0002 (motor 3D) y 0003 (backend).
 - Plan de tests (`docs/plan-de-tests.md`).
+- Las 8 frases rápidas del chat.
 - Premio de cada uno de los 10 logros: siete avatares y tres diseños de piezas.
 - Etapas de la v1 (`docs/etapas.md`), con el reparto de requisitos y pruebas.
 - Reglas que faltaba definir: plazo de descarte en vivo, tiempo vencido, espectador, empates en el ranking, fichas y neutrales de a dos, números del tablero al azar, colocación en el tablero de principiantes y tope diario de XP.

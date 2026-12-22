@@ -100,7 +100,15 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - **Lista de amigos:** buscar por nombre de usuario único o compartir link de invitación (ej. WhatsApp, con página web de respaldo si todavía no tiene la app).
 - Invitaciones dentro de la app si el amigo está conectado; **notificación push** si no lo está.
 - Push en partidas por turnos: cuando te toca jugar, cuando tenés que descartar y cuando te llega una oferta de comercio. En vivo, las ofertas no mandan push.
-- **Chat dentro de la partida:** texto, frases rápidas prearmadas y emojis.
+- **Chat dentro de la partida:** texto, frases rápidas prearmadas y emojis. Las 8 frases de la v1:
+  - ¡Buena jugada!
+  - ¿Quién cambia?
+  - Dale, te toca.
+  - ¡Qué suerte!
+  - ¡A mí no me robes!
+  - ¡Otra vez el siete!
+  - Ya vuelvo.
+  - ¡Buena partida!
 - **Comercio entre jugadores:** ofrecer a todos o a jugadores elegidos, con contraofertas (máx. 2 por hilo).
 
 ## 10. Progreso, estadísticas, ranking y logros

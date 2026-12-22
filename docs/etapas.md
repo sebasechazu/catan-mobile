@@ -103,7 +103,7 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Se adelanta:** de O14, que una partida pausada no ocupe lugar.
 
-**Necesita antes:** la etapa 3 y la lista de frases rápidas del chat, que todavía no está escrita.
+**Necesita antes:** la etapa 3.
 
 ## Etapa 5. Por turnos
 

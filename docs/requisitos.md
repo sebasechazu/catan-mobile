@@ -63,7 +63,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-32 | Lista de amigos; agregar por nombre de usuario o con un link de invitación | v1 |
 | RF-33 | Invitar a una partida: dentro de la app si el amigo está conectado, con notificación al celular si no | v1 |
 | RF-34 | Notificación al celular, en partidas por turnos, cuando te toca jugar, cuando tenés que descartar y cuando te llega una oferta de comercio | v1 |
-| RF-35 | Chat en la partida con texto, frases rápidas y emojis | v1 |
+| RF-35 | Chat en la partida con texto, 8 frases rápidas ([diseño §9](diseno.md#9-cuentas-amigos-y-comunicación)) y emojis | v1 |
 
 ### Progreso
 | Id | Requisito | Versión |
