@@ -1,0 +1,142 @@
+# Etapas de la primera versión
+
+Última actualización: 2026-12-22
+
+Propuesta para construir la v1 de a partes, empezando por jugar contra la compu sin internet. No cambia el alcance ni las reglas: solo reparte lo que ya está en [requisitos.md](requisitos.md), [pantallas.md](pantallas.md) y [plan-de-tests.md](plan-de-tests.md). No tiene fechas.
+
+| Etapa | Qué se puede jugar al terminarla | Requisitos | Pruebas |
+|---|---|---|---|
+| [1. Primera partida](#etapa-1-primera-partida) | Una partida completa contra la compu, de 3 o 4, sin internet | 13 | 38 |
+| [2. Juego completo sin internet](#etapa-2-juego-completo-sin-internet) | También *Duelo en la isla*, con reglas caseras, tutorial, niveles y logros | 13 | 14 |
+| [3. En vivo con amigos](#etapa-3-en-vivo-con-amigos) | Partidas online en vivo, con amigos y compu mezclados | 11 | 18 |
+| [4. En vivo completo](#etapa-4-en-vivo-completo) | Lo mismo, con chat, pausa y ranking | 4 | 6 |
+| [5. Por turnos](#etapa-5-por-turnos) | Partidas de 24 horas por turno, con avisos al celular | 9 | 10 |
+| **Total** | | **50** | **86** |
+
+**Cómo se reparte:**
+- Cada requisito y cada prueba figura en una sola etapa: aquella en la que queda **completo**.
+- Si una parte se puede hacer antes, va en “Se adelanta”. Para cerrar la etapa, esa parte también tiene que andar.
+- Lo que ya pasó se vuelve a probar en las etapas siguientes, sobre todo el español, el nombre, la letra grande y las partidas de compu contra compu.
+
+**Por qué este orden:** las reglas y la compu se usan en todos los modos, así que van primero y se prueban sin servidor. El online en vivo trae la cuenta, el servidor y los relojes que después usan las partidas por turnos. Las etapas 4 y 5 se podrían invertir, porque las dos se apoyan en la 3.
+
+---
+
+## Etapa 1. Primera partida
+
+**Al terminarla:** entrás como invitado, elegís 3 o 4 jugadores y jugás una partida entera contra la compu, en modo avión si querés. Si cerrás la app, la partida se puede seguir después.
+
+**Requisitos (13):** RF-01, RF-13, RF-14, RF-16, RF-17, RF-19, RF-21, RF-22, RF-26, RF-28, RF-41, RNF-02, RNF-04.
+
+**Pantallas:** inicio como invitado, principal con compu rápida y la partida guardada, crear partida, tablero y turno, comercio, y un final simple con las posiciones.
+
+**Pruebas que la cierran (38):**
+- Motor: M01 a M17 y M19 a M32.
+- Compu contra compu: C02, C03, C04, C05, C07.
+- A mano: A02, A13.
+
+**Se adelanta:**
+- Requisitos: RF-11 de 3 y 4 jugadores, comerciar y construir combinados (RF-15), la compu que comercia (RF-20), la partida guardada en la pantalla principal (RF-23), el panel de cartas (RF-29), entrar como invitado (RF-30) y los símbolos en las piezas (RNF-07).
+- Pruebas: A01 en modo avión, A03 sin el chat, C01 con 3 y 4 jugadores y sin reglas caseras, y M18 y C06 sin lo de partidas por turnos.
+
+**Necesita antes:**
+- Las 5 imágenes de cartas que figuran en [assets/README.md](../assets/README.md): Año de abundancia, Monopolio y Punto de victoria, más Caballero y Construcción de carreteras rehechas.
+- Los modelos 3D del tablero y las piezas. Hoy hay imágenes planas, y esos modelos no están en la lista de pendientes.
+- La clave para firmar la app, creada y con copia de respaldo. Tiene que ser siempre la misma desde el primer APK.
+
+## Etapa 2. Juego completo sin internet
+
+**Al terminarla:** está todo lo que se puede jugar sin internet: *Duelo en la isla*, reglas caseras, tutorial, reglamento, estadísticas, niveles y logros. Es una buena versión para pasarles a los amigos, porque la app ya avisa cuando hay una más nueva.
+
+**Requisitos (13):** RF-11, RF-15, RF-24, RF-25, RF-27, RF-36, RF-39, RF-42, RNF-03, RNF-05, RNF-06, RNF-07, RNF-09.
+
+**Pantallas:** se completan crear partida, comercio y fin de partida para jugar contra la compu. Se suman *Duelo en la isla* en el tablero, el tutorial, el reglamento, la configuración, el perfil local y el aviso de versión nueva.
+
+**Pruebas que la cierran (14):**
+- Motor: M33 a M39.
+- Compu contra compu: C01.
+- Progreso: O20.
+- A mano: A04, A05, A06, A09, A10.
+
+**Se adelanta:**
+- Requisitos: avatar y color en el perfil local (RF-31) y nivel con lo jugado en el celular (RF-38).
+- Pruebas: O18 sin lo online, y los datos curiosos y la revancha de A08.
+
+**Necesita antes:**
+- La etapa 1.
+- Los efectos de sonido, los avatares y los diseños de piezas, y decidir qué desbloquea cada logro.
+- El proyecto de Firebase, por ahora solo para publicar el archivo que avisa que hay versión nueva.
+
+## Etapa 3. En vivo con amigos
+
+**Al terminarla:** entrás con Google, agregás amigos, los invitás y juegan en vivo, con la compu en los lugares libres. Nadie puede ver cartas ajenas ni tocar los dados, y un corte de internet no rompe la partida.
+
+**Requisitos (11):** RF-02, RF-03, RF-04, RF-09, RF-30, RF-31, RF-32, RF-38, RF-40, RNF-01, RNF-08.
+
+**Pantallas:** entrar con Google, lobby, amigos, reloj de turno, descarte con cuenta regresiva, abandonar, y espectador sin chat.
+
+**Pruebas que la cierran (18):**
+- Motor: M40, M41.
+- Online: O01, O03, O05, O06, O08, O10, O12, O13, O18, O19, O21, O22, O23.
+- A mano: A01, A11, A12.
+
+**Se adelanta:**
+- Requisitos: tiempo vencido y reemplazo en vivo (RF-08), invitar dentro de la app y por link (RF-33), y que solo jueguen juntas las versiones compatibles (RF-43).
+- Pruebas: M42 sin el ranking, O02 sin notificaciones ni resumen, O04 y A07 sin el chat, O07 y O24 en vivo, O14 con una sola partida en vivo, y O15 sin el reloj de partidas por turnos.
+
+**Necesita antes:**
+- La etapa 2, porque lo que ganó el invitado se pasa a la cuenta de Google.
+- Firebase en el plan pago, con tarjeta y alerta de $1, y el servidor ([decisión 0003](decisiones/0003-backend-firebase-cloud-run.md)).
+- La página web que abre el link de invitación.
+- Resolver los puntos 1 a 3 de [Para decidir](#para-decidir).
+
+## Etapa 4. En vivo completo
+
+**Al terminarla:** durante la partida se puede chatear, pausar y seguir otro día, y las partidas entre humanos suman para el ranking.
+
+**Requisitos (4):** RF-07, RF-29, RF-35, RF-37.
+
+**Pantallas:** panel de chat, también para el espectador, votación de pausa, ranking, y puntos de ranking en el final.
+
+**Pruebas que la cierran (6):**
+- Motor: M42.
+- Online: O04, O11, O17.
+- A mano: A03, A07.
+
+**Se adelanta:** de O14, que una partida pausada no ocupe lugar.
+
+**Necesita antes:** la etapa 3 y la lista de frases rápidas del chat, que todavía no está escrita.
+
+## Etapa 5. Por turnos
+
+**Al terminarla:** hay varias partidas abiertas a la vez, con 24 horas por turno. El celular avisa cuando te toca, y al entrar ves un resumen de lo que pasó. Con esto la v1 está completa.
+
+**Requisitos (9):** RF-05, RF-06, RF-08, RF-10, RF-20, RF-23, RF-33, RF-34, RF-43.
+
+**Pantallas:** principal con varias partidas y las que te toca jugar primero, resumen desde tu último turno, y actualización obligatoria con el tiempo que queda.
+
+**Pruebas que la cierran (10):**
+- Motor: M18.
+- Compu contra compu: C06.
+- Online: O02, O07, O09, O14, O15, O16, O24.
+- A mano: A08.
+
+**Necesita antes:** la etapa 3, y también la 4 si se respeta este orden. Falta resolver el punto 4 de [Para decidir](#para-decidir).
+
+---
+
+## Para decidir
+
+Son cosas que los documentos no dicen, o dicen distinto. Ninguna frena las etapas 1 y 2.
+
+1. **Experiencia del invitado al vincular Google.** El tope es de 200 XP por día para lo jugado sin internet, y cuenta para el día en que se conecta ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)). Hasta la etapa 3 todo se juega sin cuenta, así que quien haya juntado 1.000 XP podría pasar solo 200. La prueba A12 dice que el progreso no se pierde.
+2. **Contra la compu, pero online.** [pantallas.md](pantallas.md) ofrece jugar contra la compu “offline u online”. Ningún documento dice en qué cambia, ni si cobra los 25 XP de online.
+3. **Estadísticas del invitado.** RF-40 pasa a la cuenta la experiencia y los logros, pero no nombra las estadísticas.
+4. **Aviso por una oferta de comercio.** [arquitectura.md](arquitectura.md) manda una notificación cuando llega una oferta. El diseño, los requisitos y la prueba O16 no la nombran.
+
+Contra la compu sin internet se toma que no hay reloj, porque los plazos están definidos solo para partidas en vivo y por turnos.
+
+## Recuento
+
+- **Requisitos v1:** 41 funcionales y 9 no funcionales, 50 en total. Cada uno está en una etapa. RF-12, RF-18 y RNF-10 son para más adelante.
+- **Pruebas:** 42 del motor, 7 de compu contra compu, 24 online y 13 a mano, 86 en total. Cada una está en una etapa.
