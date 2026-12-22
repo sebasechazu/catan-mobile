@@ -26,9 +26,6 @@ Con la decisión [0003](0003-backend-firebase-cloud-run.md) (Firebase Blaze + Cl
 
 ## Fuentes (consultadas el 2026-12-21)
 - SceneView: https://github.com/sceneview/sceneview
-- libGDX 1.14.1: https://libgdx.com/news/2026/05/gdx-1-14-1
 - Godot en celulares (abril 2026): https://godotengine.org/article/godot-mobile-update-apr-2026/
 - Godot-JVM (Kotlin para Godot): https://github.com/utopia-rise/godot-kotlin-jvm
 - Plugins de Firebase para Godot: https://github.com/godot-x/firebase
-- Unity, fin del cargo por instalación y plan Personal: https://unity.com/blog/unity-is-canceling-the-runtime-fee
-- Unity, planes y precios: https://unity.com/products/pricing-updates

@@ -17,13 +17,13 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-06 | Tener varias partidas por turnos abiertas a la vez | v1 |
 | RF-07 | Pausar una partida en vivo y seguirla otro día si todos los jugadores conectados votan que sí (excluye desconectados >30 s o bots); quien no vota en 1 min cuenta como no; al reanudar conserva el tiempo restante (mín. 2 min) y la pausada no ocupa el cupo de 1 partida en vivo | v1 |
 | RF-08 | Si vence el tiempo de un turno propio, la compu juega en contra: tira dados (si sale 7 descarta al azar y mueve el ladrón al desierto sin robar) o coloca al azar en colocación inicial, y el jugador pierde 1 carta al azar (si tiene); a la 3.ª vez seguida pasa a espectador y la compu lo reemplaza | v1 |
-| RF-09 | En vivo, si un jugador se desconecta, su reloj sigue corriendo y al vencer la compu juega por él hasta que vuelva | v1 |
+| RF-09 | En vivo, si un jugador se desconecta, su reloj sigue corriendo y al vencer la compu juega en su contra hasta que vuelva | v1 |
 | RF-10 | En partidas por turnos: resumen al entrar; con el 7 se pausa el reloj del activo y se abre ventana paralela de 12 h para descartar (vencida, descarte al azar; al retomar, mín. 4 h al activo); ofertas y contraofertas (máx. 2 por hilo) vencen al terminar el turno | v1 |
 
 ### Crear una partida
 | Id | Requisito | Versión |
 |---|---|---|
-| RF-11 | Elegir de 2 a 4 jugadores, solo con el juego base (de a 2 con la variante "Catán para dos") | v1 |
+| RF-11 | Elegir de 2 a 4 jugadores, solo con el juego base (de a 2 con la variante oficial "Catán para dos", que en la app se llama "Duelo en la isla") | v1 |
 | RF-12 | Elegir de 2 a 6 jugadores y ver solo las versiones que sirven para esa cantidad | Más adelante |
 | RF-13 | Elegir tablero al azar o tablero fijo para principiantes | v1 |
 | RF-14 | Elegir dados al azar o mazo de dados (36 cartas; se rebaraja cuando quedan 5) | v1 |

@@ -2,7 +2,9 @@
 
 Todas las pantallas están pensadas para **celular en horizontal** (poca altura útil). Durante la partida, el tablero 3D ocupa el centro y los paneles de **cartas** y **chat** son retráctiles a los costados.
 
-> **Maqueta interactiva de referencia:** [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) (abrir en cualquier navegador para ver las 8 pantallas, el tablero 3D, el modal unificado de comercio y los controles de accesibilidad).
+> **Maqueta interactiva de referencia:** [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) (abrir en cualquier navegador para ver las 8 pantallas, el tablero 3D, el modal unificado de comercio y los controles de accesibilidad). Es ilustrativa: si no coincide con este documento o con [diseno.md](diseno.md), mandan los documentos. Por ejemplo, en la maqueta se puede girar el tablero arrastrando, y en el juego la cámara es fija.
+>
+> Para verse bien necesita internet, porque carga los estilos (Tailwind) desde afuera.
 
 ## Flujo principal
 
@@ -18,7 +20,7 @@ Inicio / Login (Google o Invitado local)
         ├── Perfil (avatar, color preferido, nivel/XP, logros, cosméticos)
         ├── Amigos y Ranking (puntos por posición, buscar usuario, link invitación)
         ├── Tutorial interactivo (partida corta guiada paso a paso)
-        ├── Reglamento (consulta rápida del base + Catán para dos)
+        ├── Reglamento (consulta rápida del base + Duelo en la isla)
         └── Configuración (paleta estándar/daltónica, letra grande, sonido, cuenta)
 ```
 
@@ -35,7 +37,7 @@ Inicio / Login (Google o Invitado local)
    - Barra superior compacta: Perfil (nivel/avatar), Amigos/Ranking, Tutorial/Reglas, Configuración.
 
 3. **Crear partida**
-   - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Catán para dos*).
+   - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Duelo en la isla*, el modo de a dos).
    - Modo: **Contra compu** (offline u online), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**.
    - Tablero: **Al azar** o **Principiantes**.
    - Números: **Dados al azar** o **Mazo de dados (36)**.
@@ -52,7 +54,7 @@ Inicio / Login (Google o Invitado local)
    - **Izquierda (panel retráctil):** mano propia (recursos + cartas de desarrollo) y resumen de rivales (cantidad de cartas, puntos visibles, caballeros jugados, caminos).
    - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre).
    - **Abajo (acciones rápidas):** Tirar dados, Construir (resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
-   - En *Catán para dos*: indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto).
+   - En *Duelo en la isla*: indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto).
    - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**.
 
 6. **Comercio (modal superpuesto compactado)**
@@ -63,7 +65,10 @@ Inicio / Login (Google o Invitado local)
    - **Datos curiosos:** gráfico simple de dados que salieron, recursos más producidos, quién robó más, camino más largo.
    - Botones **Revancha** (misma config/grupo) y **Volver al inicio**.
 
-8. **Configuración, Tutorial y Reglamento**
+8. **Perfil, amigos, ranking, tutorial, reglamento y configuración**
+   - Perfil: avatar, color preferido, nivel y XP, estadísticas, logros y cosméticos desbloqueados.
+   - Amigos: lista, búsqueda por nombre de usuario y link de invitación.
+   - Ranking: puntos entre amigos, solo de partidas 100% humanas ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)).
    - Configuración: **Paleta** (Estándar / Daltónica Okabe-Ito), **Tamaño de letra** (Normal / Grande), **Efectos de sonido** (on/off + volumen), **Cuenta** (vincular Google / cerrar sesión).
    - Tutorial: partida corta prearmada guiando colocación, tirada, 7/ladrón, comercio y construcción.
-   - Reglamento: buscador y secciones cortas reutilizando `base.md` y *Catán para dos* (usando el nombre *Ovejas y Ladrillos*).
+   - Reglamento: buscador y secciones cortas reutilizando `base.md` y la sección 1 de `mercaderes-y-barbaros.md` (en la app, *Ovejas y Ladrillos* y *Duelo en la isla*, sin la palabra "Catán").

@@ -12,7 +12,7 @@
 2. [docs/requisitos.md](docs/requisitos.md) — lista verificable de `RF-01`–`RF-43` y `RNF-01`–`RNF-10`.
 3. [docs/arquitectura.md](docs/arquitectura.md) — componentes, modelo de datos y separación `ServerGameState` / `PlayerGameView`.
 4. [docs/pantallas.md](docs/pantallas.md) — flujo de las 8 pantallas en horizontal.
-   - Referencia visual interactiva: [docs/maqueta-ovejas-y-ladrillos.html](docs/maqueta-ovejas-y-ladrillos.html).
+   - Referencia visual interactiva: [docs/maqueta-ovejas-y-ladrillos.html](docs/maqueta-ovejas-y-ladrillos.html). Es ilustrativa: si no coincide con los documentos, mandan los documentos.
 5. **Reglas de la v1 únicamente:**
    - [docs/reglas/base.md](docs/reglas/base.md)
    - [docs/reglas/beginner_board.json](docs/reglas/beginner_board.json)
@@ -22,9 +22,10 @@
 > **Ignorar durante la v1:** `navegantes.md`, `ciudades-y-caballeros.md`, `exploradores-y-piratas.md`, `ampliacion-5-6.md` y secciones 2–10 de `mercaderes-y-barbaros.md`. Son para versiones futuras.
 
 ## Reglas de oro del proyecto
-- No usar la palabra "Catán" ni arte/logos oficiales dentro de la app (el nombre del juego es **Ovejas y Ladrillos**).
+- No usar la palabra "Catán" ni arte/logos oficiales dentro de la app (el nombre del juego es **Ovejas y Ladrillos**, y el modo de a dos es **Duelo en la isla**).
 - No duplicar reglas del juego fuera de `catan-core`.
 - No agregar el permiso `REQUEST_INSTALL_PACKAGES` (las actualizaciones se descargan desde el navegador).
 - En online, nunca exponer manos ajenas, cartas de PV ocultas ni el orden del mazo al cliente.
-- Mantener la app en español y con accesibilidad (`minSdk 28`, paleta daltónica Okabe-Ito, letra más grande, símbolos `● ▲ ■ ◆` en las piezas).
-- No usar emojis en la UI; usar iconos vectoriales de librería (por ejemplo Material Symbols o Lucide) o assets propios de `assets/`.
+- Mantener la app en español y con accesibilidad (paleta daltónica Okabe-Ito, letra más grande, símbolos `● ▲ ■ ◆` en las piezas).
+- No usar emojis en la UI (botones, menús, avisos); los emojis del chat entre jugadores sí van.
+- Para la iconografía, usar iconos vectoriales de librería (por ejemplo Material Symbols o Lucide) o assets propios de `assets/`.
