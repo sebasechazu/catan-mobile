@@ -6,141 +6,344 @@ Primero se prueba el motor de reglas, después partidas completas de compu contr
 
 Es solo planificación: dice qué probar, no cómo programarlo. El orden es el de las pruebas y no decide en qué etapas se construye la v1.
 
-**Cómo leerlo:** la parte en negrita dice qué demuestra la prueba, y sigue el caso a probar. Entre paréntesis va de dónde sale: “base” es [base.md](reglas/base.md), “dos” es la sección 1 de [mercaderes-y-barbaros.md](reglas/mercaderes-y-barbaros.md), “diseño” es [diseno.md](diseno.md), y RF y RNF son los [requisitos](requisitos.md). “Caso 3” es el tercero de la lista de base §15.
+**Cómo leerlo:** la parte en negrita dice qué demuestra la prueba. **Éxito** es lo que tiene que pasar cuando todo va bien. **Fallo** es una jugada que no vale, una condición que no se cumple o algo que se corta, y qué tiene que pasar entonces. Si una prueba no tiene un fallo con sentido, lo dice.
+
+Entre paréntesis va de dónde sale: “base” es [base.md](reglas/base.md), “dos” es la sección 1 de [mercaderes-y-barbaros.md](reglas/mercaderes-y-barbaros.md), “diseño” es [diseno.md](diseno.md), y RF y RNF son los [requisitos](requisitos.md). “Caso 3” es el tercero de la lista de base §15.
+
+La marca ⚠ señala un fallo que los documentos todavía no resuelven. Están juntos al final, en [Preguntas abiertas](#preguntas-abiertas).
 
 ## 1. Motor de reglas
 
 Se prueba solo `catan-core`, sin celular ni internet. Cada prueba arma una situación, hace una jugada y compara el resultado. Los dados y los mazos los fija la prueba, así siempre da lo mismo.
 
+En todas las jugadas que se rechazan, la partida tiene que quedar exactamente como estaba.
+
 ### Tablero y colocación inicial
 
-- [ ] **M01. El tablero está completo.** Tiene 19 hexágonos, 54 vértices, 72 aristas, 18 números y 9 puertos, sea fijo o al azar. (base §1 y §2, RF-13)
-- [ ] **M02. El tablero de principiantes es siempre el mismo.** Coincide con `beginner_board.json` y empieza sin piezas: cada jugador coloca las suyas. (base §3, RF-13)
-- [ ] **M03. El tablero al azar es justo y siempre termina de armarse.** En 1.000 tableros no hay ningún 6 u 8 al lado de otro 6 u 8. Los números van en la espiral oficial. (base §3, caso 20)
-- [ ] **M04. Se coloca en serpiente.** Con 4 jugadores el orden es 1-2-3-4-4-3-2-1, y empieza a jugar el 1. (base §4)
-- [ ] **M05. Solo el segundo poblado da cartas.** Da 1 por cada hexágono que toca, y el desierto no da nada. (base §4)
-- [ ] **M06. No se puede colocar en un lugar inválido.** Se rechaza un poblado a un camino de otro, o un camino que no toca el poblado recién puesto. (base §4 y §9)
+- [ ] **M01. El tablero está completo.** (base §1 y §2, RF-13)
+    - **Éxito:** Tiene 19 hexágonos, 54 vértices, 72 aristas, 18 números y 9 puertos, sea fijo o al azar.
+    - **Fallo:** No tiene uno propio: solo comprueba cantidades.
+- [ ] **M02. El tablero de principiantes es siempre el mismo.** (base §3, RF-13)
+    - **Éxito:** Coincide con `beginner_board.json` y empieza sin piezas: cada jugador coloca las suyas.
+    - **Fallo:** No tiene uno propio: el tablero viene dentro de la app y no cambia.
+- [ ] **M03. El tablero al azar es justo y siempre termina de armarse.** (base §3, caso 20)
+    - **Éxito:** En 1.000 tableros, con los números en la espiral oficial, no hay ningún 6 u 8 al lado de otro 6 u 8.
+    - **Fallo:** No tiene uno propio: la espiral siempre completa el tablero, caiga donde caiga el desierto.
+- [ ] **M04. Se coloca en serpiente.** (base §4)
+    - **Éxito:** Con 4 jugadores el orden es 1-2-3-4-4-3-2-1, y empieza a jugar el 1.
+    - **Fallo:** Se rechaza que coloque alguien a quien no le toca.
+- [ ] **M05. Solo el segundo poblado da cartas.** (base §4)
+    - **Éxito:** Da 1 por cada hexágono que toca.
+    - **Fallo:** El primer poblado no da nada, y el desierto tampoco.
+- [ ] **M06. No se puede colocar en un lugar inválido.** (base §4 y §9)
+    - **Éxito:** Se acepta un poblado con los vértices vecinos vacíos y un camino pegado a ese poblado.
+    - **Fallo:** Se rechaza un poblado a un camino de otro, o un camino que no toca el poblado recién puesto.
 
 ### Producción y dados
 
-- [ ] **M07. Todos cobran lo que les toca.** Un poblado cobra 1 y una ciudad 2. Dos edificios en el mismo hexágono suman. (base §6, caso 1)
-- [ ] **M08. El ladrón frena su hexágono y ningún otro.** Otro hexágono con el mismo número paga igual. (base §6)
-- [ ] **M09. La banca corta se reparte bien.** Si no alcanza para dos jugadores, no cobra ninguno. Si cobra uno solo, se lleva lo que queda. Los otros recursos se pagan normal. (base §6, casos 3 y 4)
-- [ ] **M10. El mazo de dados respeta las probabilidades.** Son 36 cartas, con seis 7 y un solo 2, y se vuelve a mezclar cuando quedan 5. (RF-14)
+- [ ] **M07. Todos cobran lo que les toca.** (base §6, caso 1)
+    - **Éxito:** Un poblado cobra 1 y una ciudad 2, aunque no sea su turno. Dos edificios en el mismo hexágono suman.
+    - **Fallo:** Quien no tiene edificios en un hexágono de ese número no cobra. Nadie puede renunciar a lo que le toca.
+- [ ] **M08. El ladrón frena su hexágono y ningún otro.** (base §6)
+    - **Éxito:** Otro hexágono con el mismo número paga igual.
+    - **Fallo:** El hexágono del ladrón no le paga a nadie.
+- [ ] **M09. La banca corta se reparte bien.** (base §6, casos 3 y 4)
+    - **Éxito:** Si cobra un solo jugador, se lleva lo que queda. Los otros recursos se pagan normal.
+    - **Fallo:** Si no alcanza para dos o más jugadores, ninguno cobra ese recurso.
+- [ ] **M10. El mazo de dados respeta las probabilidades.** (RF-14)
+    - **Éxito:** Son 36 cartas, con seis 7 y un solo 2.
+    - **Fallo:** Nunca se queda sin cartas: se vuelve a mezclar cuando quedan 5.
 
 ### El 7 y el ladrón
 
-- [ ] **M11. El descarte se calcula bien.** Con 7 cartas no se descarta, con 8 o 9 se descartan 4 y con 11 se descartan 5. Vale para todos, y las cartas de desarrollo no cuentan. (base §7)
-- [ ] **M12. El ladrón siempre se mueve.** Puede ir al desierto, y se rechaza dejarlo donde está. (base §7, caso 7)
-- [ ] **M13. El robo es válido.** Saca 1 carta al azar a un rival pegado al hexágono. Si el rival no tiene cartas, no pasa nada. (base §7, caso 6)
-- [ ] **M14. El 7 frena el comercio y nada más.** No se comercia hasta resolverlo. El ladrón no impide construir ni usar un puerto. (base §7, caso 8)
+- [ ] **M11. El descarte se calcula bien.** (base §7)
+    - **Éxito:** Con 8 o 9 cartas se descartan 4 y con 11 se descartan 5. Vale para todos los jugadores.
+    - **Fallo:** Con 7 cartas no se descarta, y las de desarrollo no cuentan. Se rechaza descartar de más, de menos o cartas que no tenés.
+- [ ] **M12. El ladrón siempre se mueve.** (base §7, caso 7)
+    - **Éxito:** Puede ir a cualquier otro hexágono, incluido el desierto.
+    - **Fallo:** Se rechaza dejarlo donde está.
+- [ ] **M13. El robo es válido.** (base §7, caso 6)
+    - **Éxito:** Saca 1 carta al azar a un rival pegado al hexágono. Si hay varios, elige quien movió el ladrón.
+    - **Fallo:** Se rechaza robar a quien no está pegado, o a uno mismo. Si el rival no tiene cartas, no pasa nada y el turno sigue.
+- [ ] **M14. El 7 frena el comercio y nada más.** (base §7, caso 8)
+    - **Éxito:** Una vez resuelto, se comercia y se construye normal, también al lado del ladrón o con un puerto de ese hexágono.
+    - **Fallo:** Se rechaza comerciar antes de terminar de resolverlo.
 
 ### Comercio
 
-- [ ] **M15. Cada puerto da su tasa, solo a su dueño.** 4:1 sin puerto, 3:1 con uno genérico y 2:1 solo con el recurso de ese puerto. (base §8, caso 10)
-- [ ] **M16. La banca no entrega lo que no tiene.** Vale al comerciar y con Año de abundancia. (caso 17)
-- [ ] **M17. Se rechazan los intercambios inválidos.** Regalos, un recurso por el mismo recurso, cartas que no tenés, cartas de desarrollo, o dos jugadores que no son el activo. (base §8, caso 9)
-- [ ] **M18. Las ofertas no quedan abiertas para siempre.** La tercera contraoferta se rechaza. En partidas por turnos, lo que quedó sin responder vence al terminar el turno. (RF-10, RF-19)
-- [ ] **M19. Se puede comerciar y construir en cualquier orden.** Un puerto sirve en el mismo turno en que se construye. (base §5, RF-15)
+- [ ] **M15. Cada puerto da su tasa, solo a su dueño.** (base §8, caso 10)
+    - **Éxito:** 4:1 sin puerto, 3:1 con uno genérico y 2:1 con el recurso de ese puerto.
+    - **Fallo:** Se rechaza usar un puerto ajeno, o un 2:1 con otro recurso.
+- [ ] **M16. La banca no entrega lo que no tiene.** (caso 17)
+    - **Éxito:** Si queda el recurso, el cambio o el Año de abundancia se cumplen.
+    - **Fallo:** Si no queda, se rechaza el pedido y no se gastan ni las cartas ni el Año de abundancia.
+- [ ] **M17. Se rechazan los intercambios inválidos.** (base §8, caso 9)
+    - **Éxito:** Un cambio aceptado entre el jugador activo y otro se hace en el momento.
+    - **Fallo:** Se rechazan regalos, un recurso por el mismo recurso, cartas que no tenés, cartas de desarrollo, y cambios entre dos jugadores que no son el activo.
+- [ ] **M18. Las ofertas no quedan abiertas para siempre.** (RF-10, RF-19)
+    - **Éxito:** Se acepta una oferta, o su primera o segunda contraoferta.
+    - **Fallo:** La tercera contraoferta se rechaza. En partidas por turnos, lo que quedó sin responder vence al terminar el turno.
+- [ ] **M19. Se puede comerciar y construir en cualquier orden.** (base §5, RF-15)
+    - **Éxito:** Un puerto sirve en el mismo turno en que se construye.
+    - **Fallo:** Se rechaza comerciar o construir antes de tirar los dados.
 
 ### Construcción
 
-- [ ] **M20. Se cobra el costo exacto.** Si falta una carta, no se construye y no se descuenta nada. (base §9)
-- [ ] **M21. Los caminos se conectan bien.** Tienen que tocar algo propio y no pasan a través de un edificio rival. Un camino cortado se puede seguir. (base §9, caso 13)
-- [ ] **M22. Los poblados respetan la distancia.** Necesitan un camino propio y los vértices vecinos vacíos. (base §9)
-- [ ] **M23. Las piezas tienen límite.** Son 5 poblados, 4 ciudades y 15 caminos. Al hacer una ciudad, el poblado vuelve a la reserva. Nada más sale del tablero. (base §1 y §9, casos 11 y 12)
+- [ ] **M20. Se cobra el costo exacto.** (base §9)
+    - **Éxito:** Al construir o comprar, se descuentan justo las cartas del costo y vuelven a la banca.
+    - **Fallo:** Si falta una carta, no se construye y no se descuenta nada.
+- [ ] **M21. Los caminos se conectan bien.** (base §9, caso 13)
+    - **Éxito:** Se acepta un camino que toca algo propio. Un camino cortado se puede seguir.
+    - **Fallo:** Se rechaza si está suelto, si la arista ya está ocupada o si pasa a través de un edificio rival.
+- [ ] **M22. Los poblados respetan la distancia.** (base §9)
+    - **Éxito:** Se acepta con un camino propio y los vértices vecinos vacíos.
+    - **Fallo:** Se rechaza si falta el camino, o si hay cualquier edificio a un camino de distancia.
+- [ ] **M23. Las piezas tienen límite.** (base §1 y §9, casos 11 y 12)
+    - **Éxito:** Hay 5 poblados, 4 ciudades y 15 caminos. Al hacer una ciudad, el poblado vuelve a la reserva y se puede usar de nuevo.
+    - **Fallo:** Se rechaza construir sin piezas en la reserva, hacer una ciudad donde no hay un poblado propio, o sacar algo del tablero.
 
 ### Cartas de desarrollo
 
-- [ ] **M24. Se juega una por turno, y nunca la recién comprada.** Jugarla antes de tirar también cuenta. Los puntos de victoria son la excepción. (base §10)
-- [ ] **M25. El Caballero mueve y roba, sin descarte.** Se puede usar en el mismo turno en que salió un 7. (base §7 y §10)
-- [ ] **M26. Construcción de carreteras funciona con pocos caminos.** Con 1 en la reserva pone 1. Con 0 no pone ninguno, y la carta se gasta igual. (caso 18)
-- [ ] **M27. Monopolio se lleva todo.** Junta todas las cartas de ese recurso. Si nadie tiene, la carta se gasta igual. (casos 5 y 19)
-- [ ] **M28. El mazo tiene las cartas justas.** Son 25, las usadas no vuelven, y con el mazo vacío no se puede comprar. (base §1 y §9)
+- [ ] **M24. Se juega una por turno, y nunca la recién comprada.** (base §10)
+    - **Éxito:** Se puede jugar una comprada en un turno anterior, incluso antes de tirar. Los puntos de victoria no cuentan para el límite.
+    - **Fallo:** Se rechaza una segunda carta en el turno, aunque la primera haya sido antes de tirar, y una comprada en ese turno.
+- [ ] **M25. El Caballero mueve y roba, sin descarte.** (base §7 y §10)
+    - **Éxito:** Se puede usar en el mismo turno en que salió un 7.
+    - **Fallo:** Nadie descarta, aunque tenga más de 7 cartas. Se rechaza dejar el ladrón donde está.
+- [ ] **M26. Construcción de carreteras funciona con pocos caminos.** (base §10, caso 18)
+    - **Éxito:** Pone 2 caminos gratis en lugares válidos.
+    - **Fallo:** Con 1 en la reserva pone 1. Con 0 no pone ninguno, y la carta se gasta igual.
+- [ ] **M27. Monopolio se lleva todo.** (casos 5 y 19)
+    - **Éxito:** Junta todas las cartas de ese recurso que tienen los demás.
+    - **Fallo:** Si nadie tiene, no recibe nada y la carta se gasta igual.
+- [ ] **M28. El mazo tiene las cartas justas.** (base §1 y §9)
+    - **Éxito:** Son 25, y las usadas no vuelven.
+    - **Fallo:** Con el mazo vacío se rechaza la compra y no se descuenta nada.
 
 ### Gran Ruta, Gran Ejército y final
 
-- [ ] **M29. La Gran Ruta se mide bien.** Con 4 tramos no alcanza y con 5 sí. Las ramas no suman, un circuito cerrado de 6 vale 6 y los edificios propios no cortan. Un circuito de 6 con una rama de 1 vale 7. (base §11, caso 14)
-- [ ] **M30. Una ruta cortada cambia de dueño como corresponde.** Son cuatro finales: la conserva, pasa a otro, queda afuera por empate, o queda afuera porque nadie llega a 5. (base §11)
-- [ ] **M31. El Gran Ejército se gana superando.** Se consigue con 3 Caballeros jugados, y empatar no alcanza para sacarlo. (base §12)
-- [ ] **M32. Se gana con 10 puntos y en el turno propio.** Llegar a 10 en turno ajeno espera. Empezar el turno con 10 gana sin tirar. Comprar el punto que falta gana en el momento. La app lo detecta sola. (base §13, caso 15, RF-16)
+- [ ] **M29. La Gran Ruta se mide bien.** (base §11, caso 14)
+    - **Éxito:** Se gana con 5 tramos. Un circuito cerrado de 6 vale 6, y con una rama de 1 vale 7. Los edificios propios no cortan.
+    - **Fallo:** Con 4 tramos no alcanza, las ramas no suman, y empatar no alcanza para sacarla.
+- [ ] **M30. Una ruta cortada cambia de dueño como corresponde.** (base §11)
+    - **Éxito:** El dueño la conserva si sigue primero o empatado. Si no, pasa al único que tenga la más larga.
+    - **Fallo:** Queda afuera si dos o más empatan sin el dueño, o si nadie llega a 5.
+- [ ] **M31. El Gran Ejército se gana superando.** (base §12)
+    - **Éxito:** Se consigue con 3 Caballeros jugados, y pasa a quien juegue más que el dueño.
+    - **Fallo:** Con 2 no alcanza, empatar no alcanza para sacarlo, y los que están en la mano no cuentan.
+- [ ] **M32. Se gana con 10 puntos y en el turno propio.** (base §13, caso 15, RF-16)
+    - **Éxito:** Empezar el turno con 10 gana sin tirar. Comprar el punto que falta gana en el momento. La app lo detecta sola.
+    - **Fallo:** Llegar a 10 en turno ajeno no termina la partida: hay que esperar al turno propio. Después del final se rechaza cualquier jugada.
 
 ### De a dos
 
-- [ ] **M33. Los neutrales reciben su pieza y nunca cartas.** Un camino propio da un camino neutral. Un poblado propio da un poblado neutral, o un camino si no hay lugar, o nada. También pueden tener la Gran Ruta. Al empezar, la app pone sus poblados al azar en lugares válidos. (dos, RF-11)
-- [ ] **M34. La tirada doble da dos números distintos.** Si se repite, se tira de nuevo. Un 7 en la primera se resuelve antes de la segunda. (dos)
-- [ ] **M35. Las fichas de comercio se cobran y se ganan bien.** Se arranca con 5. Cada acción cuesta 1, o 2 si vas ganando en puntos visibles. Un poblado pegado al desierto da 2, uno en la costa da 1 y uno en ambos da 3. Hay 1 acción por turno y 20 fichas en total. (dos)
-- [ ] **M36. Descartar un Caballero puede costar el Gran Ejército.** Da 2 fichas, una vez por turno, y se recalcula en el momento. (dos, base §12)
+- [ ] **M33. Los neutrales reciben su pieza y nunca cartas.** (dos, RF-11)
+    - **Éxito:** Un camino propio da un camino neutral y un poblado propio, un poblado neutral. Pueden tener la Gran Ruta. Al empezar, la app pone sus poblados al azar en lugares válidos.
+    - **Fallo:** Si no hay lugar para el poblado neutral, va un camino. Si tampoco hay, no se pone nada y el turno sigue.
+- [ ] **M34. La tirada doble da dos números distintos.** (dos)
+    - **Éxito:** Cada tirada produce. Un 7 en la primera se resuelve antes de la segunda.
+    - **Fallo:** Si el segundo número repite el primero, se tira de nuevo y el repetido no produce.
+- [ ] **M35. Las fichas de comercio se cobran y se ganan bien.** (dos)
+    - **Éxito:** Hay 20 y se arranca con 5. La acción cuesta 1, o 2 si vas ganando en puntos visibles. Un poblado pegado al desierto da 2, uno en la costa da 1 y uno en ambos da 3.
+    - **Fallo:** Se rechaza una segunda acción en el turno, una acción sin fichas suficientes, o un comercio forzado si no te quedan 2 cartas para dar. ⚠ Pregunta 8
+- [ ] **M36. Descartar un Caballero puede costar el Gran Ejército.** (dos, base §12)
+    - **Éxito:** Da 2 fichas y se recalcula en el momento.
+    - **Fallo:** Se rechaza descartar un segundo en el mismo turno, o descartar uno que no está jugado.
 
 ### Reglas caseras y tiempo vencido
 
-- [ ] **M37. El ladrón amigable cuida a quien tiene 2 puntos visibles o menos.** El ladrón no puede ponerse al lado de sus poblados ni robarle. Si no hay otro lugar, va al desierto o se queda ahí. El descarte por el 7 sigue igual, y las cartas de punto ocultas no cuentan. De a dos, los neutrales no están protegidos. (RF-15, mercaderes-y-barbaros.md §4)
-- [ ] **M38. Sin ladrón al principio, un 7 no hace nada.** Vale hasta que todos tengan 3 puntos visibles. Los Caballeros se compran pero no se juegan. De a dos, los neutrales no cuentan. (RF-15)
+- [ ] **M37. El ladrón amigable cuida a quien tiene 2 puntos visibles o menos.** (RF-15, mercaderes-y-barbaros.md §4)
+    - **Éxito:** El ladrón se mueve y roba normal donde no hay nadie protegido. El descarte por el 7 sigue igual. De a dos, los neutrales no están protegidos.
+    - **Fallo:** Se rechaza ponerlo al lado de un poblado protegido, aunque ese jugador tenga cartas de punto ocultas. Si no hay otro lugar, va al desierto o se queda ahí.
+- [ ] **M38. Sin ladrón al principio, un 7 no hace nada.** (RF-15)
+    - **Éxito:** Cuando todos tienen 3 puntos visibles, el 7 y los Caballeros funcionan normal. De a dos, los neutrales no cuentan.
+    - **Fallo:** Antes de eso, con un 7 no hay descarte ni robo. Los Caballeros se compran, pero se rechaza jugarlos.
 - [ ] **M39. Las dos reglas caseras funcionan juntas.** (RF-15)
-- [ ] **M40. Si vence el turno, la compu tira y nada más.** No construye ni comercia. Se pierde 1 carta de recurso al azar, si hay, y vuelve a la banca. Si el jugador ya había tirado, no se tira de nuevo, pero la carta se pierde igual. Con un 7, el ladrón va al desierto sin robar, o se queda ahí si ya estaba. (RF-08)
+    - **Éxito:** Cuando todos llegan a 3 puntos visibles, el ladrón empieza a actuar, y desde ahí protege a quien vuelva a tener 2 o menos.
+    - **Fallo:** Si falta uno solo para llegar a 3, un 7 no hace nada.
+- [ ] **M40. Si vence el turno, la compu tira y nada más.** (RF-08)
+    - **Éxito:** Quien termina a tiempo no pierde nada.
+    - **Fallo:** Al vencer, la compu no construye ni comercia. Se pierde 1 carta de recurso al azar, si hay, y vuelve a la banca. Si el jugador ya había tirado, no se tira de nuevo, pero la carta se pierde igual. Con un 7, el ladrón va al desierto sin robar, o se queda ahí si ya estaba.
 - [ ] **M41. Si vence la colocación inicial, la compu elige un lugar válido.** (RF-08)
-- [ ] **M42. A la tercera vez seguida, la compu reemplaza al jugador.** Un turno jugado en el medio vuelve la cuenta a cero. Un turno que vence después de tirar también suma. No contestar un descarte ajeno no suma. (RF-08)
+    - **Éxito:** Quien coloca a tiempo elige su lugar.
+    - **Fallo:** Al vencer, el poblado y el camino van al azar a un lugar válido, y la colocación sigue con el próximo.
+- [ ] **M42. A la tercera vez seguida, la compu reemplaza al jugador.** (RF-08)
+    - **Éxito:** Un turno jugado a tiempo vuelve la cuenta a cero. No contestar un descarte ajeno no suma.
+    - **Fallo:** Tres turnos propios vencidos seguidos lo dejan como espectador. Un turno que vence después de tirar también suma. ⚠ Pregunta 3
 
 El caso 16, las alianzas, no necesita prueba porque el juego no las controla.
 
 ## 2. Compu contra compu
 
-La compu juega partidas enteras sola, muy rápido y sin pantalla. Sirve para encontrar errores que nadie pensó en probar.
+La compu juega partidas enteras sola, muy rápido y sin pantalla. Sirve para encontrar errores que nadie pensó en probar. Si algo falla, la prueba guarda la partida para poder repetirla igual.
 
-- [ ] **C01. Toda partida termina.** Se juegan 1.000 partidas mezclando 2, 3 y 4 jugadores, los dos tableros, los dos tipos de dados y las reglas caseras. Un tope de turnos avisa si alguna se traba. (RF-01, RF-11, RF-13, RF-14, RF-15)
-- [ ] **C02. No aparecen ni desaparecen cartas.** Después de cada jugada, manos y banca suman 19 de cada recurso, y las cartas de desarrollo suman 25. (base §1)
-- [ ] **C03. La compu nunca hace una jugada inválida.** El motor no le rechaza ninguna en las 1.000 partidas. (RF-17)
-- [ ] **C04. La compu juega limpio.** Si solo cambian las cartas ocultas del rival, decide lo mismo. (diseño §6)
-- [ ] **C05. Una partida se puede repetir y retomar.** Con el mismo azar y las mismas jugadas, el final es igual. Guardarla a la mitad y seguirla no cambia nada. (arquitectura, RF-01)
-- [ ] **C06. La compu comercia sin trabarse.** Ofrece, acepta, contraoferta y usa la banca. En partidas por turnos responde al instante y no manda ofertas que frenen el turno. (RF-19, RF-20)
-- [ ] **C07. La compu también responde fuera de su turno.** Descarta cuando sale un 7 y contesta ofertas. (modos de juego §5)
+- [ ] **C01. Toda partida termina.** (RF-01, RF-11, RF-13, RF-14, RF-15)
+    - **Éxito:** Se juegan 1.000 partidas mezclando 2, 3 y 4 jugadores, los dos tableros, los dos tipos de dados y las reglas caseras.
+    - **Fallo:** Se rechaza crear una partida con 1 o con 5 jugadores. Un tope de turnos avisa si alguna partida se traba.
+- [ ] **C02. No aparecen ni desaparecen cartas.** (base §1)
+    - **Éxito:** Después de cada jugada, manos y banca suman 19 de cada recurso, y las cartas de desarrollo suman 25.
+    - **Fallo:** No tiene uno propio. La cuenta también se hace después de cada jugada rechazada y de cada turno vencido.
+- [ ] **C03. La compu nunca hace una jugada inválida.** (RF-17)
+    - **Éxito:** El motor no le rechaza ninguna en las 1.000 partidas.
+    - **Fallo:** No tiene uno propio: un solo rechazo ya es un error a corregir.
+- [ ] **C04. La compu juega limpio.** (diseño §6)
+    - **Éxito:** Si solo cambian las cartas ocultas del rival, decide lo mismo.
+    - **Fallo:** No tiene uno propio: si decide distinto, está viendo cartas que no debería.
+- [ ] **C05. Una partida se puede repetir y retomar.** (arquitectura, RF-01)
+    - **Éxito:** Con el mismo azar y las mismas jugadas, el final es igual. Guardarla a la mitad y seguirla no cambia nada.
+    - **Fallo:** No tiene uno propio: el cierre de golpe se prueba en A13.
+- [ ] **C06. La compu comercia sin trabarse.** (RF-19, RF-20)
+    - **Éxito:** Ofrece, acepta, contraoferta y usa la banca. En partidas por turnos responde al instante.
+    - **Fallo:** Si le rechazan una oferta, sigue su turno. En partidas por turnos no manda ofertas que lo frenen.
+- [ ] **C07. La compu también responde fuera de su turno.** (modos de juego §5)
+    - **Éxito:** Descarta cuando sale un 7 y contesta ofertas.
+    - **Fallo:** Si no tiene las cartas que le piden, rechaza la oferta y la partida sigue.
 
 ## 3. Online
 
-Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj simulado, así no hay que esperar 24 horas.
+Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj simulado, así no hay que esperar 24 horas. Los cortes también se simulan.
 
 ### Cartas ocultas y trampas
 
-- [ ] **O01. Cada jugador recibe solo lo suyo.** Ve cuántas cartas tienen los demás, pero no cuáles. Tampoco le llega el orden del mazo de desarrollo ni el del mazo de dados. (RNF-08, caso 2)
-- [ ] **O02. Los avisos no cuentan de más.** En un robo, solo los dos involucrados saben qué carta fue. Lo mismo vale para las cartas compradas, las notificaciones y el resumen al entrar. (RNF-08, RF-10)
-- [ ] **O03. La base de datos tampoco lo muestra.** Con la cuenta de un jugador, leer directo el estado privado da acceso denegado. (RNF-08, arquitectura)
-- [ ] **O04. Un espectador no ve manos.** Quien fue reemplazado por la compu ve solo lo público, sin las cartas de nadie. (RF-08, RNF-08)
-- [ ] **O05. El servidor no acepta trampas.** Rechaza jugar fuera de turno, jugar por otro o mandar un resultado de dados propio. (RNF-08)
-- [ ] **O06. Una jugada enviada dos veces cuenta una sola.** Es lo que pasa cuando se corta la conexión y la app reintenta. (RF-02)
+- [ ] **O01. Cada jugador recibe solo lo suyo.** (RNF-08, caso 2)
+    - **Éxito:** Ve sus cartas y cuántas tienen los demás.
+    - **Fallo:** En lo que recibe no aparece ninguna carta ajena, ni el orden del mazo de desarrollo o del mazo de dados.
+- [ ] **O02. Los avisos no cuentan de más.** (RNF-08, RF-10)
+    - **Éxito:** En un robo, los dos involucrados saben qué carta fue. Quien compra una carta sabe cuál es.
+    - **Fallo:** A los demás les llega solo que hubo un robo o una compra. Vale también para las notificaciones y el resumen al entrar.
+- [ ] **O03. La base de datos tampoco lo muestra.** (RNF-08, arquitectura)
+    - **Éxito:** Un jugador puede leer su propia vista de la partida.
+    - **Fallo:** Leer directo el estado privado, o la vista de otro jugador, da acceso denegado.
+- [ ] **O04. Un espectador no ve manos.** (RF-08, RNF-08)
+    - **Éxito:** Quien fue reemplazado por la compu ve el tablero y todo lo público.
+    - **Fallo:** No ve las cartas de nadie, y se rechaza cualquier jugada suya.
+- [ ] **O05. El servidor no acepta trampas.** (RNF-08)
+    - **Éxito:** Una jugada válida del jugador que corresponde se acepta.
+    - **Fallo:** Se rechaza jugar fuera de turno, jugar por otro o mandar un resultado de dados propio.
+- [ ] **O06. Una jugada enviada dos veces cuenta una sola.** (RF-02)
+    - **Éxito:** Llega una vez y se hace una vez.
+    - **Fallo:** Si se corta la conexión y la app la reenvía, no se repite ni se cobra dos veces. Tampoco si la misma cuenta juega desde dos celulares a la vez.
 
 ### Relojes y desconexión
 
-- [ ] **O07. El turno vence aunque la app esté cerrada.** A los 5 minutos en vivo y a las 24 horas por turnos. (RF-04, RF-05, RF-08)
-- [ ] **O08. Una jugada justo al vencer no rompe la partida.** Vale la jugada o el vencimiento, nunca los dos. (RF-08)
-- [ ] **O09. El 7 por turnos respeta los plazos.** Se frena el reloj del activo y hay 12 horas para descartar. Después se descarta al azar, y el activo retoma con 4 horas como mínimo. (RF-10)
-- [ ] **O10. El 7 en vivo no traba la partida.** Hay 1 minuto para descartar, y mientras tanto se frena el reloj de quien está jugando. Si alguien no elige, se descarta al azar y el juego sigue. (RF-04)
-- [ ] **O11. La pausa necesita a todos los conectados.** No votar en 1 minuto es un no. Los desconectados hace más de 30 segundos y la compu no cuentan. Al volver quedan 2 minutos como mínimo. (RF-07)
-- [ ] **O12. Quien se desconecta puede volver.** Su reloj sigue corriendo. Si vence, la compu solo tira los dados y él pierde 1 carta, como en M40. Al volver retoma su lugar, si no fue reemplazado. (RF-09)
+- [ ] **O07. El turno vence aunque la app esté cerrada.** (RF-04, RF-05, RF-08)
+    - **Éxito:** Quien juega antes del plazo no pierde nada: 5 minutos en vivo y 24 horas por turnos.
+    - **Fallo:** Al vencer pasa lo de M40, aunque nadie tenga la app abierta.
+- [ ] **O08. Una jugada justo al vencer no rompe la partida.** (RF-08)
+    - **Éxito:** Si llega antes del plazo, vale la jugada y no hay castigo.
+    - **Fallo:** Si llega después, se rechaza y vale el vencimiento. Nunca valen los dos.
+- [ ] **O09. El 7 por turnos respeta los plazos.** (RF-10)
+    - **Éxito:** Se frena el reloj del activo, hay 12 horas para descartar, y el activo retoma con 4 horas como mínimo.
+    - **Fallo:** Si alguien no descarta a tiempo, se descarta al azar y la partida sigue.
+- [ ] **O10. El 7 en vivo no traba la partida.** (RF-04)
+    - **Éxito:** Hay 1 minuto para descartar, y mientras tanto se frena el reloj de quien está jugando.
+    - **Fallo:** Si alguien no elige, se descarta al azar y el juego sigue.
+- [ ] **O11. La pausa necesita a todos los conectados.** (RF-07)
+    - **Éxito:** Si todos votan que sí, se pausa. Al volver quedan 2 minutos como mínimo.
+    - **Fallo:** Un no, o no votar en 1 minuto, deja la partida en marcha. Los desconectados hace más de 30 segundos y la compu no cuentan. ⚠ Pregunta 2
+- [ ] **O12. Quien se desconecta puede volver.** (RF-09)
+    - **Éxito:** Si vuelve antes de que venza su reloj, sigue jugando como si nada.
+    - **Fallo:** Su reloj sigue corriendo. Si vence, pasa lo de M40. Al volver retoma su lugar, salvo que ya haya sido reemplazado. ⚠ Pregunta 4
 
 ### Partidas y progreso
 
-- [ ] **O13. Se pueden mezclar amigos y compu.** Una partida con 2 y 2 llega al final. (RF-02, RF-03)
-- [ ] **O14. Se respeta el cupo de partidas.** Varias por turnos a la vez y una sola en vivo. Una pausada no ocupa lugar. (RF-06, RF-07)
-- [ ] **O15. Solo juegan juntas las versiones compatibles.** Con distinta `protocolVersion` no se entra. Con distinta `appVersion` sí. (RF-43)
-- [ ] **O16. Llegan las notificaciones.** Cuando te toca y cuando te invitan sin tener la app abierta. (RF-33, RF-34)
-- [ ] **O17. El ranking suma solo partidas 100% humanas.** Una mixta no suma. Una en la que la compu reemplazó a alguien sí. Los puntos coinciden con la tabla para 2, 3 y 4 jugadores. Si dos empatan, los dos cobran el puesto más alto. (RF-37)
-- [ ] **O18. La experiencia se calcula bien.** 50 por terminar, 50 más por ganar y 25 más si es online. Del nivel 1 al 2 hacen falta 100, y del 2 al 3, 200. (RF-38)
-- [ ] **O19. Lo jugado sin internet se suma una sola vez.** Sincronizar dos veces no duplica, y el tope es de 200 por día y se reinicia a la medianoche de Argentina. Lo jugado otro día cuenta para el día en que se vuelve a conectar. (RF-40)
-- [ ] **O20. Cada logro se desbloquea en su momento.** Con 9 cartas robadas todavía no, con 10 sí. Se prueban los 10 logros y las estadísticas. (RF-36, RF-39)
+- [ ] **O13. Se pueden mezclar amigos y compu.** (RF-02, RF-03)
+    - **Éxito:** Una partida con 2 y 2 llega al final.
+    - **Fallo:** Si un amigo no acepta la invitación, su lugar se puede llenar con la compu.
+- [ ] **O14. Se respeta el cupo de partidas.** (RF-06, RF-07)
+    - **Éxito:** Se pueden tener varias por turnos a la vez y una en vivo. Una pausada no ocupa lugar.
+    - **Fallo:** Se rechaza entrar a una segunda partida en vivo.
+- [ ] **O15. Solo juegan juntas las versiones compatibles.** (RF-43)
+    - **Éxito:** Con distinta `appVersion` se entra igual.
+    - **Fallo:** Con distinta `protocolVersion` no se entra al online hasta actualizar. ⚠ Pregunta 7
+- [ ] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34)
+    - **Éxito:** Avisan cuando te toca, cuando tenés que descartar y cuando te invitan sin tener la app abierta.
+    - **Fallo:** Si el aviso no llega o no diste permiso, la partida igual aparece primera al abrir la app. El reloj no espera al aviso.
+- [ ] **O17. El ranking suma solo partidas 100% humanas.** (RF-37)
+    - **Éxito:** Los puntos coinciden con la tabla para 2, 3 y 4 jugadores. Si dos empatan, los dos cobran el puesto más alto. Suma igual si la compu reemplazó a alguien.
+    - **Fallo:** Una partida mixta o contra la compu no suma.
+- [ ] **O18. La experiencia se calcula bien.** (RF-38)
+    - **Éxito:** 50 por terminar, 50 más por ganar y 25 más si es online. Del nivel 1 al 2 hacen falta 100, y del 2 al 3, 200.
+    - **Fallo:** Una partida sin terminar no suma, y una perdida no cobra los 50 de ganar. ⚠ Pregunta 4
+- [ ] **O19. Lo jugado sin internet se suma una sola vez.** (RF-40)
+    - **Éxito:** Al volver la conexión se suma, y cuenta para ese día, no para el día en que se jugó.
+    - **Fallo:** Sincronizar dos veces no duplica. Pasados los 200 del día no suma más, hasta la medianoche de Argentina.
+- [ ] **O20. Cada logro se desbloquea en su momento.** (RF-36, RF-39)
+    - **Éxito:** Con 10 cartas robadas se desbloquea. Se prueban los 10 logros y las estadísticas.
+    - **Fallo:** Con 9 todavía no, y uno ya desbloqueado no se repite.
+
+### Fallas técnicas
+
+- [ ] **O21. Un vencimiento repetido o demorado no castiga dos veces.** (RF-08, arquitectura)
+    - **Éxito:** El servidor recibe un aviso de vencimiento y lo aplica una vez.
+    - **Fallo:** Si el aviso llega dos veces, el segundo no hace nada. Si llega tarde, no afecta al turno siguiente.
+- [ ] **O22. Un corte de internet no deja una jugada a medias.** (RF-02, RF-09)
+    - **Éxito:** Si el servidor llegó a recibirla, al reconectarse se la ve hecha.
+    - **Fallo:** Si no llegó, la partida sigue como estaba y se puede jugar de nuevo mientras quede tiempo.
+- [ ] **O23. Una sincronización cortada se completa después.** (RF-40, arquitectura)
+    - **Éxito:** Todo lo pendiente se suma y sale de la cola.
+    - **Fallo:** Si se corta a la mitad, lo que faltaba queda guardado en el celular y se manda en la próxima conexión, sin duplicar lo anterior.
+- [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura)
+    - **Éxito:** Al volver, la partida sigue desde la última jugada aceptada.
+    - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. ⚠ Pregunta 1
 
 ## 4. A mano en el celular
 
 Son cosas que se ven o se sienten, y conviene probarlas jugando.
 
-- [ ] **A01. Se puede jugar sin internet desde el primer día.** En modo avión, entrar como invitado y terminar una partida. Después, vincular Google sin perder nada. (RF-01, RF-30)
-- [ ] **A02. Se entiende qué se puede hacer.** Se marca dónde construir y qué alcanza. Los turnos de la compu se siguen paso a paso. (RF-22, RF-26)
-- [ ] **A03. El tablero y los paneles son cómodos en horizontal.** Doble toque acerca y vuelve. El chat y las cartas se esconden. (RF-28, RF-29, RNF-02)
-- [ ] **A04. Se puede jugar con la paleta daltónica y la letra grande.** Los símbolos distinguen a los jugadores sin mirar el color. (RNF-07)
-- [ ] **A05. Todo está en español y en ningún lado dice “Catán”.** El modo de a dos aparece como “Duelo en la isla”. (RNF-03, RNF-09)
-- [ ] **A06. Alguien que nunca jugó termina el tutorial sin ayuda.** El reglamento se abre en medio de una partida. (RF-24, RF-25, RNF-06)
-- [ ] **A07. Amigos, perfil y chat funcionan entre dos celulares.** Agregar por usuario y por link, elegir el mismo color, y mandar texto, frases y emojis. (RF-31, RF-32, RF-35)
-- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** Primero las partidas que te toca jugar, el resumen al entrar, los datos curiosos y la revancha. (RF-10, RF-23, RF-27)
-- [ ] **A09. La app se actualiza sin perder datos.** Avisa que hay versión nueva, abre el navegador, y el APK se instala encima del anterior. (RF-41, RF-42)
-- [ ] **A10. Se ve y suena como querés.** 3D tipo juguete, efectos retro y sin música. (RNF-05)
+- [ ] **A01. Se puede jugar sin internet desde el primer día.** (RF-01, RF-30)
+    - **Éxito:** En modo avión, entrar como invitado y terminar una partida contra la compu.
+    - **Fallo:** Un invitado no puede entrar a partidas online.
+- [ ] **A02. Se entiende qué se puede hacer.** (RF-22, RF-26)
+    - **Éxito:** Se marca dónde construir y qué alcanza. Los turnos de la compu se siguen paso a paso.
+    - **Fallo:** Si no alcanzan las cartas o no hay lugar, no se marca nada.
+- [ ] **A03. El tablero y los paneles son cómodos en horizontal.** (RF-28, RF-29, RNF-02)
+    - **Éxito:** Doble toque acerca y vuelve. El chat y las cartas se esconden.
+    - **Fallo:** Al arrastrar, el tablero no se sale de sus límites. La cámara no gira.
+- [ ] **A04. Se puede jugar con la paleta daltónica y la letra grande.** (RNF-07)
+    - **Éxito:** Los símbolos distinguen a los jugadores sin mirar el color.
+    - **Fallo:** Con la letra grande, ningún texto ni botón queda cortado o tapado.
+- [ ] **A05. Todo está en español y en ningún lado dice “Catán”.** (RNF-03, RNF-09)
+    - **Éxito:** El modo de a dos aparece como “Duelo en la isla”.
+    - **Fallo:** No tiene uno propio. Conviene mirar también los mensajes de error.
+- [ ] **A06. Alguien que nunca jugó termina el tutorial sin ayuda.** (RF-24, RF-25, RNF-06)
+    - **Éxito:** El reglamento se abre en medio de una partida.
+    - **Fallo:** No tiene uno propio. Si la persona se traba, se anota en qué paso.
+- [ ] **A07. Amigos, perfil y chat funcionan entre dos celulares.** (RF-31, RF-32, RF-35)
+    - **Éxito:** Agregar por usuario y por link, y mandar texto, frases y emojis. Sin la app instalada, el link abre la página web.
+    - **Fallo:** Si los dos eligen el mismo color, el segundo recibe otro libre. Un usuario que no existe no se agrega, y se avisa. Un mensaje que no salió no aparece como enviado.
+- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27)
+    - **Éxito:** Primero las partidas que te toca jugar, el resumen al entrar, los datos curiosos y la revancha.
+    - **Fallo:** Sin partidas abiertas, igual se puede crear una o jugar rápido contra la compu.
+- [ ] **A09. La app se actualiza sin perder datos.** (RF-41, RF-42)
+    - **Éxito:** Avisa que hay versión nueva, abre el navegador, y el APK se instala encima del anterior.
+    - **Fallo:** Si no se puede consultar la versión, la app abre igual. Si la descarga se corta, sigue funcionando la versión anterior con sus datos.
+- [ ] **A10. Se ve y suena como querés.** (RNF-05)
+    - **Éxito:** 3D tipo juguete, efectos retro y sin música.
+    - **Fallo:** No tiene uno propio: es cuestión de gusto.
+- [ ] **A11. Se entra con Google.** (RF-30)
+    - **Éxito:** Al entrar aparecen el perfil, los amigos y las partidas abiertas.
+    - **Fallo:** Sin internet la primera vez, se puede jugar como invitado. ⚠ Pregunta 6
+- [ ] **A12. Vincular Google no pierde el progreso del invitado.** (RF-30, RF-40)
+    - **Éxito:** Después de vincular siguen la experiencia, los logros y las partidas.
+    - **Fallo:** Si se cancela o se corta, sigue como invitado con todo lo que tenía y puede probar de nuevo. ⚠ Pregunta 5
+- [ ] **A13. Cerrar la app de golpe no pierde la partida contra la compu.** (RF-01, RF-23, arquitectura)
+    - **Éxito:** Al abrirla de nuevo, la partida está en la pantalla principal y se puede seguir.
+    - **Fallo:** Si se cerró en medio de una jugada, esa jugada quedó entera o no quedó.
 
 No llevan prueba propia RF-21, RNF-01 y RNF-04, porque son decisiones. RF-12, RF-18 y RNF-10 son para más adelante.
+
+## Preguntas abiertas
+
+Son fallos que los documentos no resuelven. La última columna es una sugerencia, no una decisión.
+
+| Pregunta | Qué falta definir | Prueba | Sugerencia |
+| --- | --- | --- | --- |
+| 1. Caída del servidor | Si el turno vence mientras el servidor no anda, ¿se castiga igual? | O24 | No. Al volver, 2 minutos como mínimo en vivo y 4 horas por turnos |
+| 2. Volver de una pausa | ¿Quiénes tienen que estar para seguir la partida? | O11 | Todos los que no fueron reemplazados por la compu |
+| 3. Nadie presente | Si la compu reemplazó a todos los humanos, ¿la partida sigue sola? | M42 | Se cierra y no suma al ranking |
+| 4. Abandono y reemplazo | ¿Se puede dejar una partida a propósito? ¿Cobra experiencia quien fue reemplazado? | O12, O18 | Sí, y la compu lo reemplaza. No cobra experiencia |
+| 5. Google con perfil previo | Si esa cuenta ya tenía perfil, ¿qué pasa con lo que hizo el invitado? | A12 | Se suma al perfil, con el tope diario de siempre |
+| 6. Google no responde | Si hay internet pero Google falla, ¿se puede entrar como invitado? | A11 | Sí |
+| 7. Versión incompatible | ¿Qué pasa con las partidas por turnos abiertas de quien no actualizó? | O15 | Se frena su reloj hasta que actualice |
+| 8. Fichas de a dos | ¿Qué se cobra si se acaban las 20? ¿Se puede pagar por mover el ladrón al desierto si ya está ahí? | M35 | Las que queden, y no |
