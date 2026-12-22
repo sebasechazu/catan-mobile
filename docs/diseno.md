@@ -128,7 +128,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 
 ## 11. Distribución y negocio
 - Gratis, para jugar entre amigos; no se publica en tiendas.
-- APK publicado en [releases de GitHub](https://github.com/sebasechazu/catan-mobile/releases), firmado siempre con el mismo keystore permanente respaldado.
+- APK publicado en [releases de GitHub](https://github.com/sebasechazu/ovejas-y-ladrillos/releases), firmado siempre con el mismo keystore permanente respaldado.
 - Al abrirse, la app revisa `latest.json` (en Firebase Hosting) y, si hay versión nueva, ofrece abrir la descarga del APK en el navegador (sin `REQUEST_INSTALL_PACKAGES`).
 - Se separa `appVersion` (visible) de `protocolVersion` (compatibilidad de reglas/mensajes). Online solo juegan juntos jugadores con la misma `protocolVersion`.
 

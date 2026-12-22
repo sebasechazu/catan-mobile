@@ -1,6 +1,6 @@
 # Ovejas y Ladrillos
 
-Juego de colonizar una isla, comerciar y construir, basado en las reglas de Catán, para Android. "Catán Mobile" es el nombre de trabajo del repo.
+Juego de colonizar una isla, comerciar y construir, basado en las reglas de Catán, para Android.
 
 ## Estado
 En planificación. Por ahora solo hay documentación: todavía no hay código.
@@ -11,7 +11,7 @@ En planificación. Por ahora solo hay documentación: todavía no hay código.
 - **Plataforma:** Android, celular en horizontal, en Kotlin nativo (Jetpack Compose + SceneView/Filament para 3D). Backend online: Firebase Blaze + Cloud Run en Kotlin.
 - **Estilo:** 3D tipo juguete, colorido, con guiños retro a los juegos de los 90.
 - **Idioma:** solo español.
-- **Distribución:** gratis, para jugar entre amigos. Se instala con un APK desde los [releases de GitHub](https://github.com/sebasechazu/catan-mobile/releases); no se publica en tiendas.
+- **Distribución:** gratis, para jugar entre amigos. Se instala con un APK desde los [releases de GitHub](https://github.com/sebasechazu/ovejas-y-ladrillos/releases); no se publica en tiendas.
 
 ## Documentación
 | Documento | Qué tiene |
