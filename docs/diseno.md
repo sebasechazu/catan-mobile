@@ -50,6 +50,7 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - Al entrar, resumen rápido de lo ocurrido desde el último turno propio.
 - Si sale un **7**, se pausa el reloj de 24 h del jugador activo y se abre una ventana paralela de **12 h** para que descarten los afectados. Si no descartan a tiempo, la compu descarta al azar. Al resolverse, el activo retoma con su tiempo restante (mínimo 4 h).
 - Una oferta de comercio sin respuesta (y sus contraofertas) se rechaza sola al terminar ese turno. **Máximo 2 contraofertas** por hilo.
+- Si a un jugador le toca y su app tiene una `protocolVersion` incompatible, su reloj se frena hasta que actualice, **24 h como máximo**. Si para entonces no actualizó, la compu lo reemplaza del todo, sin esperar las tres veces seguidas.
 
 ## 4. Crear una partida (v1)
 - **Jugadores:** 2, 3 o 4. De a 2, el modo se llama **Duelo en la isla** en la app y usa la variante oficial *Catán para dos* ([mercaderes-y-barbaros.md §1](reglas/mercaderes-y-barbaros.md#1-catán-para-dos-variante-oficial-de-2-jugadores)).

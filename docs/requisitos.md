@@ -79,7 +79,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 |---|---|---|
 | RF-41 | Instalación con un APK publicado en los releases de GitHub (keystore permanente respaldado) | v1 |
 | RF-42 | Al abrirse, la app lee `latest.json`, avisa si hay versión nueva y ofrece abrir la descarga en el navegador (sin `REQUEST_INSTALL_PACKAGES`) | v1 |
-| RF-43 | Online solo juegan juntos jugadores con la misma `protocolVersion` (separada de `appVersion` para no congelar partidas ante arreglos menores) | v1 |
+| RF-43 | Online solo juegan juntos jugadores con la misma `protocolVersion` (separada de `appVersion` para no congelar partidas ante arreglos menores); en partidas por turnos, el reloj de quien no actualizó se frena 24 h como máximo y después lo reemplaza la compu | v1 |
 
 ## Requisitos no funcionales
 | Id | Requisito | Versión |
