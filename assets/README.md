@@ -166,7 +166,7 @@ En `assets/iconos/`. Los 3 sirven: `jugadores_2.svg`, `jugadores_3.svg` y `jugad
 
 - **Iconos de botones y menús:** salen de una librería. Revisé que Lucide (1.95.0) tenga lo que muestra la maqueta: perfil, trofeo, libro, campana, engranaje, reloj, calendario, robot, dados, escudo, lupa, volumen, pausa, salir, martillo, intercambio, monedas, bandera, ojo, candado, medalla y compartir. También espadas y ruta, para los Caballeros y caminos de los rivales. Logros y fichas de comercio usan estos iconos, como en la maqueta.
 - **Título del juego:** es texto con la tipografía retro.
-- **Tipografías:** se eligen, no se generan. El diseño pide dos (una retro para títulos y una muy legible para el resto) y todavía no dice cuáles. Las dos tienen que tener ñ y tildes, y una licencia que permita usarlas en la app.
+- **Tipografías:** ya están elegidas ([diseño §8](../docs/diseno.md#8-estilo-visual-zoom-sonido-y-accesibilidad)): Pixelify Sans para los títulos y Nunito para el resto. Son gratuitas, están en Google Fonts y tienen ñ y tildes.
 - **Botón de Google:** se usa el logo oficial, con sus reglas de uso.
 - **Emojis del chat:** son los del celular.
 - **Expansiones y 5-6 jugadores:** quedan fuera de la v1.

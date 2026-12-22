@@ -88,7 +88,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - **Zoom:** doble toque acerca **~2×** centrado en esa zona; arrastrar mueve el tablero dentro de límites; otro doble toque (o botón "ver todo") vuelve a la vista completa.
 - **Cartas y chat en paneles que se esconden** a los costados del tablero.
 - **Paletas (2 curadas):** estándar vibrante y daltónica (**Okabe-Ito**).
-- **Tipografía:** títulos con onda retro pixel/geométrica de los 90 y texto normal/números en sans-serif muy legible (con opción de letra más grande).
+- **Tipografía:** **Pixelify Sans** para los títulos, con onda retro pixel de los 90, y **Nunito** para el texto normal y los números, redondeada y muy legible (con opción de letra más grande). Las dos son gratuitas y tienen ñ y tildes.
 - **Símbolos por jugador en sus piezas** (además del color): `●` círculo, `▲` triángulo, `■` cuadrado, `◆` rombo.
 - **Iconografía:** no usar emojis en la UI (los del chat entre jugadores sí van, ver §9); usar iconos vectoriales de librería (ej. Material Symbols / Lucide) o assets propios de `assets/`.
 - **Sonido:** **sin música**; efectos de sonido retro de los 90 para todas las acciones (dados, construir madera/piedra, comercio, robo, 7, victoria, click de menú).
