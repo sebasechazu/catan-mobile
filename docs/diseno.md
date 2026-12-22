@@ -41,7 +41,7 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
   - En **colocación inicial:** coloca en un vértice/arista legal al azar de bajo puntaje.
   - Pierde 1 carta de **recurso** al azar, que vuelve a la banca (si tiene 0, no pierde nada).
   - Si el tiempo vence **después de tirar**, no se tira de nuevo, pero también pierde la carta y el turno cuenta para el reemplazo.
-  - A la **tercera vez seguida** en turnos propios, la compu lo reemplaza del todo, queda como espectador (ve solo la información pública, sin las cartas de nadie) y la partida sigue. (Vencer un descarte ajeno por 7 no suma a ese contador.)
+  - A la **tercera vez seguida** en turnos propios, la compu lo reemplaza del todo, queda como espectador (ve solo la información pública, sin las cartas de nadie, y puede seguir escribiendo en el chat) y la partida sigue. (Vencer un descarte ajeno por 7 no suma a ese contador.)
 - Un jugador puede **abandonar** la partida a propósito: la compu lo reemplaza del todo, igual que a la tercera vez.
 - Si la compu reemplazó a **todos los humanos**, la partida se cierra y no suma al ranking.
 - Si se cae el **servidor**, un turno que vence durante la caída no tiene castigo ni cuenta para el reemplazo. Al volver, el jugador activo retoma con su tiempo restante (mínimo 2 minutos en vivo y 4 h por turnos).
