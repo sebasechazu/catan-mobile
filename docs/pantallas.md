@@ -2,7 +2,7 @@
 
 Todas las pantallas están pensadas para **celular en horizontal** (poca altura útil). Durante la partida, el tablero 3D ocupa el centro y los paneles de **cartas** y **chat** son retráctiles a los costados.
 
-> **Maqueta interactiva de referencia:** [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) (abrir en cualquier navegador para ver las 8 pantallas, el tablero 3D, el modal unificado de comercio y los controles de accesibilidad). Es ilustrativa: si no coincide con este documento o con [diseno.md](diseno.md), mandan los documentos. Por ejemplo, en la maqueta se puede girar el tablero arrastrando, y en el juego la cámara es fija.
+> **Maqueta interactiva de referencia:** [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) (abrir en cualquier navegador para ver las 8 pantallas, el tablero 3D, el modal unificado de comercio y los controles de accesibilidad). Es ilustrativa: si no coincide con este documento o con [diseno.md](diseno.md), mandan los documentos. Por ejemplo, en la maqueta se puede girar el tablero arrastrando, y en el juego la cámara es fija. La fila **Momentos**, arriba del celular, lleva directo al descarte por un 7, a abandonar, a la actualización obligatoria y a una partida de *Duelo en la isla*.
 >
 > Para verse bien necesita internet, porque carga los estilos (Tailwind) desde afuera.
 
@@ -29,7 +29,7 @@ Inicio / Login (Google o Invitado local)
 1. **Inicio / Login**
    - Botón principal **Entrar con Google** (Credential Manager).
    - Botón secundario **Jugar sin cuenta (solo compu offline)** si no hay conexión la primera vez o si Google falla.
-   - Si `latest.json` tiene una versión más nueva: banner o modal con notas de cambios y botón **Actualizar** (abre el navegador). Si `protocolVersion` es incompatible, bloquea el acceso online hasta actualizar.
+   - Si `latest.json` tiene una versión más nueva: banner o modal con notas de cambios y botón **Actualizar** (abre el navegador). Si `protocolVersion` es incompatible, bloquea el acceso online hasta actualizar: un modal muestra cuánto le queda a la partida en la que te toca jugar antes de que la compu te reemplace, y contra la compu se puede seguir jugando.
 
 2. **Pantalla principal**
    - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros.
@@ -50,11 +50,13 @@ Inicio / Login (Google o Invitado local)
 
 5. **Tablero y turno**
    - **Centro:** tablero 3D con cámara fija. Doble toque acerca ~2×; arrastrar mueve la cámara dentro de límites; doble toque o botón "Ver todo" vuelve atrás.
-   - **Arriba (barra fina):** jugador activo, reloj de turno, botón de **Pausa** (en vivo), **Reglas**, **Sonido** y menú.
+   - **Arriba (barra fina):** jugador activo, reloj de turno, botón de **Pausa** (en vivo), **Reglas**, **Sonido**, **Abandonar** (pide confirmación) y menú.
    - **Izquierda (panel retráctil):** mano propia (recursos + cartas de desarrollo) y resumen de rivales (cantidad de cartas, puntos visibles, caballeros jugados, caminos).
    - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre).
    - **Abajo (acciones rápidas):** Tirar dados, Construir (resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
-   - En *Duelo en la isla*: indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto).
+   - **Descarte por un 7:** modal para elegir qué cartas descartar, con la cuenta regresiva y el reloj de quien juega marcado como frenado.
+   - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir.
+   - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto).
    - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**.
 
 6. **Comercio (modal superpuesto compactado)**
