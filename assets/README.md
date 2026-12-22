@@ -9,16 +9,14 @@ Qué hay, qué hay que rehacer y qué falta generar para la v1. Auditoría del 2
 | [Cartas](#cartas) | 0 | 3 | 5 |
 | [Recursos](#recursos) | 2 | 3 | 0 |
 | [Piezas en imagen](#piezas-en-imagen) | 3 | 2 | 0 |
-| [Modelos 3D del tablero](#modelos-3d-del-tablero) | 0 | 0 | 12 |
-| [Avatares](#avatares) | 0 | 0 | 17 |
+| [Avatares](#avatares) | 0 | 0 | 14 |
 | [Icono de la app y de las notificaciones](#icono-de-la-app-y-de-las-notificaciones) | 0 | 0 | 2 |
 | [Efectos de sonido](#efectos-de-sonido) | 0 | 0 | 13 |
 | [Iconos propios](#iconos-propios) | 3 | 0 | 0 |
-| **Total** | **8** | **8** | **49** |
+| **Total** | **8** | **8** | **34** |
 
-**Por confirmar**
-- **Avatares:** el diseño no dice cuántos son ni qué premia cada logro. Los 17 son una propuesta.
-- **Modelos 3D:** el diseño pide un tablero 3D, pero ningún documento dice si los modelos se generan o se arman por código con formas simples, como en la maqueta. Esta lista supone que se generan.
+**A tener en cuenta**
+- **Modelos 3D:** no se generan. Las piezas y los terrenos se arman por código ([más abajo](#se-arma-al-programar)).
 - **Sonidos:** el diseño nombra 8 y pide efectos "para todas las acciones". Los otros 5 salen de las reglas.
 
 ## Estilo
@@ -75,43 +73,15 @@ En `assets/recursos/`. PNG cuadrado con fondo transparente, 1024 × 1024, con el
 
 ## Piezas en imagen
 
-En `assets/piezas/`. Para el menú Construir, el reglamento y el tutorial, y como referencia para los modelos 3D. Mismo formato y mismo texto base que los recursos.
+En `assets/piezas/`. Para el menú Construir, el reglamento y el tutorial, y como referencia para armar las piezas 3D. Mismo formato y mismo texto base que los recursos.
 
-**Sirven:** `poblado.png`, `camino.png` y `dados.png`. En los dados, las caras no respetan un dado real (el rojo repite el 3), algo a corregir en el modelo 3D.
+**Sirven:** `poblado.png`, `camino.png` y `dados.png`. En los dados, las caras no respetan un dado real (el rojo repite el 3), algo a corregir en el dado 3D.
 
 ### Para rehacer (2)
 | Archivo | Para qué | Qué tiene mal | Descripción |
 |---|---|---|---|
 | `ladron.png` | Ladrón ([base §7](../docs/reglas/base.md#7-el-7-y-el-ladrón)) | Recorte roto en las botas y en la base | *un ladrón cabezón y simpático con capucha y capa gris oscuro, antifaz negro, una bolsita de arpillera en la mano, botas negras completas, parado sobre una base redonda gris.* |
 | `ciudad.png` | Ciudad ([base §9](../docs/reglas/base.md#9-construcción-y-costos)) | Agujeros en ventanas y puerta, y mucho más detallada que el poblado | *una ciudad chica con una torre y una casa pegadas, paredes crema lisas, techos rojos simples, pocas ventanas oscuras y una puerta de madera, con el mismo nivel de detalle que una casita de juguete.* |
-
-## Modelos 3D del tablero
-
-En `assets/modelos/`. Las imágenes de arriba son planas y no se pueden poner en un tablero 3D ([decisión 0002](../docs/decisiones/0002-motor-3d.md)), pero sirven como referencia para un generador que pase de imagen a modelo.
-
-**Formato:** `.glb`, un archivo por modelo, apoyado en el piso y centrado. Livianos, porque hay muchos a la vez: como orientación, hasta 5.000 triángulos y texturas de hasta 1024 × 1024.
-
-**Color de jugador:** un solo modelo por pieza. La parte que cambia de color va en **blanco liso y como material aparte**; la app la pinta con la paleta estándar o la daltónica. Los neutrales de *Duelo en la isla* usan las mismas piezas. Los símbolos `● ▲ ■ ◆` los agrega la app.
-
-**Texto base:** *Modelo 3D low-poly estilo juguete de vinilo, formas redondeadas, colores planos y vivos, base plana, sin texto ni logos. Objeto:*
-
-### Faltan (12)
-| Archivo | Para qué | Descripción |
-|---|---|---|
-| `poblado.glb` | Poblado, 5 por jugador | *una casita simple con paredes crema, puerta de madera y techo a dos aguas blanco liso.* (techo: color de jugador) |
-| `ciudad.glb` | Ciudad, 4 por jugador | *una casa con una torre pegada, paredes crema y techos blancos lisos, más alta que el poblado.* (techos: color de jugador) |
-| `camino.glb` | Camino, 15 por jugador | *un tramo recto y corto de camino, como una barra baja de bordes redondeados con adoquines apenas marcados, todo blanco.* (todo: color de jugador) |
-| `ladron.glb` | Ladrón | *un ladrón encapuchado con capa gris oscuro, antifaz y bolsita, sobre una base redonda.* |
-| `dado.glb` | Los dos dados: un modelo, que la app pinta de rojo y de amarillo | *un dado blanco de esquinas redondeadas con puntos hundidos del 1 al 6, donde las caras opuestas suman 7.* |
-| `terreno_bosque.glb` | Bosque (madera), 4 en el tablero | *una ficha hexagonal gruesa de pasto verde oscuro con pinos redondeados.* |
-| `terreno_pastos.glb` | Pastos (lana), 4 | *una ficha hexagonal gruesa de pasto verde claro con dos ovejas chicas y una cerca de madera.* |
-| `terreno_campos.glb` | Campos (cereal), 4 | *una ficha hexagonal gruesa amarilla con hileras de trigo y un fardo.* |
-| `terreno_colinas.glb` | Colinas (arcilla), 3 | *una ficha hexagonal gruesa de tierra naranja con lomas bajas y una pila de ladrillos.* |
-| `terreno_montanas.glb` | Montañas (mineral), 3 | *una ficha hexagonal gruesa gris con montañas facetadas de punta nevada.* |
-| `terreno_desierto.glb` | Desierto, 1 | *una ficha hexagonal gruesa de arena con dunas suaves, un cactus y una piedra.* |
-| `puerto.glb` | Puerto, 9 en el tablero | *un muelle corto de madera con dos postes, un botecito amarrado y un cartel de madera liso.* (la app pone encima 3:1, o 2:1 con el recurso) |
-
-En los 6 terrenos, agregar a la descripción: *hexágono regular con una punta hacia arriba, el centro libre y plano, los bordes y las puntas despejados, decoración baja.* En el centro van la ficha de número y el ladrón, y en los bordes los caminos y poblados. Los 6 tienen que medir lo mismo.
 
 ## Avatares
 
@@ -136,21 +106,18 @@ En `assets/avatares/`. Perfil, lobby, podio y ranking ([RF-31](../docs/requisito
 | `avatar_trenza.png` | *una colona con trenza y pañuelo en la cabeza.* |
 | `avatar_oveja.png` | *una oveja con auriculares grandes de jugador de videojuegos.* |
 
-### Faltan: premios (10)
-Uno por cada logro del [diseño §10](../docs/diseno.md#10-progreso-estadísticas-ranking-y-logros) (RF-39). El diseño pide "avatares o skins de piezas": acá son todos avatares, porque cada diseño de piezas sumaría 3 modelos 3D más.
+### Faltan: premios (7)
+Siete de los 10 logros del [diseño §10](../docs/diseno.md#10-progreso-estadísticas-ranking-y-logros) dan un avatar (RF-39). Los otros tres dan [piezas especiales](#piezas-especiales-por-logros), que se arman por código.
 
 | Archivo | Logro | Descripción |
 |---|---|---|
 | `avatar_colono.png` | Primera colonia | *un colono con sombrero de paja y un banderín en la mano.* |
-| `avatar_minimalista.png` | Minimalista | *una persona serena con túnica lisa, que sostiene una sola casita.* |
 | `avatar_mapache.png` | Ladrón profesional | *un mapache con capucha oscura y una bolsita.* |
-| `avatar_constructora.png` | Señor de los caminos | *una constructora con casco amarillo y una pala al hombro.* |
 | `avatar_comandante.png` | Comandante | *un caballero con casco abierto y penacho dorado.* |
 | `avatar_mercader.png` | Mercader nato | *un mercader con sombrero de ala ancha y una balanza chica.* |
 | `avatar_rey.png` | Rey de la banca | *un rey con corona, capa y una moneda dorada en la mano.* |
 | `avatar_buho.png` | Estratega oculto | *un búho con antifaz elegante y mirada pícara.* |
 | `avatar_duelista.png` | Duelo en la isla | *una duelista con parche en el ojo y dos espadas de madera cruzadas detrás.* |
-| `avatar_tortuga.png` | Maratonista | *una tortuga con vincha deportiva y una medalla.* |
 
 ## Icono de la app y de las notificaciones
 
@@ -198,9 +165,43 @@ En `assets/iconos/`. Los 3 sirven: `jugadores_2.svg`, `jugadores_3.svg` y `jugad
 ## No hace falta generar
 
 - **Iconos de botones y menús:** salen de una librería. Revisé que Lucide (1.95.0) tenga lo que muestra la maqueta: perfil, trofeo, libro, campana, engranaje, reloj, calendario, robot, dados, escudo, lupa, volumen, pausa, salir, martillo, intercambio, monedas, bandera, ojo, candado, medalla y compartir. También espadas y ruta, para los Caballeros y caminos de los rivales. Logros y fichas de comercio usan estos iconos, como en la maqueta.
-- **Se arma al programar:** mar, fichas de número con sus puntos, carteles 3:1 y 2:1, símbolos `● ▲ ■ ◆`, colores de jugador, marcas de dónde construir, cartas del mazo de dados, tabla de costos, gráficos del final, fondos de pantalla y animaciones.
 - **Título del juego:** es texto con la tipografía retro.
 - **Tipografías:** se eligen, no se generan. El diseño pide dos (una retro para títulos y una muy legible para el resto) y todavía no dice cuáles. Las dos tienen que tener ñ y tildes, y una licencia que permita usarlas en la app.
 - **Botón de Google:** se usa el logo oficial, con sus reglas de uso.
 - **Emojis del chat:** son los del celular.
 - **Expansiones y 5-6 jugadores:** quedan fuera de la v1.
+
+## Se arma al programar
+
+### Tablero y piezas 3D
+Con formas simples y SceneView ([decisión 0002](../docs/decisiones/0002-motor-3d.md)). La maqueta es solo una idea de cómo se ve.
+
+- **Color de jugador:** cada pieza es una sola, y la parte que cambia de color se pinta con la paleta estándar o la daltónica. Los neutrales de *Duelo en la isla* usan las mismas piezas. Los símbolos `● ▲ ■ ◆` van encima.
+- **Terrenos:** los 6 miden lo mismo y tienen una punta hacia arriba. El centro queda libre para la ficha de número y el ladrón, y los bordes y las puntas para caminos y poblados.
+
+| Pieza | Cómo es |
+|---|---|
+| Poblado | Casita con paredes crema, puerta de madera y techo a dos aguas del color del jugador |
+| Ciudad | Casa con una torre pegada, más alta que el poblado, con los techos del color del jugador |
+| Camino | Barra baja de bordes redondeados, toda del color del jugador |
+| Ladrón | Encapuchado gris oscuro con antifaz y bolsita, sobre una base redonda |
+| Dados | Uno rojo y uno amarillo, con esquinas redondeadas y las caras opuestas sumando 7 |
+| Bosque | Pasto verde oscuro con pinos redondeados |
+| Pastos | Pasto verde claro con dos ovejas chicas y una cerca |
+| Campos | Hileras de trigo y un fardo |
+| Colinas | Tierra naranja con lomas bajas y una pila de ladrillos |
+| Montañas | Gris, con montañas facetadas de punta nevada |
+| Desierto | Arena con dunas suaves, un cactus y una piedra |
+| Puerto | Muelle corto de madera con un botecito y un cartel con 3:1, o 2:1 y el recurso |
+
+### Piezas especiales por logros
+Cambian el aspecto, pero el color del jugador se sigue viendo.
+
+| Logro | Premio |
+|---|---|
+| Señor de los caminos | Caminos de piedra |
+| Minimalista | Poblados rústicos de madera |
+| Maratonista | Todas las piezas doradas |
+
+### Lo demás
+Mar, fichas de número con sus puntos, marcas de dónde construir, cartas del mazo de dados, tabla de costos, gráficos del final, fondos de pantalla y animaciones.
