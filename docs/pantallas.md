@@ -55,7 +55,7 @@ Inicio / Login (Google o Invitado local)
    - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre).
    - **Abajo (acciones rápidas):** Tirar dados, Construir (resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
    - **Descarte por un 7:** modal para elegir qué cartas descartar, con la cuenta regresiva y el reloj de quien juega marcado como frenado.
-   - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir.
+   - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir. El chat sigue disponible para leer y escribir.
    - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto).
    - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**.
 

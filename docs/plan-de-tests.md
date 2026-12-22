@@ -212,8 +212,8 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [ ] **O03. La base de datos tampoco lo muestra.** (RNF-08, arquitectura)
     - **Éxito:** Un jugador puede leer su propia vista de la partida.
     - **Fallo:** Leer directo el estado privado, o la vista de otro jugador, da acceso denegado.
-- [ ] **O04. Un espectador no ve manos.** (RF-08, RNF-08)
-    - **Éxito:** Quien fue reemplazado por la compu ve el tablero y todo lo público.
+- [ ] **O04. Un espectador no ve manos.** (RF-08, RF-35, RNF-08)
+    - **Éxito:** Quien abandonó o fue reemplazado por la compu ve el tablero y todo lo público, y puede seguir escribiendo en el chat.
     - **Fallo:** No ve las cartas de nadie, y se rechaza cualquier jugada suya.
 - [ ] **O05. El servidor no acepta trampas.** (RNF-08)
     - **Éxito:** Una jugada válida del jugador que corresponde se acepta.
