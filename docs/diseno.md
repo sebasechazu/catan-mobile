@@ -74,7 +74,7 @@ Valen en todos los modos:
 - Al aceptar se vuelve a comprobar que los dos tengan las cartas. Si a uno ya no le alcanzan, la oferta se cancela y se avisa.
 - Lo que queda sin respuesta se rechaza solo al terminar el turno.
 - **La compu, en vivo:** cuando ofrece a humanos espera **30 segundos** como máximo; sin respuesta, cuenta como rechazo y sigue. Hace 2 ofertas por turno como máximo. Cuando recibe una oferta que también va a humanos, contesta a los **10 segundos**, para no ganarles siempre de mano.
-- **La compu en el celular**, sin otros humanos, espera tu respuesta sin límite y contesta al instante.
+- **La compu en el celular**, sin otros humanos, espera tu respuesta sin límite y contesta al instante. Si una oferta de la compu también va a otros, primero contestás vos. Si te piden cartas que no tenés, se rechaza sola.
 
 ### Partidas por turnos (asincrónicas)
 - Al entrar, resumen rápido de lo ocurrido desde el último turno propio.
@@ -124,6 +124,7 @@ Vale para las partidas en vivo y por turnos:
 - Comercia con todos (ofrece/acepta/contraoferta con jugadores y comercia con la banca).
 - En **asincrónico**, responde ofertas de humanos al instante y **no** envía ofertas que frenen el turno esperando respuesta humana.
 - Juega "limpio" (no ve cartas ocultas de los rivales).
+- Los rivales de la compu se llaman **Yorch**, **Turco** y **Gushtavo**. Al armar la partida se elige quién ocupa cada lugar libre, uno por uno entre los que quedan, así ninguno se repite. Siempre juega al menos una persona, así que hay tres como máximo.
 - Sus turnos se muestran animados paso a paso.
 
 ## 7. Pantallas, ayudas y experiencia de juego
@@ -137,7 +138,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 ## 8. Estilo visual, zoom, sonido y accesibilidad
 - **3D tipo juguete**, colorido y caricaturesco (referencia visual: Monopoly en celular). El tablero y las piezas se arman por código con SceneView, sin modelos generados aparte ([ADR 0002](decisiones/0002-motor-3d.md)).
 - **Cámara fija** (el jugador no la rota).
-- **Zoom:** doble toque acerca **~2×** centrado en esa zona; arrastrar mueve el tablero dentro de límites; otro doble toque (o botón "ver todo") vuelve a la vista completa.
+- **Zoom:** doble toque acerca **~2×** centrado en esa zona; pellizcar con dos dedos acerca o aleja de a poco, hasta **3×**; arrastrar mueve el tablero dentro de límites; otro doble toque (o botón "ver todo") vuelve a la vista completa.
 - **Cartas y chat en paneles que se esconden** a los costados del tablero.
 - **Paletas (2 curadas):** estándar vibrante y daltónica (**Okabe-Ito**), con 6 colores de jugador para elegir en cada una:
   - **Estándar:** rojo `#e11d48`, azul `#2563eb`, verde `#16a34a`, ámbar `#f59e0b`, violeta `#9333ea` y turquesa `#06b6d4`.

@@ -1,0 +1,78 @@
+package ovejasyladrillos.app.partida
+
+import ovejasyladrillos.app.tablero.BoardPieces
+import ovejasyladrillos.app.tablero.BoardTarget
+import ovejasyladrillos.core.Building
+import ovejasyladrillos.core.GameCommand
+import ovejasyladrillos.core.Phase
+import ovejasyladrillos.core.PlayerGameView
+import ovejasyladrillos.core.ResourceCounts
+import ovejasyladrillos.core.Rules
+import ovejasyladrillos.core.canPlaceCity
+import ovejasyladrillos.core.citySpots
+import ovejasyladrillos.core.roadSpots
+import ovejasyladrillos.core.robberSpots
+import ovejasyladrillos.core.robberVictims
+import ovejasyladrillos.core.settlementSpots
+
+/** Lo que se construye sobre el tablero. */
+enum class Piece(val label: String, val cost: ResourceCounts) {
+    ROAD("Camino", Rules.ROAD_COST),
+    SETTLEMENT("Poblado", Rules.SETTLEMENT_COST),
+    CITY("Ciudad", Rules.CITY_COST),
+}
+
+private fun PlayerGameView.spotsFor(piece: Piece): List<BoardTarget> = when (piece) {
+    Piece.ROAD -> roadSpots(player).map(BoardTarget::OnEdge)
+    Piece.SETTLEMENT -> settlementSpots(player).map(BoardTarget::OnVertex)
+    Piece.CITY -> citySpots(player).map(BoardTarget::OnVertex)
+}
+
+/** Dónde puede tocar la persona ahora. [piece] es lo que eligió construir. */
+fun PlayerGameView.spots(piece: Piece?): List<BoardTarget> = when {
+    activePlayer != player -> emptyList()
+    phase is Phase.SetupSettlement -> spotsFor(Piece.SETTLEMENT)
+    phase is Phase.SetupRoad || phase is Phase.RoadBuilding -> spotsFor(Piece.ROAD)
+    phase == Phase.MoveRobber -> robberSpots().map(BoardTarget::OnHex)
+    phase == Phase.Turn && piece != null -> spotsFor(piece)
+    else -> emptyList()
+}
+
+/** Por qué no se puede construir [piece], o nada si se puede. */
+fun PlayerGameView.whyNot(piece: Piece): String? {
+    val left = when (piece) {
+        Piece.ROAD -> roadsLeft(player)
+        Piece.SETTLEMENT -> settlementsLeft(player)
+        Piece.CITY -> citiesLeft(player)
+    }
+    return when {
+        left == 0 -> "No te quedan piezas"
+        spotsFor(piece).isEmpty() -> "No hay lugar"
+        !hand.covers(piece.cost) -> "Te faltan cartas"
+        else -> null
+    }
+}
+
+/** A quién se le puede robar si el ladrón va a ese lugar. */
+fun PlayerGameView.victimsAt(target: BoardTarget): List<Int> =
+    if (target !is BoardTarget.OnHex) emptyList()
+    else robberVictims(player, target.hex).filter { players[it].handSize > 0 }
+
+fun PlayerGameView.commandAt(target: BoardTarget, victim: Int?): GameCommand = when (target) {
+    is BoardTarget.OnHex -> GameCommand.MoveRobber(player, target.hex, victim)
+    is BoardTarget.OnEdge -> GameCommand.BuildRoad(player, target.edge)
+    is BoardTarget.OnVertex ->
+        if (canPlaceCity(player, target.vertex)) GameCommand.BuildCity(player, target.vertex)
+        else GameCommand.BuildSettlement(player, target.vertex)
+}
+
+/** Las piezas sobre el tablero, con la que se está por poner en [target] ya puesta. */
+fun PlayerGameView.piecesWith(target: BoardTarget?): BoardPieces = when (target) {
+    null -> BoardPieces(buildings, roads, robber)
+    is BoardTarget.OnHex -> BoardPieces(buildings, roads, target.hex)
+    is BoardTarget.OnEdge -> BoardPieces(buildings, roads + (target.edge to player), robber)
+    is BoardTarget.OnVertex -> {
+        val building = Building(player, isCity = canPlaceCity(player, target.vertex))
+        BoardPieces(buildings + (target.vertex to building), roads, robber)
+    }
+}

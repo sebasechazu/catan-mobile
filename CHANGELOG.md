@@ -26,6 +26,12 @@
 - Barrido por minuto con señal de vida del servidor, para que un vencimiento perdido no congele la partida y para detectar caídas.
 - Eventos filtrados por jugador, región del servidor y pasos para volver después de un corte de gasto.
 - Requisitos RF-44 y RF-45, y pruebas O26 a O31.
+- Motor de reglas del juego base para 3 y 4 jugadores (`catan-core`), con las pruebas M01 a M32 y 1.000 partidas simuladas con jugadores al azar.
+- La compu, para 3 y 4 jugadores: decide solo con lo que ve su jugador (`PlayerGameView`), comercia con todos y con la banca, y contesta fuera de su turno. En 1.000 partidas de cada tipo ganó todas contra tres jugadores al azar y el 50,5 % contra tres con la estrategia simple.
+- Prueba técnica del tablero 3D con SceneView (módulo `app`): hexágonos y piezas por código con relieve, sombras y el símbolo de cada jugador, caminos que se unen con lo propio, qué se toca, doble toque o pellizco para acercar.
+- Partida completa contra la compu en el celular: elegir a los rivales, tablero, mano, construir, comerciar, cartas de desarrollo, descarte, ladrón, final y revancha. Se guarda sola y se puede seguir después.
+- Efectos de sonido para cada jugada y para los botones, con un botón para apagarlos que queda recordado.
+- Tipografías Pixelify Sans y Nunito dentro de la app, con sus licencias en `app/src/main/assets/licencias/`.
 
 ### Cambiado
 - No actualizar la app ya no frena el reloj ni reemplaza a las 24 h: la versión anterior sirve 7 días para las partidas abiertas.

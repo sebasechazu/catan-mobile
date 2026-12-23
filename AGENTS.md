@@ -1,6 +1,6 @@
 # AGENTS.md — Guía para agentes de IA
 
-*Ovejas y Ladrillos* es un juego de estrategia tipo Catán para Android (en español, gratis, distribución por APK en GitHub Releases). **Actualmente el repositorio solo contiene especificación/documentación (todavía no hay código).**
+*Ovejas y Ladrillos* es un juego de estrategia tipo Catán para Android (en español, gratis, distribución por APK en GitHub Releases). **Por ahora el código es el motor de reglas para 3 y 4 jugadores con la compu (`catan-core`) y las pantallas para crear y jugar una partida contra ella (`app`); todavía no hay modo de a dos, reglas caseras, cuentas ni servidor.** Pruebas: `./gradlew :catan-core:test :app:testDebugUnitTest`. APK de prueba: `./gradlew :app:assembleDebug` (necesita el SDK de Android en `local.properties`).
 
 ## Stack decidido
 - **Cliente Android:** Kotlin nativo, `minSdk = 28` (Android 9.0), orientación **horizontal**, Jetpack Compose + SceneView (Filament) para 3D. Ver [ADR 0001](docs/decisiones/0001-android-kotlin.md) y [ADR 0002](docs/decisiones/0002-motor-3d.md).

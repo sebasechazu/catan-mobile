@@ -52,7 +52,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-25 | Reglamento consultable dentro de la app en cualquier momento | v1 |
 | RF-26 | Marcar dónde se puede construir y qué alcanza con las cartas que tenés | v1 |
 | RF-27 | Pantalla de fin de partida con datos curiosos y botón de revancha (en online, lobby nuevo con la misma configuración y los mismos invitados) | v1 |
-| RF-28 | Cámara fija; doble toque para acercar una zona del tablero | v1 |
+| RF-28 | Cámara fija; doble toque o pellizco con dos dedos para acercar una zona del tablero | v1 |
 | RF-29 | Chat y cartas en paneles que se esconden | v1 |
 
 ### Cuentas, amigos y comunicación
