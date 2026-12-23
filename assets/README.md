@@ -91,18 +91,17 @@ Los números de los títulos, como "Faltan (5)", no se cambian: dicen cuántas f
 | [Cartas](#cartas) | 8 | 0 | 0 |
 | [Recursos](#recursos) | 5 | 0 | 0 |
 | [Piezas en imagen](#piezas-en-imagen) | 5 | 0 | 0 |
-| [Avatares](#avatares) | 0 | 0 | 14 |
+| [Avatares](#avatares) | 13 | 0 | 1 |
 | [Icono de la app y de las notificaciones](#icono-de-la-app-y-de-las-notificaciones) | 2 | 0 | 0 |
-| [Efectos de sonido](#efectos-de-sonido) | 0 | 0 | 13 |
+| [Efectos de sonido](#efectos-de-sonido) | 13 | 0 | 0 |
 | [Iconos propios](#iconos-propios) | 3 | 0 | 0 |
-| **Total** | **23** | **0** | **27** |
+| **Total** | **49** | **0** | **1** |
 
 **A tener en cuenta**
 - **Modelos 3D:** no se generan. Las piezas y los terrenos se arman por código ([más abajo](#se-arma-al-programar)).
 - **Sonidos:** el diseño nombra 8 y pide efectos "para todas las acciones". Los otros 5 salen de las reglas.
-- **Estado de la generación (2026-12-23, 08:10 ART):** se completaron y verificaron **15 assets** (3 recursos, 2 piezas, las 8 cartas, `icono_app.png` e `icono_notificacion.svg`). Quedan **27 pendientes**:
-  - **14 avatares:** pausados por límite de cuota del generador de imágenes (`HTTP 429 RESOURCE_EXHAUSTED`), reinicio estimado en **~4 h 56 min** (aprox. `2026-12-23 13:00 ART`). Al retomar: generar `avatar_barba.png` usando `assets/piezas/ladron.png` como referencia, luego los otros 13 usando `avatar_barba.png` (y sumar `assets/recursos/oveja.png` para `avatar_oveja.png`). Los avatares no se recortan (fondo liso azul grisáceo, mínimo 512×512 PNG).
-  - **13 efectos de sonido (`.ogg`):** pendientes porque el entorno no tiene `ffmpeg`, `sox` ni `oggenc` para codificar Vorbis `.ogg` mono a 44,1 kHz.
+- **Estado de la generación (2026-12-23, 13:40 ART):** se completaron y verificaron **49 de 50 assets** (incluyendo los 13 efectos de sonido `.ogg` mono 44,1 kHz y 13 de los 14 avatares 1024×1024 PNG). Queda solo **1 pendiente**:
+  - **`avatar_rey.png`:** pausado por límite de cuota del generador de imágenes (`HTTP 429 RESOURCE_EXHAUSTED`), reinicio estimado en **~4 h 19 min** (aprox. `2026-12-23 17:58 ART`). Al retomar: generarlo usando `assets/avatares/avatar_barba.png` como referencia (cuadrado 1:1, 1024×1024 PNG, fondo liso azul grisáceo, sin recortar).
 
 ## Cartas
 
@@ -168,30 +167,30 @@ Son personajes inventados: no tienen que parecerse a nadie real.
 ### Faltan: para la compu (1)
 | Archivo | Descripción | Estado |
 |---|---|---|
-| `avatar_compu.png` | *un robot gris simpático, con una pantalla redonda por cara, dos ojos luminosos y una antena con punta ámbar.* | Pendiente |
+| `avatar_compu.png` | *un robot gris simpático, con una pantalla redonda por cara, dos ojos luminosos y una antena con punta ámbar.* | Listo |
 
 ### Faltan: para elegir desde el principio (6)
 | Archivo | Descripción | Estado |
 |---|---|---|
-| `avatar_barba.png` | *un hombre de pelo corto oscuro y barba corta, con un suéter liso.* | Pendiente |
-| `avatar_gorra.png` | *un hombre con gorra y anteojos, con una chaqueta lisa.* | Pendiente |
-| `avatar_ondas.png` | *una mujer de pelo castaño ondulado, con una sudadera con capucha.* | Pendiente |
-| `avatar_canas.png` | *una mujer mayor de pelo corto canoso y anteojos redondos, con un suéter liso.* | Pendiente |
-| `avatar_trenza.png` | *una campesina de época con una trenza larga y un pañuelo en la cabeza.* | Pendiente |
-| `avatar_oveja.png` | *una oveja con auriculares grandes de jugador de videojuegos.* | Pendiente |
+| `avatar_barba.png` | *un hombre de pelo corto oscuro y barba corta, con un suéter liso.* | Listo |
+| `avatar_gorra.png` | *un hombre con gorra y anteojos, con una chaqueta lisa.* | Listo |
+| `avatar_ondas.png` | *una mujer de pelo castaño ondulado, con una sudadera con capucha.* | Listo |
+| `avatar_canas.png` | *una mujer mayor de pelo corto canoso y anteojos redondos, con un suéter liso.* | Listo |
+| `avatar_trenza.png` | *una campesina de época con una trenza larga y un pañuelo en la cabeza.* | Listo |
+| `avatar_oveja.png` | *una oveja con auriculares grandes de jugador de videojuegos.* | Listo |
 
 ### Faltan: premios (7)
 Siete de los 10 logros del [diseño §10](../docs/diseno.md#10-progreso-estadísticas-ranking-y-logros) dan un avatar (RF-39). Los otros tres dan [piezas especiales](#piezas-especiales-por-logros), que se arman por código.
 
 | Archivo | Logro | Descripción | Estado |
 |---|---|---|---|
-| `avatar_colono.png` | Primera colonia | *un campesino de época con sombrero de paja, que levanta un banderín liso a la altura del pecho.* | Pendiente |
-| `avatar_mapache.png` | Ladrón profesional | *un mapache con capucha oscura, que sostiene una bolsita de arpillera a la altura del pecho.* | Pendiente |
-| `avatar_comandante.png` | Comandante | *un caballero con armadura plateada y casco abierto con penacho dorado, que deja ver la cara.* | Pendiente |
-| `avatar_mercader.png` | Mercader nato | *un mercader con sombrero de ala ancha que sostiene una balanza dorada chica a la altura del pecho.* | Pendiente |
+| `avatar_colono.png` | Primera colonia | *un campesino de época con sombrero de paja, que levanta un banderín liso a la altura del pecho.* | Listo |
+| `avatar_mapache.png` | Ladrón profesional | *un mapache con capucha oscura, que sostiene una bolsita de arpillera a la altura del pecho.* | Listo |
+| `avatar_comandante.png` | Comandante | *un caballero con armadura plateada y casco abierto con penacho dorado, que deja ver la cara.* | Listo |
+| `avatar_mercader.png` | Mercader nato | *un mercader con sombrero de ala ancha que sostiene una balanza dorada chica a la altura del pecho.* | Listo |
 | `avatar_rey.png` | Rey de la banca | *un rey con corona y capa roja, que muestra una moneda dorada lisa a la altura del pecho.* | Pendiente |
-| `avatar_buho.png` | Estratega oculto | *un búho marrón con un antifaz violeta y mirada pícara.* | Pendiente |
-| `avatar_duelista.png` | Duelo en la isla | *una duelista con parche en el ojo y dos espadas de madera cruzadas detrás de la espalda.* | Pendiente |
+| `avatar_buho.png` | Estratega oculto | *un búho marrón con un antifaz violeta y mirada pícara.* | Listo |
+| `avatar_duelista.png` | Duelo en la isla | *una duelista con parche en el ojo y dos espadas de madera cruzadas detrás de la espalda.* | Listo |
 
 ## Icono de la app y de las notificaciones
 
@@ -214,23 +213,23 @@ En `assets/sonidos/`. [Diseño §8](../docs/diseno.md#8-estilo-visual-zoom-sonid
 ### Faltan: los que nombra el diseño (8)
 | Archivo | Cuándo suena | Duración | Descripción | Estado |
 |---|---|---|---|---|
-| `dados.ogg` | Tirar los dados | 1 s | *dos dados que ruedan y golpean una mesa.* | Pendiente |
-| `construir_madera.ogg` | Camino o poblado | 0,5 s | *dos martillazos sobre madera y un tono ascendente.* | Pendiente |
-| `construir_piedra.ogg` | Ciudad | 0,8 s | *bloque de piedra que se apoya, con un destello agudo al final.* | Pendiente |
-| `comercio.ogg` | Intercambio cerrado | 0,5 s | *dos monedas que chocan y un tono alegre.* | Pendiente |
-| `robo.ogg` | Robo de una carta | 0,5 s | *un soplido rápido, como un tirón de tela, y un tono pícaro descendente.* | Pendiente |
-| `siete.ogg` | Sale un 7 | 1 s | *alerta grave de tres notas descendentes.* | Pendiente |
-| `victoria.ogg` | Fin de partida | 2 s | *fanfarria corta y brillante de triunfo.* | Pendiente |
-| `click.ogg` | Botones del menú | 0,1 s | *clic suave y seco.* | Pendiente |
+| `dados.ogg` | Tirar los dados | 1 s | *dos dados que ruedan y golpean una mesa.* | Listo |
+| `construir_madera.ogg` | Camino o poblado | 0,5 s | *dos martillazos sobre madera y un tono ascendente.* | Listo |
+| `construir_piedra.ogg` | Ciudad | 0,8 s | *bloque de piedra que se apoya, con un destello agudo al final.* | Listo |
+| `comercio.ogg` | Intercambio cerrado | 0,5 s | *dos monedas que chocan y un tono alegre.* | Listo |
+| `robo.ogg` | Robo de una carta | 0,5 s | *un soplido rápido, como un tirón de tela, y un tono pícaro descendente.* | Listo |
+| `siete.ogg` | Sale un 7 | 1 s | *alerta grave de tres notas descendentes.* | Listo |
+| `victoria.ogg` | Fin de partida | 2 s | *fanfarria corta y brillante de triunfo.* | Listo |
+| `click.ogg` | Botones del menú | 0,1 s | *clic suave y seco.* | Listo |
 
 ### Faltan: las demás acciones de las reglas (5)
 | Archivo | Cuándo suena | Duración | Descripción | Estado |
 |---|---|---|---|---|
-| `cobrar_recursos.ogg` | Producción después de tirar | 0,5 s | *tres notas rápidas ascendentes, como juntar objetos.* | Pendiente |
-| `carta_desarrollo.ogg` | Comprar o jugar una carta | 0,4 s | *carta que se da vuelta con un destello.* | Pendiente |
-| `descarte.ogg` | Descartar por un 7 | 0,4 s | *varias cartas que caen sobre una mesa.* | Pendiente |
-| `mover_ladron.ogg` | Mover el ladrón | 0,6 s | *pasos sigilosos y un golpe apagado.* | Pendiente |
-| `terminar_turno.ogg` | Terminar el turno | 0,4 s | *campanita de dos notas.* | Pendiente |
+| `cobrar_recursos.ogg` | Producción después de tirar | 0,5 s | *tres notas rápidas ascendentes, como juntar objetos.* | Listo |
+| `carta_desarrollo.ogg` | Comprar o jugar una carta | 0,4 s | *carta que se da vuelta con un destello.* | Listo |
+| `descarte.ogg` | Descartar por un 7 | 0,4 s | *varias cartas que caen sobre una mesa.* | Listo |
+| `mover_ladron.ogg` | Mover el ladrón | 0,6 s | *pasos sigilosos y un golpe apagado.* | Listo |
+| `terminar_turno.ogg` | Terminar el turno | 0,4 s | *campanita de dos notas.* | Listo |
 
 ## Iconos propios
 
