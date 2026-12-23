@@ -47,6 +47,7 @@
 
 ### Corregido
 - Contradicciones entre el diseño, los requisitos, las reglas y las pantallas.
+- Cierre de `RF-27` y `O20` movido a la etapa 3 (online), push de reanudación de pausa alineado en todos los documentos, casos borde de *Duelo en la isla* (piezas neutrales y fase de fichas/Caballero), hilos de contraofertas, timestamp UTC en `protocoloAnteriorHasta`, comando atómico `MoveRobber`, pausa tras 7 días, colisión de partida local al vincular Google y reglamento completo en la app.
 - Gran Ejército de a dos, cuando se descarta un Caballero, y ladrón que ya está en el desierto al vencer el tiempo.
 - Cómo medir la Gran Ruta Comercial cuando hay circuitos (`base.md` §11).
 - Datos de ejemplo de la maqueta que no seguían el diseño (XP, ranking y logros).

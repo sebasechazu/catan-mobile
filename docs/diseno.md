@@ -37,7 +37,7 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - Al pausar se guarda el tiempo restante del turno; al reanudar, el jugador activo conserva ese tiempo (mínimo 2 minutos).
 - Para reanudar tienen que estar todos los jugadores que no fueron reemplazados por la compu. Cualquiera de ellos propone reanudar desde la pantalla principal: a los demás les llega un aviso dentro de la app (o push si no la tienen abierta) y la partida sigue cuando están todos en la sala de reanudación.
 - Mientras está pausada, un jugador puede abandonarla: la compu lo reemplaza y ya no hace falta para reanudar.
-- **Si alguien no vuelve:** cuando la partida lleva 7 días o más en pausa y pasaron 48 h desde que se le avisó que querían reanudar, los que están en la sala pueden seguir sin él, si todos los presentes aceptan (alcanza con un humano). La compu lo reemplaza y cobra 0 de ranking, como si hubiera abandonado. Así, dejar una partida colgada no sirve para evitar una derrota.
+- **Si alguien no vuelve:** cuando la partida lleva 7 días o más en pausa y pasaron 48 h desde una propuesta de reanudación vigente (hecha al menos el día 5 de la pausa, no desde un intento viejo ya abandonado), los que están en la sala pueden seguir sin él, si todos los presentes aceptan (alcanza con un humano). La compu lo reemplaza y cobra 0 de ranking, como si hubiera abandonado. Así, dejar una partida colgada no sirve para evitar una derrota.
 - Una partida pausada que no se reanuda en **30 días** se cierra sola, sin ranking ni XP (cuenta como no terminada).
 - **Conectado** quiere decir que la app tiene esa partida abierta. Se mide con la presencia de Firebase Realtime Database, que guarda cada conexión por separado y la hora de la última desconexión: con dos celulares, alcanza con que uno siga conectado.
 
@@ -68,7 +68,7 @@ Valen en todos los modos:
 - Solo el **jugador activo** inicia una oferta. Los demás aceptan, rechazan o contraofertan.
 - Hay **una oferta abierta por vez**. El que la hizo la puede retirar mientras nadie la aceptó, y mandar otra retira la anterior.
 - Si va dirigida a varios, **se la lleva el primero que acepta**; para los demás se cierra.
-- Cada destinatario tiene su propio hilo con el activo, con **2 contraofertas como máximo**. Contraofertar no cierra la oferta para los demás.
+- Cada destinatario tiene su propio hilo con el activo, con **2 contraofertas en total por hilo como máximo** (por ejemplo: el rival contraoferta y el activo puede contraofertar una vez más; después el rival solo acepta o rechaza). Contraofertar (incluso si lo hace el jugador activo en el hilo de un rival) no cierra la oferta original para los demás; cuando alguien acepta cualquier oferta o contraoferta, se cierran todos los hilos.
 - Al aceptar se vuelve a comprobar que los dos tengan las cartas. Si a uno ya no le alcanzan, la oferta se cancela y se avisa.
 - Lo que queda sin respuesta se rechaza solo al terminar el turno.
 - **La compu, en vivo:** cuando ofrece a humanos espera **30 segundos** como máximo; sin respuesta, cuenta como rechazo y sigue. Hace 2 ofertas por turno como máximo. Cuando recibe una oferta que también va a humanos, contesta a los **10 segundos**, para no ganarles siempre de mano.
@@ -145,7 +145,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - Arte e identidad visual 100% propios (no usar nombre, logo ni arte de CATAN).
 
 ## 9. Cuentas, amigos y comunicación
-- Inicio de sesión con **Google**. Si no hay internet la primera vez, o si Google falla, permite **invitado local** contra la compu y vincular Google después. Al vincular, conserva **toda** su experiencia, sus logros y sus estadísticas, una sola vez y sin el tope diario de §10. Si esa cuenta de Google ya tenía perfil, se le suma todo eso. El pase sin tope ocurre **una sola vez por cuenta de Google**: si después se vincula otro invitado a la misma cuenta, su experiencia entra con el tope diario.
+- Inicio de sesión con **Google**. Si no hay internet la primera vez, o si Google falla, permite **invitado local** contra la compu y vincular Google después. Al vincular, conserva **toda** su experiencia, sus logros y sus estadísticas, una sola vez y sin el tope diario de §10. Si esa cuenta de Google ya tenía perfil, se le suma todo eso; si además ya tenía una partida offline guardada en ese mismo celular, se pide elegir cuál conservar (si no elige, queda la más reciente). El pase sin tope ocurre **una sola vez por cuenta de Google**: si después se vincula otro invitado a la misma cuenta, su experiencia entra con el tope diario.
 - Perfil con **avatar** y **color preferido**. Si dos jugadores chocan en el lobby, el primero lo conserva y al segundo se le asigna otro libre (editable antes de empezar).
 - **Nombre de usuario:** se elige la primera vez que se entra con Google. Es único, sin distinguir mayúsculas, de 3 a 15 letras, números o guion bajo, y se puede cambiar desde el perfil.
 - **Lista de amigos:** buscar por nombre de usuario o compartir link de invitación (ej. WhatsApp, con página web de respaldo si todavía no tiene la app).
@@ -154,7 +154,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - **Cerrar sesión:** lo pendiente de sincronizar queda guardado en el celular para esa cuenta y se manda cuando vuelve a entrar. Si hay algo pendiente, se avisa antes de cerrar. Cada cuenta y el invitado tienen sus datos locales separados.
 - **Eliminar la cuenta:** desde Configuración, con internet y confirmación. Se borran el perfil, los amigos, el progreso y sus avisos. En las partidas abiertas la reemplaza la compu, y en las terminadas figura como "Jugador eliminado".
 - Invitaciones dentro de la app si el amigo está conectado; **notificación push** si no lo está.
-- Push en partidas por turnos: cuando te toca jugar, cuando tenés que descartar y cuando te llega una oferta de comercio. En vivo, solo cuando te toca o tenés que descartar y la app está en segundo plano; las ofertas no mandan push.
+- Push en partidas por turnos: cuando te toca jugar, cuando tenés que descartar y cuando te llega una oferta de comercio. En vivo, solo cuando te toca o tenés que descartar y la app está en segundo plano (las ofertas no mandan push), y cuando alguien propone reanudar una partida pausada sin que tengas la app abierta.
 - **Chat dentro de la partida:** texto, frases rápidas prearmadas y emojis. Las 8 frases de la v1:
   - ¡Buena jugada!
   - ¿Quién cambia?

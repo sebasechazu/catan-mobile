@@ -136,17 +136,17 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
 ### De a dos
 
 - [ ] **M33. Los neutrales reciben su pieza y nunca cartas.** (dos, RF-11)
-    - **Éxito:** Un camino propio da un camino neutral y un poblado propio, un poblado neutral. Los caminos de *Construcción de carreteras* también dan uno cada uno. Pueden tener la Gran Ruta. Al empezar, la app pone sus poblados al azar en lugares válidos.
-    - **Fallo:** Si no hay lugar o piezas para el poblado neutral, va un camino. Si tampoco hay, no se pone nada y el turno sigue.
+    - **Éxito:** Un camino propio da un camino neutral (conectado a piezas de ese mismo neutral) y un poblado propio, un poblado neutral (en cualquier vértice legal por distancia, sin requerir camino neutral). Los caminos de *Construcción de carreteras* también dan uno cada uno. Pueden tener la Gran Ruta. Al empezar, la app pone sus poblados al azar en lugares válidos.
+    - **Fallo:** Si no hay lugar o piezas para el poblado neutral, va un camino. Si tampoco hay, no se pone nada y el turno sigue. Se rechaza conectar un camino neutral a piezas del otro neutral.
 - [ ] **M34. La tirada doble da dos números distintos.** (dos, RF-14)
     - **Éxito:** Cada tirada produce. Un 7 en la primera se resuelve antes de la segunda.
     - **Fallo:** Si el segundo número repite el primero, se tira de nuevo y el repetido no produce. Con mazo de dados, la carta repetida se aparta como usada, se saca otra y el "quedan 5" se cuenta igual.
 - [ ] **M35. Las fichas de comercio se cobran y se ganan bien.** (dos)
     - **Éxito:** Hay 20 y se arranca con 5. La acción cuesta 1, o 2 si vas ganando en puntos visibles. Un poblado pegado al desierto da 2, uno en la costa da 1 y uno en ambos da 3.
-    - **Fallo:** Se rechaza una segunda acción en el turno, una acción sin fichas suficientes, un comercio forzado si no te quedan 2 cartas para dar, o pagar por mover el ladrón al desierto si ya está ahí. Si se acaban las 20, se cobran las que queden.
+    - **Fallo:** Se rechaza usar fichas antes de completar la tirada doble, una segunda acción en el turno, una acción sin fichas suficientes, un comercio forzado si no te quedan 2 cartas para dar, o pagar por mover el ladrón al desierto si ya está ahí. Si se acaban las 20, se cobran las que queden.
 - [ ] **M36. Descartar un Caballero puede costar el Gran Ejército.** (dos, base §12)
     - **Éxito:** Da 2 fichas y se recalcula en el momento.
-    - **Fallo:** Se rechaza descartar un segundo en el mismo turno, o descartar uno que no está jugado.
+    - **Fallo:** Se rechaza descartar antes de completar la tirada doble, descartar un segundo en el mismo turno, o descartar uno que no está jugado.
 
 ### Reglas caseras y tiempo vencido
 
@@ -164,7 +164,7 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
     - **Fallo:** Al vencer, la compu no construye ni comercia. Al final se pierde 1 carta de recurso al azar, si hay, y vuelve a la banca. Si salió un 7, el turno termina cuando se resuelve el descarte: el jugador no lo retoma. Si el jugador ya había tirado, no se tira de nuevo, pero la carta se pierde igual. Con un 7, el ladrón va al desierto sin robar, o se queda ahí si ya estaba. Acciones a medias: los caminos que faltaban de *Construcción de carreteras* no se ponen, y un ladrón por Caballero sin mover va al desierto sin robar. De a dos: si falta la segunda tirada se hace, una pieza neutral pendiente va al azar a un lugar válido y, en un comercio forzado a medias, las 2 cartas a dar se eligen al azar.
 - [ ] **M41. Si vence la colocación inicial, la compu elige un lugar válido.** (RF-08)
     - **Éxito:** Quien coloca a tiempo elige su lugar.
-    - **Fallo:** Al vencer, el poblado y el camino van al azar a un lugar válido, y la colocación sigue con el próximo. No se pierde ninguna carta, pero suma para el reemplazo.
+    - **Fallo:** Al vencer, el poblado y el camino van al azar a un lugar válido de bajo puntaje, y la colocación sigue con el próximo. No se pierde ninguna carta, pero suma para el reemplazo.
 - [ ] **M42. A la tercera vez seguida, la compu reemplaza al jugador.** (RF-08)
     - **Éxito:** Un turno jugado a tiempo vuelve la cuenta a cero. No contestar un descarte ajeno no suma.
     - **Fallo:** Tres turnos propios vencidos seguidos lo dejan como espectador. Un turno que vence después de tirar también suma. Si la compu reemplazó a todos los humanos, la partida se cierra y no suma al ranking.
@@ -258,7 +258,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Éxito:** Con distinta `appVersion` se entra igual.
     - **Fallo:** Con la `protocolVersion` anterior no se puede crear ni entrar a una partida nueva, y pasados los 7 días tampoco seguir las abiertas. El reloj de quien no actualizó corre igual: vence como cualquier turno y lo reemplazan recién a la tercera vez seguida.
 - [ ] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34)
-    - **Éxito:** Avisan cuando te toca, cuando tenés que descartar, cuando te invitan sin tener la app abierta y, en partidas por turnos, cuando te llega una oferta de comercio. En vivo avisan que te toca o que tenés que descartar solo si la app está en segundo plano.
+    - **Éxito:** Avisan cuando te toca, cuando tenés que descartar, cuando te invitan o alguien propone reanudar una partida pausada sin tener la app abierta y, en partidas por turnos, cuando te llega una oferta de comercio. En vivo avisan que te toca o que tenés que descartar solo si la app está en segundo plano.
     - **Fallo:** Una oferta en vivo no manda aviso. Si el aviso no llega o no diste permiso, la partida igual aparece primera al abrir la app. El reloj no espera al aviso.
 - [ ] **O17. El ranking suma solo partidas 100% humanas.** (RF-37)
     - **Éxito:** Los puntos coinciden con la tabla para 2, 3 y 4 jugadores. Si dos empatan, los dos cobran el puesto más alto. Suma igual si la compu reemplazó a alguien: el asiento ocupa su puesto, pero quien fue reemplazado cobra 0. Si gana la compu en su lugar, los demás cobran del 2.° puesto para abajo.
@@ -286,7 +286,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Fallo:** Si se corta a la mitad, lo que faltaba queda guardado en el celular y se manda en la próxima conexión, sin duplicar lo anterior.
 - [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura)
     - **Éxito:** Al volver, la partida sigue desde la última jugada aceptada, con 2 minutos como mínimo en vivo y 4 horas por turnos.
-    - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. Un turno que venció durante la caída no tiene castigo ni suma para el reemplazo: se reconoce porque hubo 3 minutos o más sin señal de vida, porque el vencimiento se procesó más de 1 minuto tarde o porque el servidor falló al procesar una jugada de ese jugador en los 2 minutos previos. Si se cayó y volvió antes del vencimiento, al vencer se devuelve ese tiempo, una sola vez.
+    - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. Un turno que venció durante la caída no tiene castigo ni suma para el reemplazo: se reconoce porque hubo 3 minutos o más sin señal de vida, porque el vencimiento se procesó más de 1 minuto tarde o porque el servidor falló al procesar una jugada de ese jugador en los 2 minutos previos. Si se cayó y volvió antes del vencimiento, al vencer se devuelve ese tiempo, una sola vez. Si la caída ocurre durante un descarte, los afectados vuelven a tener 1 minuto en vivo o 4 horas por turnos; si ocurre durante una votación de pausa, la votación se cancela.
 - [ ] **O25. Una versión nueva no cambia las partidas abiertas.** (RF-43, arquitectura)
     - **Éxito:** Una partida creada con las reglas de una versión sigue con esas reglas después de actualizar el servidor, y su estado guardado se migra y se lee bien. Una partida nueva usa las reglas nuevas.
     - **Fallo:** No se puede borrar del servidor una versión de reglas mientras haya partidas abiertas con ella: la prueba falla si alguna queda sin poder cargarse.

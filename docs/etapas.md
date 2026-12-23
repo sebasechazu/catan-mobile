@@ -8,8 +8,8 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 |---|---|---|---|
 | [0. Pruebas técnicas](#etapa-0-pruebas-técnicas) | Nada todavía: se comprueba que lo más riesgoso funciona | — | — |
 | [1. Primera partida](#etapa-1-primera-partida) | Una partida completa contra la compu, de 3 o 4, sin internet | 10 | 40 |
-| [2. Juego completo sin internet](#etapa-2-juego-completo-sin-internet) | También *Duelo en la isla*, con reglas caseras, tutorial, niveles y logros | 15 | 15 |
-| [3. En vivo con amigos](#etapa-3-en-vivo-con-amigos) | Partidas online en vivo, con amigos y compu mezclados | 14 | 25 |
+| [2. Juego completo sin internet](#etapa-2-juego-completo-sin-internet) | También *Duelo en la isla*, con reglas caseras, tutorial, niveles y logros | 14 | 14 |
+| [3. En vivo con amigos](#etapa-3-en-vivo-con-amigos) | Partidas online en vivo, con amigos y compu mezclados | 15 | 26 |
 | [4. En vivo completo](#etapa-4-en-vivo-completo) | Lo mismo, con chat, pausa y ranking | 4 | 6 |
 | [5. Por turnos](#etapa-5-por-turnos) | Partidas de 24 horas por turno, con avisos al celular | 10 | 9 |
 | **Total** | | **53** | **95** |
@@ -64,19 +64,18 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Al terminarla:** está todo lo que se puede jugar sin internet: *Duelo en la isla*, reglas caseras, tutorial, reglamento, estadísticas, niveles y logros. Es una buena versión para pasarles a los amigos, porque la app ya avisa cuando hay una más nueva.
 
-**Requisitos (15):** RF-11, RF-14, RF-15, RF-24, RF-25, RF-27, RF-36, RF-39, RF-42, RNF-03, RNF-05, RNF-06, RNF-07, RNF-09, RNF-11.
+**Requisitos (14):** RF-11, RF-14, RF-15, RF-24, RF-25, RF-36, RF-39, RF-42, RNF-03, RNF-05, RNF-06, RNF-07, RNF-09, RNF-11.
 
 **Pantallas:** se completan crear partida, comercio y fin de partida para jugar contra la compu. Se suman *Duelo en la isla* en el tablero, el tutorial, el reglamento, la configuración, el perfil local y el aviso de versión nueva.
 
-**Pruebas que la cierran (15):**
+**Pruebas que la cierran (14):**
 - Motor: M33 a M39.
 - Compu contra compu: C01.
-- Progreso: O20.
 - A mano: A04, A05, A06, A09, A10, A14.
 
 **Se adelanta:**
-- Requisitos: avatar y color en el perfil local (RF-31) y nivel con lo jugado en el celular (RF-38).
-- Pruebas: O18 sin lo online, y los datos curiosos y la revancha de A08.
+- Requisitos: fin de partida con datos curiosos y revancha contra la compu (RF-27), avatar y color en el perfil local (RF-31) y nivel con lo jugado en el celular (RF-38).
+- Pruebas: O18 y O20 sin lo online, y los datos curiosos y la revancha offline de A08.
 
 **Necesita antes:**
 - La etapa 1.
@@ -88,13 +87,13 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Al terminarla:** entrás con Google, agregás amigos, los invitás y juegan en vivo, con la compu en los lugares libres. Nadie puede ver cartas ajenas ni tocar los dados, y un corte de internet no rompe la partida.
 
-**Requisitos (14):** RF-02, RF-03, RF-04, RF-09, RF-21, RF-30, RF-31, RF-32, RF-38, RF-40, RF-44, RF-45, RNF-01, RNF-08.
+**Requisitos (15):** RF-02, RF-03, RF-04, RF-09, RF-21, RF-27, RF-30, RF-31, RF-32, RF-38, RF-40, RF-44, RF-45, RNF-01, RNF-08.
 
-**Pantallas:** entrar con Google, elegir nombre de usuario, lobby, amigos y solicitudes, eliminar cuenta, reloj de turno, descarte con cuenta regresiva, abandonar, y espectador sin chat.
+**Pantallas:** entrar con Google, elegir nombre de usuario, lobby (incluida la revancha online), amigos y solicitudes, eliminar cuenta, reloj de turno, descarte con cuenta regresiva, abandonar, y espectador sin chat.
 
-**Pruebas que la cierran (25):**
+**Pruebas que la cierran (26):**
 - Motor: M40, M41.
-- Online: O01, O03, O05, O06, O08, O10, O12, O13, O18, O19, O21, O22, O23, O25, O26, O27, O28, O29, O30, O31.
+- Online: O01, O03, O05, O06, O08, O10, O12, O13, O18, O19, O20, O21, O22, O23, O25, O26, O27, O28, O29, O30, O31.
 - A mano: A01, A11, A12.
 
 **Se adelanta:**
@@ -119,7 +118,7 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 - Online: O04, O11, O17.
 - A mano: A03, A07.
 
-**Se adelanta:** de O14, que una partida pausada no ocupe lugar.
+**Se adelanta:** de O14, que una partida pausada no ocupe lugar. El aviso de reanudación funciona dentro de la app en esta etapa; su notificación push se suma con FCM en la etapa 5 (RF-34).
 
 **Necesita antes:** la etapa 3.
 
