@@ -1,8 +1,13 @@
 package ovejasyladrillos.app.tablero
 
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import ovejasyladrillos.app.tablero.MeshBuilder.Companion.hexagon
 import ovejasyladrillos.core.Board
+import ovejasyladrillos.core.HexTile
 import ovejasyladrillos.core.Port
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -20,6 +25,11 @@ class ColoredMeshes {
 
     fun append(other: ColoredMeshes) = other.byColor.forEach { (color, mesh) -> this[color].append(mesh) }
 
+    /** Todo listo para mandar a la placa, con un color por malla. */
+    suspend fun ready(): Map<Color, ReadyMesh> = coroutineScope {
+        byColor.map { (color, mesh) -> async(Dispatchers.Default) { color to mesh.ready() } }.awaitAll().toMap()
+    }
+
     /** Agrega una pieza con su sombra. */
     fun withShadow(y: Float, fill: ColoredMeshes.() -> Unit) {
         val piece = ColoredMeshes().apply(fill)
@@ -28,20 +38,27 @@ class ColoredMeshes {
     }
 }
 
-fun boardMeshes(board: Board): ColoredMeshes = ColoredMeshes().apply {
-    addSea(board)
-    for (tile in board.tiles) {
-        val c = tile.hex.center
-        this[Palette.SAND].frustum(hexagon(c, 1.16f), -0.2f, hexagon(c, 1.07f), 0.03f)
-        this[Palette.SAND].frustum(hexagon(c, 1.07f), 0.03f, hexagon(c, 1f), 0.09f)
-        this[tile.terrain.edgeColor].frustum(hexagon(c, 0.95f), 0.05f, hexagon(c, 0.93f), 0.15f)
-        this[tile.terrain.color].frustum(hexagon(c, 0.93f), 0.15f, hexagon(c, 0.86f), GROUND)
-        addTerrain(tile)
-        if (tile.number != null) withShadow(GROUND + 0.004f) {
-            addToken(c + TOKEN_OFFSET, TOKEN_RADIUS, GROUND, TOKEN_TOP)
-        }
+/** El tablero sin piezas. Cada parte se arma por separado, para repartirlas entre los núcleos del celular. */
+suspend fun boardMeshes(board: Board): ColoredMeshes = coroutineScope {
+    val parts = buildList<ColoredMeshes.() -> Unit> {
+        add { addSea(board) }
+        board.tiles.mapTo(this) { tile -> { addTile(tile) } }
+        add { board.ports.forEach(::addPort) }
     }
-    board.ports.forEach(::addPort)
+    val done = parts.map { part -> async(Dispatchers.Default) { ColoredMeshes().apply(part) } }.awaitAll()
+    ColoredMeshes().apply { done.forEach(::append) }
+}
+
+private fun ColoredMeshes.addTile(tile: HexTile) {
+    val c = tile.hex.center
+    this[Palette.SAND].frustum(hexagon(c, 1.16f), -0.2f, hexagon(c, 1.07f), 0.03f)
+    this[Palette.SAND].frustum(hexagon(c, 1.07f), 0.03f, hexagon(c, 1f), 0.09f)
+    this[tile.terrain.edgeColor].frustum(hexagon(c, 0.95f), 0.05f, hexagon(c, 0.93f), 0.15f)
+    this[tile.terrain.color].frustum(hexagon(c, 0.93f), 0.15f, hexagon(c, 0.86f), GROUND)
+    addTerrain(tile)
+    if (tile.number != null) withShadow(GROUND + 0.004f) {
+        addToken(c + TOKEN_OFFSET, TOKEN_RADIUS, GROUND, TOKEN_TOP)
+    }
 }
 
 /** Fichas de número y de puerto, que comparten la textura de [labelAtlas]. */

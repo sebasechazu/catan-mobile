@@ -26,7 +26,8 @@ class MatchTest {
             if (view.winner != null) return
             val command = nextCommand() ?: assertNotNull(Bot.nextCommand(view), "Nadie juega en ${view.phase}")
             if (command.player == human) command.target()?.let { (target, piece) ->
-                assertTrue(target in view.spots(piece), "La pantalla no ofrece $command")
+                assertTrue(target in view.spots(building = true), "La pantalla no ofrece $command")
+                assertEquals(piece, view.pieceAt(target))
                 val victim = (command as? GameCommand.MoveRobber)?.victim
                 assertEquals(command, view.commandAt(target, victim))
                 if (victim != null) assertTrue(victim in view.victimsAt(target))
@@ -104,8 +105,8 @@ class MatchTest {
     fun `fuera de su turno no hay lugares para tocar`() {
         val match = Match.start(GameConfig(), rivals, 3)
         match.playOut {
-            if (it.view.activePlayer != it.human) assertTrue(it.view.spots(Piece.ROAD).isEmpty())
-            if (it.view.phase == Phase.Turn) assertTrue(it.view.spots(null).isEmpty())
+            if (it.view.activePlayer != it.human) assertTrue(it.view.spots(building = true).isEmpty())
+            if (it.view.phase == Phase.Turn) assertTrue(it.view.spots(building = false).isEmpty())
         }
     }
 

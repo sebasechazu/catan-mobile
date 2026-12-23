@@ -32,6 +32,9 @@
 - Partida completa contra la compu en el celular: elegir a los rivales, tablero, mano, construir, comerciar, cartas de desarrollo, descarte, ladrón, final y revancha. Se guarda sola y se puede seguir después.
 - Efectos de sonido para cada jugada y para los botones, con un botón para apagarlos que queda recordado.
 - Tipografías Pixelify Sans y Nunito dentro de la app, con sus licencias en `app/src/main/assets/licencias/`.
+- El juego se ve igual aunque el celular tenga la letra o la pantalla agrandadas.
+- Pantallas como la maqueta: cartas y jugadas en paneles que se esconden, barra de arriba, botones de colores y **Construir** marcando los lugares en el tablero. Nada necesita scroll.
+- El tablero se arma en segundo plano: abrir una partida ya no congela la pantalla varios segundos.
 
 ### Cambiado
 - No actualizar la app ya no frena el reloj ni reemplaza a las 24 h: la versión anterior sirve 7 días para las partidas abiertas.

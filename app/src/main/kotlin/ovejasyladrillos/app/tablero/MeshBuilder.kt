@@ -1,6 +1,5 @@
 package ovejasyladrillos.app.tablero
 
-import com.google.android.filament.Engine
 import dev.romainguy.kotlin.math.Float2
 import dev.romainguy.kotlin.math.Float3
 import dev.romainguy.kotlin.math.cross
@@ -165,8 +164,7 @@ class MeshBuilder {
         for (i in 1 until sides - 1) indices += listOf(first, first + i, first + i + 1)
     }
 
-    fun build(engine: Engine): Geometry =
-        Geometry.Builder().vertices(vertices).indices(indices).build(engine)
+    fun ready() = ReadyMesh(vertices, indices)
 
     companion object {
         fun circle(center: Point, radius: Float, sides: Int, turn: Float = 0f): List<Point> = List(sides) {

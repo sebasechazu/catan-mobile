@@ -1,0 +1,2 @@
+Iconos de los botones: Lucide (https://lucide.dev), algunos adaptados.
+Licencia ISC: https://lucide.dev/license

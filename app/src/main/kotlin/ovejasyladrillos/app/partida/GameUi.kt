@@ -12,18 +12,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -36,10 +39,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -55,15 +61,29 @@ import ovejasyladrillos.core.Resource
 import ovejasyladrillos.core.ResourceCounts
 
 internal object Ui {
-    val Sea = Color(0xFF1C86C9)
-    val Panel = Color(0xF20E2A44)
-    val PanelLight = Color(0xFF1E4468)
-    val Paper = Color(0xFFFFF6E0)
-    val Ink = Color(0xFF2B2B33)
-    val Faded = Color(0xFFB9CCDD)
-    val Accent = Color(0xFFFFC83D)
-    val Shape = RoundedCornerShape(14.dp)
+    val Bar = Color(0xFF070D1F)
+    val Panel = Color(0xF20B1226)
+    val PanelLight = Color(0xFF1E293B)
+    val Line = Color(0x26FFFFFF)
+    val Ink = Color(0xFF020617)
+    val Faded = Color(0xFFCBD5E1)
+    val Accent = Color(0xFFFBBF24)
+    val Green = Color(0xFF059669)
+    val Blue = Color(0xFF0369A1)
+    val Purple = Color(0xFF9333EA)
+    val Red = Color(0xFFE11D48)
+    val Shape = RoundedCornerShape(12.dp)
 }
+
+/** El fondo de las cartas de cada recurso. */
+internal val Resource.color: Color
+    get() = when (this) {
+        Resource.WOOD -> Color(0xFF047857)
+        Resource.BRICK -> Color(0xFFC2410C)
+        Resource.WOOL -> Color(0xFF4D7C0F)
+        Resource.GRAIN -> Color(0xFFB45309)
+        Resource.ORE -> Color(0xFF475569)
+    }
 
 @get:DrawableRes
 internal val Resource.image: Int
@@ -95,20 +115,25 @@ internal fun withClick(action: () -> Unit): () -> Unit {
     }
 }
 
+@Composable
+internal fun Icon(@DrawableRes icon: Int, size: Dp, tint: Color = Color.White, description: String? = null) =
+    Image(painterResource(icon), description, Modifier.size(size), colorFilter = ColorFilter.tint(tint))
+
+/** Botón chico, solo con un icono. */
+@Composable
+internal fun IconButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(42.dp).clip(Ui.Shape).background(Ui.PanelLight).border(1.dp, Ui.Line, Ui.Shape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, 22.dp, description = description) }
+}
+
 /** Prende y apaga los sonidos. */
 @Composable
 internal fun SoundButton() {
     val sounds = LocalSounds.current ?: return
-    Box(
-        Modifier.size(48.dp).clip(Ui.Shape).background(Ui.PanelLight).clickable(onClick = sounds::toggle),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painterResource(if (sounds.isOn) R.drawable.icono_sonido else R.drawable.icono_sin_sonido),
-            if (sounds.isOn) "Apagar los sonidos" else "Prender los sonidos",
-            Modifier.size(26.dp),
-        )
-    }
+    if (sounds.isOn) IconButton(R.drawable.icono_sonido, "Apagar los sonidos", sounds::toggle)
+    else IconButton(R.drawable.icono_sin_sonido, "Prender los sonidos", sounds::toggle)
 }
 
 @Composable
@@ -118,21 +143,32 @@ internal fun MainButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     primary: Boolean = true,
+    color: Color = if (primary) Ui.Accent else Ui.PanelLight,
+    @DrawableRes icon: Int? = null,
+    badge: String? = null,
 ) {
+    val ink = if (color == Ui.Accent) Ui.Ink else Color.White
     Button(
         withClick(onClick),
-        modifier.heightIn(min = 48.dp),
+        modifier.height(46.dp).alpha(if (enabled) 1f else 0.4f),
         enabled = enabled,
         shape = Ui.Shape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (primary) Ui.Accent else Ui.PanelLight,
-            contentColor = if (primary) Ui.Ink else Color.White,
-            disabledContainerColor = Ui.PanelLight.copy(alpha = 0.5f),
-            disabledContentColor = Ui.Faded.copy(alpha = 0.7f),
-        ),
-        contentPadding = PaddingValues(horizontal = 14.dp),
+        colors = ButtonDefaults.buttonColors(color, ink, color, ink),
+        border = BorderStroke(1.5.dp, if (color == Ui.PanelLight) Ui.Line else Color(0x40000000)),
+        contentPadding = PaddingValues(horizontal = 10.dp),
     ) {
-        Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+        if (icon != null) {
+            Icon(icon, 19.dp, ink)
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, fontWeight = FontWeight.Black, fontSize = 15.sp, maxLines = 1)
+        if (badge != null) {
+            Text(
+                badge,
+                Modifier.padding(start = 6.dp).background(Color(0x40000000), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp),
+                fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 18.sp,
+            )
+        }
     }
 }
 
@@ -172,21 +208,17 @@ internal fun Die(value: Int, size: Dp, color: Color) {
 internal fun ResourceIcon(resource: Resource, size: Dp) =
     Image(painterResource(resource.image), resource.label, Modifier.size(size))
 
-/** Una pila de cartas del mismo recurso. */
+/** La cantidad, sobre la esquina de una carta. */
 @Composable
-internal fun ResourceCard(resource: Resource, count: Int) {
-    Column(
-        Modifier
-            .alpha(if (count == 0) 0.45f else 1f)
-            .background(Ui.Paper, RoundedCornerShape(8.dp))
-            .padding(horizontal = 6.dp, vertical = 3.dp)
-            .clearAndSetSemantics { contentDescription = "$count ${resource.label}" },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Image(painterResource(resource.image), null, Modifier.size(32.dp))
-        Text("$count", color = Ui.Ink, fontWeight = FontWeight.Black, fontSize = 17.sp)
-    }
-}
+internal fun CountBadge(count: Int, modifier: Modifier = Modifier) = Text(
+    "$count",
+    modifier
+        .widthIn(min = 20.dp)
+        .background(Ui.Ink, CircleShape)
+        .border(1.dp, Ui.Accent, CircleShape)
+        .padding(horizontal = 5.dp),
+    color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Center,
+)
 
 /** Las cartas de [cards], con dibujo y cantidad. */
 @Composable
@@ -209,7 +241,7 @@ internal fun ResourcePicker(value: ResourceCounts, max: (Resource) -> Int, onCha
         for (resource in Resource.entries) {
             val count = value[resource]
             Column(
-                Modifier.background(Ui.PanelLight, RoundedCornerShape(10.dp)).padding(4.dp),
+                Modifier.background(Ui.Ink.copy(alpha = 0.6f), RoundedCornerShape(10.dp)).padding(horizontal = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -238,7 +270,7 @@ internal fun ResourcePicker(value: ResourceCounts, max: (Resource) -> Int, onCha
 private fun StepButton(text: String, description: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(40.dp)
+            .size(42.dp, 38.dp)
             .clip(CircleShape)
             .clickable(enabled, onClick = withClick(onClick))
             .clearAndSetSemantics { contentDescription = description }
@@ -251,44 +283,69 @@ private fun StepButton(text: String, description: String, enabled: Boolean, onCl
 
 /** Opción que se puede marcar. */
 @Composable
-internal fun Choice(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(
-        withClick(onClick),
-        modifier.heightIn(min = 48.dp),
-        shape = Ui.Shape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) Ui.Paper else Ui.PanelLight,
-            contentColor = if (selected) Ui.Ink else Color.White,
-        ),
-        border = if (selected) BorderStroke(3.dp, Ui.Accent) else null,
-        contentPadding = PaddingValues(horizontal = 14.dp),
-    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
-}
+internal fun Choice(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    color: Color = Ui.Green,
+) = MainButton(
+    text,
+    onClick,
+    modifier.semantics { this.selected = selected },
+    color = if (selected) color else Ui.PanelLight,
+    icon = icon,
+)
+
+/** Los títulos chicos de cada parte. */
+@Composable
+internal fun Label(text: String, modifier: Modifier = Modifier) = Text(
+    text.uppercase(), modifier,
+    color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.5.sp,
+)
 
 /** Ventana sobre el tablero. Sin [onDismiss] hay que contestarla para seguir. */
 @Composable
-internal fun GameDialog(title: String, onDismiss: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun GameDialog(
+    title: String,
+    onDismiss: (() -> Unit)? = null,
+    border: Color = Ui.Accent,
+    header: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0x99001020))
+            .background(Color(0xB3020617))
             .clickable(remember { MutableInteractionSource() }, indication = null) { onDismiss?.invoke() }
             .safeDrawingPadding()
-            .padding(8.dp),
+            .padding(6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             Modifier
-                .border(2.dp, Ui.Accent, Ui.Shape)
+                .width(IntrinsicSize.Max)
+                .border(2.dp, border, Ui.Shape)
                 .background(Ui.Panel, Ui.Shape)
                 // Tocar adentro no la cierra.
                 .clickable(remember { MutableInteractionSource() }, indication = null) {}
-                .verticalScroll(rememberScrollState())
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(title, color = Color.White, fontFamily = PixelifySans, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (header != null) {
+                    header()
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    Text(
+                        title, Modifier.weight(1f).padding(end = 12.dp),
+                        color = Color.White, fontFamily = PixelifySans, fontWeight = FontWeight.Bold, fontSize = 24.sp, maxLines = 1,
+                    )
+                }
+                if (onDismiss != null) IconButton(R.drawable.icono_cerrar, "Cerrar", onDismiss)
+            }
             content()
         }
     }

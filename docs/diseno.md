@@ -143,7 +143,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - **Paletas (2 curadas):** estándar vibrante y daltónica (**Okabe-Ito**), con 6 colores de jugador para elegir en cada una:
   - **Estándar:** rojo `#e11d48`, azul `#2563eb`, verde `#16a34a`, ámbar `#f59e0b`, violeta `#9333ea` y turquesa `#06b6d4`.
   - **Daltónica:** naranja `#d55e00`, azul `#0072b2`, verde `#009e73`, rosa `#cc79a7`, ámbar `#e69f00` y celeste `#56b4e9`.
-- **Tipografía:** **Pixelify Sans** para los títulos, con onda retro pixel de los 90, y **Nunito** para el texto normal y los números, redondeada y muy legible (con opción de letra más grande). Las dos son gratuitas y tienen ñ y tildes.
+- **Tipografía:** **Pixelify Sans** para los títulos, con onda retro pixel de los 90, y **Nunito** para el texto normal y los números, redondeada y muy legible (con opción de letra más grande). Las dos son gratuitas y tienen ñ y tildes. El tamaño no depende de los ajustes de letra ni de visualización del celular: sale del tamaño de la pantalla, para que nada se corte.
 - **Símbolos por jugador en sus piezas** (además del color): `●` círculo, `▲` triángulo, `■` cuadrado, `◆` rombo.
 - **Iconografía:** no usar emojis en la UI (los del chat entre jugadores sí van, ver §9); usar iconos vectoriales de librería (ej. Material Symbols / Lucide) o assets propios de `assets/`.
 - **Sonido:** **sin música**; efectos de sonido retro de los 90 para todas las acciones (dados, construir madera/piedra, comercio, robo, 7, victoria, click de menú).

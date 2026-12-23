@@ -1,12 +1,22 @@
 package ovejasyladrillos.app.partida
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,12 +25,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.Phase
@@ -32,60 +46,62 @@ import ovejasyladrillos.core.TradeOffer
 import ovejasyladrillos.core.TradeThread
 import ovejasyladrillos.core.bankRate
 
+/** Las cartas de desarrollo propias, y comprar otra. */
 @Composable
-internal fun BuildDialog(
-    view: PlayerGameView,
-    onDismiss: () -> Unit,
-    onPiece: (Piece) -> Unit,
-    play: (GameCommand) -> Unit,
-) {
-    GameDialog("Construir", onDismiss) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (piece in Piece.entries) {
-                val image = when (piece) {
-                    Piece.ROAD -> R.drawable.pieza_camino
-                    Piece.SETTLEMENT -> R.drawable.pieza_poblado
-                    Piece.CITY -> R.drawable.pieza_ciudad
+internal fun CardsDialog(view: PlayerGameView, onDismiss: () -> Unit, onCard: (DevCard) -> Unit, play: (GameCommand) -> Unit) {
+    val cards = (view.devCards + view.newDevCards).groupingBy { it }.eachCount()
+    GameDialog("Cartas de desarrollo", onDismiss, border = Ui.Purple) {
+        if (cards.isEmpty()) {
+            Body("Todavía no tenés ninguna.", Ui.Faded)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for ((card, count) in cards) {
+                    Column(
+                        Modifier.width(104.dp).clip(Ui.Shape).clickable(onClick = withClick { onCard(card) }),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box {
+                            Image(painterResource(card.image), null, Modifier.height(130.dp))
+                            if (count > 1) CountBadge(count, Modifier.align(Alignment.TopEnd))
+                        }
+                        Text(
+                            card.label, color = Color.White, fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center,
+                        )
+                    }
                 }
-                BuildOption(piece.label, image, piece.cost, view.whyNot(piece)) { onPiece(piece) }
-            }
-            val whyNot = when {
-                view.devCardsLeft == 0 -> "No quedan"
-                !view.hand.covers(Rules.DEV_CARD_COST) -> "Te faltan cartas"
-                else -> null
-            }
-            BuildOption("Carta", R.drawable.carta_desarrollo_dorso, Rules.DEV_CARD_COST, whyNot) {
-                play(GameCommand.BuyDevCard(view.player))
             }
         }
+        val whyNot = when {
+            view.devCardsLeft == 0 -> "No quedan cartas para comprar."
+            view.activePlayer != view.player || view.phase != Phase.Turn || !view.hasRolled -> "Se compran en tu turno, después de tirar."
+            !view.hand.covers(Rules.DEV_CARD_COST) -> "No te alcanza para comprar otra."
+            else -> null
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            CardsRow(Rules.DEV_CARD_COST)
+            MainButton("Comprar", { play(GameCommand.BuyDevCard(view.player)) }, enabled = whyNot == null, color = Ui.Purple)
+        }
+        if (whyNot != null) Body(whyNot, Ui.Faded)
     }
 }
 
 @Composable
-private fun BuildOption(name: String, image: Int, cost: ResourceCounts, whyNot: String?, onClick: () -> Unit) {
-    Column(
-        Modifier.width(150.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Image(painterResource(image), null, Modifier.size(64.dp))
-        CardsRow(cost, 20.dp)
-        MainButton(name, onClick, enabled = whyNot == null)
-        Text(whyNot.orEmpty(), color = Ui.Faded, fontSize = 13.sp)
-    }
-}
-
-@Composable
-internal fun DiscardDialog(view: PlayerGameView, amount: Int, play: (GameCommand) -> Unit) {
+internal fun DiscardDialog(view: PlayerGameView, names: List<String>, amount: Int, play: (GameCommand) -> Unit) {
     var cards by remember { mutableStateOf(ResourceCounts.NONE) }
-    val missing = amount - cards.total.toInt()
-    GameDialog("Salió un 7: descartá $amount cartas") {
-        ResourcePicker(cards, max = { if (missing > 0) view.hand[it] else cards[it] }) { cards = it }
+    val chosen = cards.total.toInt()
+    val who = if (view.activePlayer == view.player) "Sacaste" else "${names[view.activePlayer]} sacó"
+    GameDialog("$who un 7", border = Ui.Red) {
+        Body("Tenés ${view.hand.total} cartas: elegí $amount para descartar.")
+        ResourcePicker(cards, max = { if (chosen < amount) view.hand[it] else cards[it] }) { cards = it }
         Body("Tenés ${view.hand.describe()}", Ui.Faded)
         MainButton(
-            if (missing == 0) "Descartar" else "Faltan $missing",
+            "Descartar $chosen / $amount",
             { play(GameCommand.Discard(view.player, cards)) },
-            enabled = missing == 0,
+            Modifier.fillMaxWidth(),
+            enabled = chosen == amount,
+            color = Ui.Red,
         )
     }
 }
@@ -152,11 +168,11 @@ private fun ResourceChoice(selected: Resource?, onSelect: (Resource) -> Unit) {
 @Composable
 internal fun TradeDialog(view: PlayerGameView, names: List<String>, onDismiss: () -> Unit, play: (GameCommand) -> Unit) {
     var withBank by remember { mutableStateOf(false) }
-    GameDialog("Comerciar", onDismiss) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Choice("Con jugadores", !withBank, { withBank = false })
-            Choice("Con la banca", withBank, { withBank = true })
-        }
+    GameDialog("Comerciar", onDismiss, header = {
+        Choice("Con jugadores", !withBank, { withBank = false }, color = Ui.Blue)
+        Spacer(Modifier.width(6.dp))
+        Choice("Con la banca", withBank, { withBank = true }, color = Ui.Blue)
+    }) {
         if (withBank) BankTrade(view, play) else PlayersTrade(view, names, play)
     }
 }
@@ -165,14 +181,23 @@ internal fun TradeDialog(view: PlayerGameView, names: List<String>, onDismiss: (
 private fun PlayersTrade(view: PlayerGameView, names: List<String>, play: (GameCommand) -> Unit) {
     val rivals = view.players.indices - view.player
     var to by remember { mutableStateOf(rivals.toSet()) }
-    TermsPicker(view, ResourceCounts.NONE, ResourceCounts.NONE) { give, get, valid ->
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Para:", Modifier.weight(1f), color = Ui.Faded, fontWeight = FontWeight.Bold)
         for (rival in rivals) {
-            Choice(names[rival], rival in to, { to = if (rival in to) to - rival else to + rival })
+            Choice(names[rival], rival in to, { to = if (rival in to) to - rival else to + rival }, color = Ui.Blue)
         }
+    }
+    TermsPicker(view, ResourceCounts.NONE, ResourceCounts.NONE) { give, get, valid ->
         MainButton(
-            "Ofrecer",
+            "Enviar oferta",
             { play(GameCommand.OfferTrade(view.player, give, get, to)) },
+            Modifier.weight(1f),
             enabled = valid && to.isNotEmpty(),
+            color = Ui.Blue,
         )
     }
 }
@@ -183,19 +208,30 @@ private fun TermsPicker(
     view: PlayerGameView,
     startGive: ResourceCounts,
     startGet: ResourceCounts,
-    actions: @Composable (ResourceCounts, ResourceCounts, Boolean) -> Unit,
+    actions: @Composable RowScope.(ResourceCounts, ResourceCounts, Boolean) -> Unit,
 ) {
     var give by remember { mutableStateOf(startGive) }
     var get by remember { mutableStateOf(startGet) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Das", Modifier.width(44.dp), color = Color.White, fontWeight = FontWeight.Bold)
+    TermsSide("Doy", Ui.Red) {
         ResourcePicker(give, max = { if (get[it] > 0) 0 else view.hand[it] }) { give = it }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Pedís", Modifier.width(44.dp), color = Color.White, fontWeight = FontWeight.Bold)
+    TermsSide("Pido", Ui.Green) {
         ResourcePicker(get, max = { if (give[it] > 0) 0 else Rules.CARDS_PER_RESOURCE }) { get = it }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions(give, get, !give.isEmpty && !get.isEmpty) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        actions(give, get, !give.isEmpty && !get.isEmpty)
+    }
+}
+
+@Composable
+private fun TermsSide(title: String, color: Color, content: @Composable () -> Unit) {
+    Row(
+        Modifier.background(color.copy(alpha = 0.2f), Ui.Shape).border(1.dp, color.copy(alpha = 0.6f), Ui.Shape).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title.uppercase(), Modifier.width(48.dp), color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp)
+        content()
+    }
 }
 
 @Composable
@@ -262,26 +298,33 @@ internal fun AnswerDialog(
                 )
             }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                TradeSide("Te da", gets)
-                TradeSide("Te pide", gives)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TradeSide("Te da", gets, Ui.Green)
+                TradeSide("Te pide", gives, Ui.Red)
             }
             val canPay = view.hand.covers(gives)
             Body(if (canPay) "Tenés ${view.hand.describe()}" else "No tenés lo que te pide", Ui.Faded)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MainButton("Rechazar", { play(GameCommand.RejectTrade(me, offerId, rival)) }, primary = false)
+                MainButton("Rechazar", { play(GameCommand.RejectTrade(me, offerId, rival)) }, color = Ui.Red)
                 if (thread.counterOffers < Rules.MAX_COUNTER_OFFERS && !view.hand.isEmpty) {
                     MainButton("Contraofertar", { countering = true }, primary = false)
                 }
-                MainButton("Aceptar", { play(GameCommand.AcceptTrade(me, offerId, rival)) }, enabled = canPay)
+                MainButton("Aceptar", { play(GameCommand.AcceptTrade(me, offerId, rival)) }, enabled = canPay, color = Ui.Green)
             }
         }
     }
 }
 
 @Composable
-private fun TradeSide(title: String, cards: ResourceCounts) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun TradeSide(title: String, cards: ResourceCounts, color: Color) {
+    Column(
+        Modifier
+            .widthIn(min = 170.dp)
+            .background(color.copy(alpha = 0.2f), Ui.Shape)
+            .border(1.dp, color.copy(alpha = 0.6f), Ui.Shape)
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Body(title, Ui.Faded)
         CardsRow(cards, 40.dp)
     }
@@ -307,21 +350,68 @@ internal fun OwnOfferDialog(view: PlayerGameView, names: List<String>, offer: Tr
 internal fun GameOverDialog(match: Match, names: List<String>, onLeave: () -> Unit, onRematch: () -> Unit) {
     val points = match.finalPoints ?: return
     val winner = checkNotNull(match.view.winner)
-    GameDialog(if (winner == match.human) "¡Ganaste!" else "Ganó ${names[winner]}") {
-        val order = points.indices.sortedWith(compareByDescending<Int> { it == winner }.thenByDescending { points[it] })
-        for (player in order) {
-            // Dos con los mismos puntos comparten el puesto.
-            val place = if (player == winner) 1 else 2 + points.indices.count { it != winner && points[it] > points[player] }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("$place.º", Modifier.width(32.dp), color = Ui.Faded, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                PlayerBadge(player, 24.dp)
-                Text(names[player], Modifier.width(130.dp), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text("${points[player]} puntos", color = Ui.Accent, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+    val order = points.indices.sortedWith(compareByDescending<Int> { it == winner }.thenByDescending { points[it] })
+    // Dos con los mismos puntos comparten el puesto.
+    fun place(player: Int) = if (player == winner) 1 else 2 + points.indices.count { it != winner && points[it] > points[player] }
+
+    GameDialog(if (winner == match.human) "¡Ganaste!" else "¡Ganó ${names[winner]}!") {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+            for (player in listOf(order[1], order[0], order[2])) {
+                PodiumStep(player, names[player], place(player), points[player], isHuman = player == match.human)
+            }
+        }
+        order.getOrNull(3)?.let { player ->
+            Row(
+                Modifier.width(470.dp).background(Ui.PanelLight, Ui.Shape).padding(horizontal = 14.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("${place(player)}.º", color = Ui.Faded, fontWeight = FontWeight.Black)
+                PlayerBadge(player, 20.dp)
+                Text(names[player], Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold)
+                Text("${points[player]} PV", color = Color.White, fontWeight = FontWeight.Black)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MainButton("Volver al inicio", onLeave, primary = false)
             MainButton("Revancha", onRematch)
         }
+    }
+}
+
+@Composable
+private fun PodiumStep(player: Int, name: String, place: Int, points: Int, isHuman: Boolean) {
+    val (height, color) = when (place) {
+        1 -> 110.dp to Ui.Accent
+        2 -> 82.dp to Ui.Faded
+        else -> 66.dp to Color(0xFFC2410C)
+    }
+    Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        PlayerAvatar(player, isHuman, if (place == 1) 60.dp else 48.dp)
+        Text(name, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 18.sp)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .background(color.copy(alpha = 0.2f), Ui.Shape)
+                .border(2.dp, color, Ui.Shape),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("$place.º", color = Ui.Faded, fontWeight = FontWeight.Black, fontSize = 14.sp, lineHeight = 17.sp)
+            Text("$points PV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+        }
+    }
+}
+
+@Composable
+private fun PlayerAvatar(player: Int, isHuman: Boolean, size: Dp) {
+    Box {
+        Image(
+            painterResource(if (isHuman) R.drawable.avatar_oveja else R.drawable.avatar_compu),
+            null,
+            Modifier.size(size).clip(CircleShape).border(3.dp, PLAYER_COLORS[player], CircleShape),
+        )
+        PlayerBadge(player, 20.dp, Modifier.align(Alignment.BottomEnd))
     }
 }

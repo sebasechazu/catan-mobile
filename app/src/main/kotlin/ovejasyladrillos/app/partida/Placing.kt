@@ -28,13 +28,13 @@ private fun PlayerGameView.spotsFor(piece: Piece): List<BoardTarget> = when (pie
     Piece.CITY -> citySpots(player).map(BoardTarget::OnVertex)
 }
 
-/** Dónde puede tocar la persona ahora. [piece] es lo que eligió construir. */
-fun PlayerGameView.spots(piece: Piece?): List<BoardTarget> = when {
+/** Dónde puede tocar la persona ahora. Si está [building], todos los lugares de lo que le alcanza. */
+fun PlayerGameView.spots(building: Boolean): List<BoardTarget> = when {
     activePlayer != player -> emptyList()
     phase is Phase.SetupSettlement -> spotsFor(Piece.SETTLEMENT)
     phase is Phase.SetupRoad || phase is Phase.RoadBuilding -> spotsFor(Piece.ROAD)
     phase == Phase.MoveRobber -> robberSpots().map(BoardTarget::OnHex)
-    phase == Phase.Turn && piece != null -> spotsFor(piece)
+    phase == Phase.Turn && building -> Piece.entries.filter { whyNot(it) == null }.flatMap(::spotsFor)
     else -> emptyList()
 }
 
@@ -51,6 +51,13 @@ fun PlayerGameView.whyNot(piece: Piece): String? {
         !hand.covers(piece.cost) -> "Te faltan cartas"
         else -> null
     }
+}
+
+/** Qué pieza va en [target], o nada si es el ladrón. */
+fun PlayerGameView.pieceAt(target: BoardTarget): Piece? = when (target) {
+    is BoardTarget.OnHex -> null
+    is BoardTarget.OnEdge -> Piece.ROAD
+    is BoardTarget.OnVertex -> if (canPlaceCity(player, target.vertex)) Piece.CITY else Piece.SETTLEMENT
 }
 
 /** A quién se le puede robar si el ladrón va a ese lugar. */

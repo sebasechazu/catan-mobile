@@ -55,7 +55,8 @@ Inicio / Login (Google o Invitado local)
    - **Centro:** tablero 3D con cámara fija. Doble toque acerca ~2×; pellizcar con dos dedos acerca de a poco, hasta 3×; arrastrar mueve la cámara dentro de límites; doble toque o botón "Ver todo" vuelve atrás.
    - **Arriba (barra fina):** jugador activo, reloj de turno, botón de **Pausa** (en vivo), **Reglas**, **Sonido**, **Abandonar** (pide confirmación) y menú.
    - **Izquierda (panel retráctil):** mano propia (recursos + cartas de desarrollo) y resumen de rivales (cantidad de cartas, puntos visibles, caballeros jugados, caminos).
-   - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre).
+   - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre). Contra la compu no hay con quién chatear: muestra las últimas jugadas y empieza escondido.
+   - **Sin scroll:** todo entra en la pantalla. Al abrir un panel, el tablero se corre al lugar que queda, sin que nada lo tape.
    - **Abajo (acciones rápidas):** Tirar dados, Construir (resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
    - **Poner una pieza o mover al ladrón:** los lugares válidos quedan marcados. Al tocar uno se ve la pieza puesta, y recién se juega con **Poner acá** (o **Mover acá**); **Cancelar** la saca.
    - **Descarte por un 7:** modal para elegir qué cartas descartar, con la cuenta regresiva y el reloj de quien juega marcado como frenado.

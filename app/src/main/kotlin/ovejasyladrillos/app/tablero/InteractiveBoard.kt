@@ -29,6 +29,9 @@ class BoardCameraState(private val scope: CoroutineScope) {
 
     fun showAll() = moveTo(BoardCamera())
 
+    /** Lo mismo que el doble toque, en el medio del tablero. */
+    fun zoomIn() = moveTo(camera.zoomedAt(camera.target))
+
     fun moveTo(end: BoardCamera) {
         val start = camera
         moving?.cancel()
