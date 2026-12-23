@@ -2,7 +2,7 @@
 
 Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las secciones 1–11 está **decidido**. La sección 12 solo guarda temas post-v1 (no bloquean el desarrollo de la v1).
 
-Última actualización: 2026-12-22
+Última actualización: 2026-12-23
 
 ---
 
@@ -18,11 +18,13 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - **Backend online:** Firebase Blaze (alerta de presupuesto en \$1) + Cloud Run en Kotlin/JVM. Ver [ADR 0003](decisiones/0003-backend-firebase-cloud-run.md) y [arquitectura.md](arquitectura.md).
 - Solo celular en **horizontal** (tablet queda para más adelante).
 - Solo **español**.
+- **Rendimiento mínimo:** el tablero se mueve a 30 cuadros por segundo o más en un celular de referencia con Android 9 y 3 GB de RAM, la app arranca en menos de 5 s y el APK pesa menos de 80 MB.
+- **Errores y datos:** los cierres inesperados se informan con Firebase Crashlytics, sin datos personales. Los datos locales (incluido el perfil de invitado y la partida guardada) entran en la copia de seguridad automática de Android, así no se pierden al cambiar de celular o reinstalar.
 
 ## 3. Modos de juego
-- Contra la computadora: se juega siempre en el celular, **sin internet** y sin el bono de XP de online. XP, logros y estadísticas se sincronizan al volver la conexión.
+- Contra la computadora: se juega siempre en el celular, **sin internet** y sin el bono de XP de online. XP, logros y estadísticas se sincronizan al volver la conexión. Hay **una sola partida contra la compu guardada** a la vez: empezar otra pide confirmar que se descarta la guardada.
 - Contra amigos online.
-- Mezclando amigos y compu en la misma partida (ej. 2 amigos + 2 compus).
+- Mezclando amigos y compu en la misma partida (ej. 2 amigos + 2 compus). Una partida online necesita **al menos 2 humanos** para empezar. Si los invitados no aceptan, el creador puede pasarla a una partida contra la compu en el celular, con la misma configuración.
 - Partidas **en vivo** (5 min/turno) o **por turnos / asincrónicas** (24 h/turno).
 - Varias partidas asincrónicas abiertas a la vez; en vivo, **una activa a la vez** (una partida en vivo pausada no ocupa ese lugar).
 - Varios jugadores en un mismo teléfono ("pasar el teléfono") queda para después de la v1.
@@ -31,44 +33,56 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - Se puede pausar y retomar otro día mediante votación unánime de los jugadores **conectados** (se excluye del quórum a quienes estén desconectados >30 s o ya fueron reemplazados por la compu).
 - Si un jugador elegible no vota en 1 minuto, cuenta como **no**.
 - Al pausar se guarda el tiempo restante del turno; al reanudar, el jugador activo conserva ese tiempo (mínimo 2 minutos).
-- Para reanudar tienen que estar todos los jugadores que no fueron reemplazados por la compu.
+- Para reanudar tienen que estar todos los jugadores que no fueron reemplazados por la compu. Cualquiera de ellos propone reanudar desde la pantalla principal: a los demás les llega un aviso dentro de la app (o push si no la tienen abierta) y la partida sigue cuando están todos en la sala de reanudación.
+- Mientras está pausada, un jugador puede abandonarla: la compu lo reemplaza y ya no hace falta para reanudar.
+- Una partida pausada que no se reanuda en **30 días** se cierra sola, sin ranking ni XP (cuenta como no terminada).
+- **Conectado** quiere decir que la app tiene esa partida abierta. Se mide con la presencia de Firebase Realtime Database: si se corta la conexión, el servidor se entera solo.
 
 ### Desconexión y vencimiento de tiempo
 - En vivo, si sale un **7**, los afectados tienen **1 minuto** para descartar, y mientras tanto se pausa el reloj de quien está jugando. Si no eligen a tiempo, se descarta al azar.
-- En vivo, si alguien se desconecta, su reloj de 5 min sigue corriendo; al vencer, la compu juega en su contra hasta que vuelva.
+- En vivo, si alguien se desconecta, su reloj de 5 min sigue corriendo; al vencer, la compu juega en su contra hasta que vuelva (como mucho 3 turnos seguidos, porque a la tercera lo reemplaza del todo).
 - Cuando vence el tiempo de un **turno propio**, la partida no se cancela; la compu juega en contra:
   - En fase de **tirar/jugar:** solo tira los dados (no construye ni comercia). Si sale 7, descarta al azar y mueve el ladrón al desierto (sin robar). Si ya está en el desierto, se queda ahí.
   - En **colocación inicial:** coloca en un vértice/arista legal al azar de bajo puntaje.
   - Pierde 1 carta de **recurso** al azar, que vuelve a la banca (si tiene 0, no pierde nada).
   - Si el tiempo vence **después de tirar**, no se tira de nuevo, pero también pierde la carta y el turno cuenta para el reemplazo.
+  - **Acciones a medias:** la compu las cierra de la forma más simple. Los caminos gratis de *Construcción de carreteras* que faltaban no se ponen (la carta ya se gastó). Un ladrón que faltaba mover, por un 7 o por un Caballero, va al desierto sin robar (o se queda ahí si ya estaba).
+  - En ***Duelo en la isla***: si falta la segunda tirada, la compu la hace (y si sale 7, lo resuelve como arriba). Si falta ubicar una pieza neutral, va al azar a un lugar válido. Si en un comercio forzado ya se sacaron las 2 cartas, las 2 que hay que dar se eligen al azar.
   - A la **tercera vez seguida** en turnos propios, la compu lo reemplaza del todo, queda como espectador (ve solo la información pública, sin las cartas de nadie, y puede seguir escribiendo en el chat) y la partida sigue. (Vencer un descarte ajeno por 7 no suma a ese contador.)
 - Un jugador puede **abandonar** la partida a propósito: la compu lo reemplaza del todo, igual que a la tercera vez.
 - Si la compu reemplazó a **todos los humanos**, la partida se cierra y no suma al ranking.
 - Si se cae el **servidor**, un turno que vence durante la caída no tiene castigo ni cuenta para el reemplazo. Al volver, el jugador activo retoma con su tiempo restante (mínimo 2 minutos en vivo y 4 h por turnos).
+  - Se considera que hubo caída si el aviso de vencimiento llega **más de 1 minuto tarde** (mientras el servidor no responde, Cloud Tasks reintenta), o si en los 2 minutos antes del vencimiento el servidor no pudo procesar una jugada de ese jugador por un error propio.
+- En vivo y por turnos, una oferta de comercio sin respuesta (y sus contraofertas) se rechaza sola al terminar ese turno. **Máximo 2 contraofertas** por hilo.
 
 ### Partidas por turnos (asincrónicas)
 - Al entrar, resumen rápido de lo ocurrido desde el último turno propio.
 - Si sale un **7**, se pausa el reloj de 24 h del jugador activo y se abre una ventana paralela de **12 h** para que descarten los afectados. Si no descartan a tiempo, la compu descarta al azar. Al resolverse, el activo retoma con su tiempo restante (mínimo 4 h).
-- Una oferta de comercio sin respuesta (y sus contraofertas) se rechaza sola al terminar ese turno. **Máximo 2 contraofertas** por hilo.
+- Al crear una partida por turnos se avisa que puede durar semanas (con 4 jugadores, una vuelta puede tardar hasta 4 días).
 - Si a un jugador le toca y su app tiene una `protocolVersion` incompatible, su reloj se frena hasta que actualice, **24 h como máximo**. Si para entonces no actualizó, la compu lo reemplaza del todo, sin esperar las tres veces seguidas.
+- Cada partida se juega hasta el final con las reglas de la versión con la que se creó, aunque mientras tanto salga una versión nueva. Las partidas nuevas usan las reglas nuevas.
+
+### Información pública y oculta
+- **Públicas** (las ven todos, también el espectador): las cartas que se descartan por un 7, los cambios con la banca y con otros jugadores, lo que se pide con Año de abundancia y lo que se lleva un Monopolio, la cantidad de cartas de cada mano y que alguien compró una carta de desarrollo.
+- **Ocultas:** qué carta se robó (solo la saben el ladrón y el robado), qué carta de desarrollo se compró (solo el comprador), las manos ajenas, las cartas de PV sin revelar y el orden de los mazos.
 
 ## 4. Crear una partida (v1)
 - **Jugadores:** 2, 3 o 4. De a 2, el modo se llama **Duelo en la isla** en la app y usa la variante oficial *Catán para dos* ([mercaderes-y-barbaros.md §1](reglas/mercaderes-y-barbaros.md#1-catán-para-dos-variante-oficial-de-2-jugadores)).
   - En versiones futuras (5-6 y expansiones), mostrar solo las versiones compatibles según [docs/README.md](README.md#cantidad-de-jugadores-por-versión).
 - **Tablero:** al azar (con los números en la espiral oficial, [base.md §3](reglas/base.md#3-armado-del-tablero)) o fijo para principiantes ([reglas/beginner_board.json](reglas/beginner_board.json)). En los dos, cada jugador coloca sus primeros poblados.
-- **Origen de números:** dados al azar (2d6) o mazo de dados (36 cartas, se vuelve a mezclar cuando quedan 5).
+- **Origen de números:** dados al azar (2d6) o mazo de dados (36 cartas, se vuelve a mezclar cuando quedan 5). En *Duelo en la isla* con mazo, si la segunda carta repite el número de la primera, esa carta se aparta como usada (no produce) y se saca otra; el "quedan 5" se cuenta igual que siempre.
 - **Puntos para ganar:** fijos en 10.
 - **Variante activa siempre en v1:** *comerciar y construir combinados* (en cualquier orden y varias veces en el mismo turno).
 - **Reglas caseras opcionales** (fijas toda la partida, combinables entre sí):
   - **Ladrón amigable:** el ladrón no puede ponerse al lado de un poblado de quien tiene **2 puntos visibles o menos** (no cuenta cartas de PV ocultas), ni robarle. Si no hay otro lugar, va al desierto o se queda ahí. De a dos protege solo a los dos jugadores, no a los neutrales. Es la variante oficial de [mercaderes-y-barbaros.md §4](reglas/mercaderes-y-barbaros.md#4-ladrón-amigable-variante).
-  - **Sin ladrón al principio:** el ladrón no actúa hasta que todos tengan **3 puntos visibles** (de a dos cuentan solo los dos jugadores, no los neutrales). Antes de eso, si sale 7 no hay descarte ni robo; los Caballeros se pueden comprar pero no jugar.
+  - **Sin ladrón al principio:** el ladrón no actúa hasta que todos tengan **3 puntos visibles** (de a dos cuentan solo los dos jugadores, no los neutrales). Antes de eso, si sale 7 no hay descarte ni robo; los Caballeros se pueden comprar pero no jugar. **Una vez que el ladrón se activa, queda activo** toda la partida, aunque después alguien baje de 3 puntos.
 
 ## 5. Contenido y versiones
 - **v1:** solo juego base (2–4 jugadores).
 - **Más adelante:** Navegantes, Ciudades y Caballeros, Mercaderes y Bárbaros, Exploradores y Piratas, y ampliaciones 5-6.
 
 ## 6. Inteligencia artificial
-- Un solo nivel de dificultad en v1.
+- Un solo nivel de dificultad en v1. **Mínimo de calidad:** en 1.000 partidas de 4, una compu contra tres jugadores que eligen jugadas válidas al azar gana al menos el 80 %. Cada decisión tarda menos de 2 s en el celular y menos de 1 s en el servidor.
 - Comercia con todos (ofrece/acepta/contraoferta con jugadores y comercia con la banca).
 - En **asincrónico**, responde ofertas de humanos al instante y **no** envía ofertas que frenen el turno esperando respuesta humana.
 - Juega "limpio" (no ve cartas ocultas de los rivales).
@@ -80,7 +94,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - Tutorial interactivo para quien nunca jugó.
 - Reglamento consultable dentro de la app en cualquier momento.
 - Durante la partida, marcar dónde se puede construir y qué construcciones alcanzan con las cartas actuales.
-- Fin de partida con resumen, datos curiosos (ej. qué números salieron más) y botón de revancha.
+- Fin de partida con resumen, datos curiosos (ej. qué números salieron más) y botón de revancha. En online, la revancha abre un lobby nuevo con la misma configuración e invita a los mismos jugadores; los lugares de quien no acepta se pueden llenar con la compu (con al menos 2 humanos).
 
 ## 8. Estilo visual, zoom, sonido y accesibilidad
 - **3D tipo juguete**, colorido y caricaturesco (referencia visual: Monopoly en celular). El tablero y las piezas se arman por código con SceneView, sin modelos generados aparte ([ADR 0002](decisiones/0002-motor-3d.md)).
@@ -97,11 +111,11 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - Arte e identidad visual 100% propios (no usar nombre, logo ni arte de CATAN).
 
 ## 9. Cuentas, amigos y comunicación
-- Inicio de sesión con **Google**. Si no hay internet la primera vez, o si Google falla, permite **invitado local** contra la compu y vincular Google después. Al vincular, conserva **toda** su experiencia, sus logros y sus estadísticas, una sola vez y sin el tope diario de §10. Si esa cuenta de Google ya tenía perfil, se le suma todo eso.
+- Inicio de sesión con **Google**. Si no hay internet la primera vez, o si Google falla, permite **invitado local** contra la compu y vincular Google después. Al vincular, conserva **toda** su experiencia, sus logros y sus estadísticas, una sola vez y sin el tope diario de §10. Si esa cuenta de Google ya tenía perfil, se le suma todo eso. El pase sin tope ocurre **una sola vez por cuenta de Google**: si después se vincula otro invitado a la misma cuenta, su experiencia entra con el tope diario.
 - Perfil con **avatar** y **color preferido**. Si dos jugadores chocan en el lobby, el primero lo conserva y al segundo se le asigna otro libre (editable antes de empezar).
 - **Lista de amigos:** buscar por nombre de usuario único o compartir link de invitación (ej. WhatsApp, con página web de respaldo si todavía no tiene la app).
 - Invitaciones dentro de la app si el amigo está conectado; **notificación push** si no lo está.
-- Push en partidas por turnos: cuando te toca jugar, cuando tenés que descartar y cuando te llega una oferta de comercio. En vivo, las ofertas no mandan push.
+- Push en partidas por turnos: cuando te toca jugar, cuando tenés que descartar y cuando te llega una oferta de comercio. En vivo, solo cuando te toca o tenés que descartar y la app está en segundo plano; las ofertas no mandan push.
 - **Chat dentro de la partida:** texto, frases rápidas prearmadas y emojis. Las 8 frases de la v1:
   - ¡Buena jugada!
   - ¿Quién cambia?
@@ -117,12 +131,13 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - **Estadísticas** de partidas por jugador y resumen al final de cada partida.
 - **Ranking entre amigos** (solo partidas **100% humanas** desde el inicio, validadas online; si un amigo es reemplazado por compu en medio de la partida igual cuenta; partidas contra compu y mixtas dan XP/logros pero no ranking):
   - Si hay empate en puntos, los empatados cobran el puesto más alto.
+  - Los puestos se calculan con todos los asientos, también los que juega la compu en lugar de alguien. Quien abandonó o fue reemplazado por la compu cobra **0 puntos de ranking**, aunque la compu termine bien en su lugar (así abandonar nunca conviene). Si gana la compu en su lugar, los demás quedan del 2.° puesto para abajo.
   - **2 jugadores:** 1.° `+3`, 2.° `0`
   - **3 jugadores:** 1.° `+3`, 2.° `+1`, 3.° `0`
   - **4 jugadores:** 1.° `+3`, 2.° `+2`, 3.° `+1`, 4.° `0`
 - **Nivel y XP:**
   - `50 XP` por terminar una partida + `50 XP` por ganar + `25 XP` bonus si es online (jugar solo contra la compu nunca lo es). Quien fue reemplazado por la compu no cobra XP por esa partida.
-  - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**, que corre para lo jugado después de vincular Google (lo del invitado pasa entero, §9). El día cambia a la medianoche de Argentina, según el servidor, y lo jugado sin internet cuenta para el día en que se vuelve a conectar.
+  - Sincronización offline con deduplicación por ID local de partida y **tope diario de `200 XP` offline**, que corre para lo jugado después de vincular Google (lo del invitado pasa entero, §9). El tope vale para **toda** partida jugada en el celular (contra la compu), haya o no internet, porque el servidor no las ve. El día cambia a la medianoche de Argentina, según el servidor, y lo jugado sin internet cuenta para el día en que se vuelve a conectar.
   - Fórmula de nivel simple: `xpParaSubir(nivel) = 100 * nivel` (nivel 1→2: 100 XP, 2→3: 200 XP, etc.).
 - **10 logros iniciales (v1)** (visibles en el perfil). Siete dan un avatar y tres, un diseño de piezas:
   1. *Primera colonia:* ganar tu primera partida. Premio: avatar de colono.
@@ -136,11 +151,15 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
   9. *Duelo en la isla:* ganar una partida de a dos. Premio: avatar de duelista.
   10. *Maratonista:* terminar 10 partidas. Premio: todas las piezas doradas.
   - Los diseños de piezas dejan siempre a la vista el color y el símbolo del jugador.
+  - Los logros también se ganan contra la compu (los intercambios y robos con la compu cuentan).
+  - Los logros y las estadísticas de partidas en el celular se aceptan como los manda la app: el servidor no puede comprobarlos. Es un riesgo aceptado, porque se juega entre amigos.
 
 ## 11. Distribución y negocio
 - Gratis, para jugar entre amigos; no se publica en tiendas.
 - APK publicado en [releases de GitHub](https://github.com/sebasechazu/ovejas-y-ladrillos/releases), firmado siempre con el mismo keystore permanente respaldado.
-- Al abrirse, la app revisa `latest.json` (en Firebase Hosting) y, si hay versión nueva, ofrece abrir la descarga del APK en el navegador (sin `REQUEST_INSTALL_PACKAGES`).
+- Al abrirse, la app revisa `latest.json` (en Firebase Hosting) y, si hay versión nueva, ofrece abrir la descarga del APK en el navegador (sin `REQUEST_INSTALL_PACKAGES`). El formato está en [arquitectura.md](arquitectura.md#latestjson) y trae `protocolVersion` desde la primera versión que se reparte.
+- Cada versión que se reparte migra los datos locales de la anterior sin perderlos.
+- GitHub Actions compila, corre las pruebas del motor, firma y publica el APK. El keystore vive en los secretos de GitHub y tiene además una copia fuera de GitHub.
 - Se separa `appVersion` (visible) de `protocolVersion` (compatibilidad de reglas/mensajes). Online solo juegan juntos jugadores con la misma `protocolVersion`.
 
 ## 12. Post-v1 (no bloquea la primera versión)

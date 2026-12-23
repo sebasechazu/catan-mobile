@@ -17,6 +17,10 @@
 - Tablero fijo para principiantes (`beginner_board.json`).
 - `AGENTS.md`, guía para agentes de IA.
 - 13 imágenes 3D tipo juguete e iconos propios para 2, 3 y 4 jugadores.
+- Etapa 0 de pruebas técnicas (tablero 3D, Google desde el APK, arranque en frío, presencia).
+- Requisito RNF-11 (rendimiento, Crashlytics y copia de seguridad) y pruebas C08, O25 y A14.
+- Arquitectura: presencia con Realtime Database, verificación de tokens, jugadas con `commandId` y `stateVersion`, versiones de reglas por partida, formato de `latest.json` y corte automático de gasto en \$5.
+- Reglas que faltaba definir: acciones a medias y *Duelo en la isla* al vencer el tiempo, mazo de dados con tirada doble, qué es público y qué es oculto, caída del servidor, pausa que vence a los 30 días, partida online con un solo humano y mínimo de calidad de la compu.
 
 ### Cambiado
 - El tablero y las piezas en 3D se arman por código, sin modelos generados aparte.
@@ -25,6 +29,11 @@
 - Las ofertas de comercio mandan notificación solo en partidas por turnos.
 - El modo de a dos se llama "Duelo en la isla" en la app.
 - El ladrón amigable sigue la variante oficial (`mercaderes-y-barbaros.md` §4).
+- "Sin ladrón al principio": una vez activo, el ladrón queda activo.
+- Ranking: quien abandona o es reemplazado cobra 0 puntos.
+- El tope diario de XP vale para toda partida contra la compu, y el pase sin tope del invitado es una sola vez por cuenta.
+- Las ofertas de comercio vencen al terminar el turno también en vivo, y en vivo hay push de turno y descarte con la app en segundo plano.
+- Una sola partida contra la compu guardada a la vez.
 
 ### Corregido
 - Contradicciones entre el diseño, los requisitos, las reglas y las pantallas.

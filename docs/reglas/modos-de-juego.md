@@ -29,7 +29,7 @@ Son los puntos delicados en online y, sobre todo, en asincrónico, porque la par
 
 ## 3. Notas para el modo en vivo online
 - El descarte por el 7 se hace en paralelo (todos a la vez), con 1 minuto de plazo que pausa el reloj del activo; después se descarta al azar.
-- Las ofertas de comercio necesitan mostrarse a todos y poder retirarse.
+- Las ofertas de comercio necesitan mostrarse a todos y poder retirarse. Lo que queda sin responder vence al terminar el turno, igual que por turnos.
 - Si un jugador se desconecta, su reloj de 5 min sigue corriendo; al vencer, la compu juega en su contra hasta que vuelva (ver [diseno.md](../diseno.md)).
 
 ## 4. Información oculta y azar

@@ -1,24 +1,39 @@
 # Etapas de la primera versión
 
-Última actualización: 2026-12-22
+Última actualización: 2026-12-23
 
 Orden para construir la v1 de a partes, empezando por jugar contra la compu sin internet. No cambia el alcance ni las reglas: solo reparte lo que ya está en [requisitos.md](requisitos.md), [pantallas.md](pantallas.md) y [plan-de-tests.md](plan-de-tests.md). No tiene fechas.
 
 | Etapa | Qué se puede jugar al terminarla | Requisitos | Pruebas |
 |---|---|---|---|
-| [1. Primera partida](#etapa-1-primera-partida) | Una partida completa contra la compu, de 3 o 4, sin internet | 13 | 38 |
-| [2. Juego completo sin internet](#etapa-2-juego-completo-sin-internet) | También *Duelo en la isla*, con reglas caseras, tutorial, niveles y logros | 13 | 14 |
-| [3. En vivo con amigos](#etapa-3-en-vivo-con-amigos) | Partidas online en vivo, con amigos y compu mezclados | 11 | 18 |
+| [0. Pruebas técnicas](#etapa-0-pruebas-técnicas) | Nada todavía: se comprueba que lo más riesgoso funciona | — | — |
+| [1. Primera partida](#etapa-1-primera-partida) | Una partida completa contra la compu, de 3 o 4, sin internet | 13 | 40 |
+| [2. Juego completo sin internet](#etapa-2-juego-completo-sin-internet) | También *Duelo en la isla*, con reglas caseras, tutorial, niveles y logros | 14 | 15 |
+| [3. En vivo con amigos](#etapa-3-en-vivo-con-amigos) | Partidas online en vivo, con amigos y compu mezclados | 11 | 19 |
 | [4. En vivo completo](#etapa-4-en-vivo-completo) | Lo mismo, con chat, pausa y ranking | 4 | 6 |
-| [5. Por turnos](#etapa-5-por-turnos) | Partidas de 24 horas por turno, con avisos al celular | 9 | 10 |
-| **Total** | | **50** | **86** |
+| [5. Por turnos](#etapa-5-por-turnos) | Partidas de 24 horas por turno, con avisos al celular | 9 | 9 |
+| **Total** | | **51** | **89** |
 
 **Cómo se reparte:**
 - Cada requisito y cada prueba figura en una sola etapa: aquella en la que queda **completo**.
 - Si una parte se puede hacer antes, va en “Se adelanta”. Para cerrar la etapa, esa parte también tiene que andar.
 - Lo que ya pasó se vuelve a probar en las etapas siguientes, sobre todo el español, el nombre, la letra grande y las partidas de compu contra compu.
 
-**Por qué este orden:** las reglas y la compu se usan en todos los modos, así que van primero y se prueban sin servidor. El online en vivo trae la cuenta, el servidor y los relojes que después usan las partidas por turnos. Las etapas 4 y 5 se podrían invertir, porque las dos se apoyan en la 3.
+**Por qué este orden:** primero se prueba lo que más puede fallar. Las reglas y la compu se usan en todos los modos, así que van después y se prueban sin servidor. El online en vivo trae la cuenta, el servidor y los relojes que después usan las partidas por turnos. Las etapas 4 y 5 se podrían invertir, porque las dos se apoyan en la 3.
+
+---
+
+## Etapa 0. Pruebas técnicas
+
+**Al terminarla:** se sabe que lo más riesgoso funciona, o se cambia de idea antes de construir encima. Son prototipos descartables: no cierran requisitos ni pruebas.
+
+**Qué se prueba:**
+- **Tablero 3D con SceneView:** los 19 hexágonos armados por código, tocar un hexágono, un vértice y una arista y saber cuál es, y el doble toque para acercar. Tiene que ir a 30 cuadros por segundo o más en un celular con Android 9 y 3 GB de RAM (RNF-11).
+- **Entrar con Google** con Credential Manager desde un APK firmado con el keystore definitivo e instalado a mano (con el SHA-1 de ese keystore registrado en Firebase).
+- **Arranque en frío** de Ktor en Cloud Run: cuánto tarda la primera jugada después de un rato sin uso. Si pasa de unos segundos, probar AppCDS o arrancar la instancia al abrir el lobby.
+- **Presencia** con Realtime Database: cuánto tarda el servidor en enterarse de que una app se cerró de golpe.
+
+**Necesita antes:** la clave para firmar la app, creada y con copia de respaldo fuera de GitHub. Tiene que ser siempre la misma desde el primer APK.
 
 ---
 
@@ -30,32 +45,33 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Pantallas:** inicio como invitado, principal con compu rápida y la partida guardada, crear partida, tablero y turno, comercio, y un final simple con las posiciones.
 
-**Pruebas que la cierran (38):**
-- Motor: M01 a M17 y M19 a M32.
-- Compu contra compu: C02, C03, C04, C05, C07.
+**Pruebas que la cierran (40):**
+- Motor: M01 a M32.
+- Compu contra compu: C02, C03, C04, C05, C07, C08.
 - A mano: A02, A13.
 
 **Se adelanta:**
-- Requisitos: RF-11 de 3 y 4 jugadores, comerciar y construir combinados (RF-15), la compu que comercia (RF-20), la partida guardada en la pantalla principal (RF-23), el panel de cartas (RF-29), entrar como invitado (RF-30) y los símbolos en las piezas (RNF-07).
-- Pruebas: A01 en modo avión, A03 sin el chat, C01 con 3 y 4 jugadores y sin reglas caseras, y M18 y C06 sin lo de partidas por turnos.
+- Requisitos: RF-11 de 3 y 4 jugadores, comerciar y construir combinados (RF-15), la compu que comercia (RF-20), la partida guardada en la pantalla principal (RF-23), el panel de cartas (RF-29), entrar como invitado (RF-30), los símbolos en las piezas (RNF-07) y el rendimiento de RNF-11.
+- Pruebas: A01 en modo avión, A03 sin el chat, C01 con 3 y 4 jugadores y sin reglas caseras, C06 sin lo de partidas por turnos, y lo de rendimiento de A14.
 
 **Necesita antes:**
+- La etapa 0.
 - De la lista de [assets/README.md](../assets/README.md): las cartas, incluidas Gran Ruta y Gran Ejército, los recursos y las piezas que hay que rehacer, y el icono de la app. El tablero y las piezas en 3D se arman por código ([decisión 0002](decisiones/0002-motor-3d.md)).
-- La clave para firmar la app, creada y con copia de respaldo. Tiene que ser siempre la misma desde el primer APK.
+- El flujo de GitHub Actions que compila, corre las pruebas del motor, firma con el keystore guardado en los secretos de GitHub y publica el APK en Releases (RF-41).
 
 ## Etapa 2. Juego completo sin internet
 
 **Al terminarla:** está todo lo que se puede jugar sin internet: *Duelo en la isla*, reglas caseras, tutorial, reglamento, estadísticas, niveles y logros. Es una buena versión para pasarles a los amigos, porque la app ya avisa cuando hay una más nueva.
 
-**Requisitos (13):** RF-11, RF-15, RF-24, RF-25, RF-27, RF-36, RF-39, RF-42, RNF-03, RNF-05, RNF-06, RNF-07, RNF-09.
+**Requisitos (14):** RF-11, RF-15, RF-24, RF-25, RF-27, RF-36, RF-39, RF-42, RNF-03, RNF-05, RNF-06, RNF-07, RNF-09, RNF-11.
 
 **Pantallas:** se completan crear partida, comercio y fin de partida para jugar contra la compu. Se suman *Duelo en la isla* en el tablero, el tutorial, el reglamento, la configuración, el perfil local y el aviso de versión nueva.
 
-**Pruebas que la cierran (14):**
+**Pruebas que la cierran (15):**
 - Motor: M33 a M39.
 - Compu contra compu: C01.
 - Progreso: O20.
-- A mano: A04, A05, A06, A09, A10.
+- A mano: A04, A05, A06, A09, A10, A14.
 
 **Se adelanta:**
 - Requisitos: avatar y color en el perfil local (RF-31) y nivel con lo jugado en el celular (RF-38).
@@ -64,7 +80,8 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 **Necesita antes:**
 - La etapa 1.
 - Los efectos de sonido y los avatares de esa misma lista. Los tres diseños de piezas que dan los logros se arman por código.
-- El proyecto de Firebase, por ahora solo para publicar el archivo que avisa que hay versión nueva.
+- El proyecto de Firebase, por ahora para publicar `latest.json` y para Crashlytics. `latest.json` sale ya con todos sus campos, incluida `protocolVersion` ([formato](arquitectura.md#latestjson)), para que estas versiones entiendan la actualización obligatoria de la etapa 3.
+- Migraciones de la base local desde esta versión, que es la primera que se reparte.
 
 ## Etapa 3. En vivo con amigos
 
@@ -74,9 +91,9 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Pantallas:** entrar con Google, lobby, amigos, reloj de turno, descarte con cuenta regresiva, abandonar, y espectador sin chat.
 
-**Pruebas que la cierran (18):**
+**Pruebas que la cierran (19):**
 - Motor: M40, M41.
-- Online: O01, O03, O05, O06, O08, O10, O12, O13, O18, O19, O21, O22, O23.
+- Online: O01, O03, O05, O06, O08, O10, O12, O13, O18, O19, O21, O22, O23, O25.
 - A mano: A01, A11, A12.
 
 **Se adelanta:**
@@ -85,7 +102,7 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Necesita antes:**
 - La etapa 2, porque todo lo que ganó el invitado se pasa a la cuenta de Google.
-- Firebase en el plan pago, con tarjeta y alerta de $1, y el servidor ([decisión 0003](decisiones/0003-backend-firebase-cloud-run.md)).
+- Firebase en el plan pago, con tarjeta, alerta de $1 y corte automático en $5, y el servidor con verificación de tokens, comandos con `commandId` y `stateVersion`, y presencia en Realtime Database ([decisión 0003](decisiones/0003-backend-firebase-cloud-run.md), [arquitectura](arquitectura.md)).
 - La página web que abre el link de invitación.
 
 ## Etapa 4. En vivo completo
@@ -113,8 +130,7 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Pantallas:** principal con varias partidas y las que te toca jugar primero, resumen desde tu último turno, y actualización obligatoria con el tiempo que queda.
 
-**Pruebas que la cierran (10):**
-- Motor: M18.
+**Pruebas que la cierran (9):**
 - Compu contra compu: C06.
 - Online: O02, O07, O09, O14, O15, O16, O24.
 - A mano: A08.
@@ -129,5 +145,5 @@ Contra la compu sin internet se toma que no hay reloj, porque los plazos están 
 
 ## Recuento
 
-- **Requisitos v1:** 41 funcionales y 9 no funcionales, 50 en total. Cada uno está en una etapa. RF-12, RF-18 y RNF-10 son para más adelante.
-- **Pruebas:** 42 del motor, 7 de compu contra compu, 24 online y 13 a mano, 86 en total. Cada una está en una etapa.
+- **Requisitos v1:** 41 funcionales y 10 no funcionales, 51 en total. Cada uno está en una etapa. RF-12, RF-18 y RNF-10 son para más adelante.
+- **Pruebas:** 42 del motor, 8 de compu contra compu, 25 online y 14 a mano, 89 en total. Cada una está en una etapa.

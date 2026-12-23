@@ -32,13 +32,13 @@ Inicio / Login (Google o Invitado local)
    - Si `latest.json` tiene una versión más nueva: banner o modal con notas de cambios y botón **Actualizar** (abre el navegador). Si `protocolVersion` es incompatible, bloquea el acceso online hasta actualizar: un modal muestra cuánto le queda a la partida en la que te toca jugar antes de que la compu te reemplace, y contra la compu se puede seguir jugando.
 
 2. **Pantalla principal**
-   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros.
-   - Botón destacado **Nueva partida** y acceso rápido a **Compu rápida** (offline).
+   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros. Las en vivo pausadas tienen un botón **Proponer reanudar**, que avisa a los demás y abre la sala de reanudación, y muestran cuántos días quedan antes de que se cierren solas (30 días).
+   - Botón destacado **Nueva partida** y acceso rápido a **Compu rápida** (offline). Hay una sola partida contra la compu guardada: empezar otra pide confirmar que se descarta.
    - Barra superior compacta: Perfil (nivel/avatar), Amigos/Ranking, Tutorial/Reglas, Configuración.
 
 3. **Crear partida**
    - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Duelo en la isla*, el modo de a dos).
-   - Modo: **Contra compu** (siempre en el celular, sin internet), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**.
+   - Modo: **Contra compu** (siempre en el celular, sin internet), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**. Al elegir por turnos, aviso breve de que la partida puede durar semanas.
    - Tablero: **Al azar** o **Principiantes**.
    - Números: **Dados al azar** o **Mazo de dados (36)**.
    - Reglas caseras (switches combinables): **Ladrón amigable** y **Sin ladrón al principio**.
@@ -46,7 +46,7 @@ Inicio / Login (Google o Invitado local)
 4. **Lobby / invitar amigos**
    - Ranuras para cada asiento (humano o bot). Muestra **color asignado + símbolo** (`● ▲ ■ ◆`); si dos amigos chocan en color preferido, permite cambiarlo ahí.
    - Botón **Invitar amigo** (notificación en app o push) y **Compartir link** (WhatsApp).
-   - Botón **Empezar** (cuando todos los humanos aceptaron o se llenó con bots).
+   - Botón **Empezar** (cuando todos los humanos aceptaron o se llenó con bots, con al menos 2 humanos). Si nadie aceptó, botón **Jugar contra la compu**, que pasa la partida al celular con la misma configuración.
 
 5. **Tablero y turno**
    - **Centro:** tablero 3D con cámara fija. Doble toque acerca ~2×; arrastrar mueve la cámara dentro de límites; doble toque o botón "Ver todo" vuelve atrás.
@@ -65,7 +65,7 @@ Inicio / Login (Google o Invitado local)
 7. **Fin de partida**
    - Podio con posiciones, puntos finales (revelando cartas de PV ocultas), **XP ganada**, **puntos de ranking** (si aplica) y **logros desbloqueados**.
    - **Datos curiosos:** gráfico simple de dados que salieron, recursos más producidos, quién robó más, camino más largo.
-   - Botones **Revancha** (misma config/grupo) y **Volver al inicio**.
+   - Botones **Revancha** (misma configuración; en online abre un lobby nuevo e invita al mismo grupo) y **Volver al inicio**.
 
 8. **Perfil, amigos, ranking, tutorial, reglamento y configuración**
    - Perfil: avatar, color preferido, nivel y XP, estadísticas, logros y cosméticos desbloqueados.
