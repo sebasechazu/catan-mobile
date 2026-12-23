@@ -37,7 +37,9 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - Al pausar se guarda el tiempo restante del turno; al reanudar, el jugador activo conserva ese tiempo (mínimo 2 minutos).
 - Para reanudar tienen que estar todos los jugadores que no fueron reemplazados por la compu. Cualquiera de ellos propone reanudar desde la pantalla principal: a los demás les llega un aviso dentro de la app (o push si no la tienen abierta) y la partida sigue cuando están todos en la sala de reanudación.
 - Mientras está pausada, un jugador puede abandonarla: la compu lo reemplaza y ya no hace falta para reanudar.
-- **Si alguien no vuelve:** cuando la partida lleva 7 días o más en pausa y pasaron 48 h desde una propuesta de reanudación vigente (hecha al menos el día 5 de la pausa, no desde un intento viejo ya abandonado), los que están en la sala pueden seguir sin él, si todos los presentes aceptan (alcanza con un humano). La compu lo reemplaza y cobra 0 de ranking, como si hubiera abandonado. Así, dejar una partida colgada no sirve para evitar una derrota.
+- **Si alguien no vuelve:** cuando la partida lleva 7 días o más en pausa y pasaron 48 h desde el **aviso de reanudación** a los que faltan, los que están en la sala pueden seguir sin él, si todos los presentes aceptan (alcanza con un humano). La compu lo reemplaza y cobra 0 de ranking, como si hubiera abandonado. Así, dejar una partida colgada no sirve para evitar una derrota.
+  - Cuenta el primer aviso enviado **desde el día 5 de la pausa**. Los anteriores no valen para esto, y volver a proponer no reinicia las 48 h.
+  - Esta opción se habilita junto con las notificaciones push ([etapa 5](etapas.md#etapa-5-por-turnos)), para no reemplazar a alguien que nunca se enteró.
 - Una partida pausada que no se reanuda en **30 días** se cierra sola, sin ranking ni XP (cuenta como no terminada).
 - **Conectado** quiere decir que la app tiene esa partida abierta. Se mide con la presencia de Firebase Realtime Database, que guarda cada conexión por separado y la hora de la última desconexión: con dos celulares, alcanza con que uno siga conectado.
 
@@ -93,6 +95,8 @@ Vale para las partidas en vivo y por turnos:
 
 ## 4. Crear una partida (v1)
 - **Jugadores:** 2, 3 o 4. De a 2, el modo se llama **Duelo en la isla** en la app y usa la variante oficial *Catán para dos* ([mercaderes-y-barbaros.md §1](reglas/mercaderes-y-barbaros.md#1-catán-para-dos-variante-oficial-de-2-jugadores)).
+  - Los poblados neutrales se ponen **antes** que los de los jugadores, en los dos lugares fijos del reglamento. Los poblados iniciales de los jugadores también dan fichas si tocan el desierto o la costa.
+  - Las acciones con fichas y el descarte de un Caballero se pueden hacer en cualquier momento del turno propio, también antes de tirar.
   - Los dos caminos gratis de *Construcción de carreteras* también le dan un camino cada uno a un neutral.
   - Los neutrales tienen las piezas de cualquier jugador (5 poblados y 15 caminos). Si a los dos se les acaban los poblados, va un camino; si no queda ninguna pieza que se pueda poner, no se pone nada.
   - En versiones futuras (5-6 y expansiones), mostrar solo las versiones compatibles según [docs/README.md](README.md#cantidad-de-jugadores-por-versión).

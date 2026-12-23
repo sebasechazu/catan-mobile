@@ -33,7 +33,7 @@ Inicio / Login (Google o Invitado local)
    - La primera vez con Google, después de entrar: **elegir nombre de usuario** (avisa al momento si ya está usado).
 
 2. **Pantalla principal**
-   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros. Las en vivo pausadas tienen un botón **Proponer reanudar**, que avisa a los demás y abre la sala de reanudación, y muestran cuántos días quedan antes de que se cierren solas (30 días). En la **sala de reanudación** se ve quién llegó y quién falta; si ya se puede, aparece **Seguir sin los que faltan**.
+   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros. Las en vivo pausadas tienen un botón **Proponer reanudar**, que avisa a los demás y abre la sala de reanudación, y muestran cuántos días quedan antes de que se cierren solas (30 días). En la **sala de reanudación** se ve quién llegó y quién falta; cuando pasaron los 7 días de pausa y las 48 h de aviso, aparece **Seguir sin los que faltan**; antes, se muestra cuánto falta.
    - Botón destacado **Nueva partida** y acceso rápido a **Compu rápida** (offline). Hay una sola partida contra la compu guardada: empezar otra pide confirmar que se descarta.
    - Barra superior compacta: Perfil (nivel/avatar), Amigos/Ranking, Tutorial/Reglas, Configuración.
 
@@ -58,7 +58,7 @@ Inicio / Login (Google o Invitado local)
    - **Abajo (acciones rápidas):** Tirar dados, Construir (resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
    - **Descarte por un 7:** modal para elegir qué cartas descartar, con la cuenta regresiva y el reloj de quien juega marcado como frenado.
    - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir. El chat sigue disponible para leer y escribir.
-   - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto).
+   - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto), disponible también antes de tirar.
    - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**.
 
 6. **Comercio (modal superpuesto compactado)**

@@ -136,17 +136,17 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
 ### De a dos
 
 - [ ] **M33. Los neutrales reciben su pieza y nunca cartas.** (dos, RF-11)
-    - **Éxito:** Un camino propio da un camino neutral (conectado a piezas de ese mismo neutral) y un poblado propio, un poblado neutral (en cualquier vértice legal por distancia, sin requerir camino neutral). Los caminos de *Construcción de carreteras* también dan uno cada uno. Pueden tener la Gran Ruta. Al empezar, la app pone sus poblados al azar en lugares válidos.
-    - **Fallo:** Si no hay lugar o piezas para el poblado neutral, va un camino. Si tampoco hay, no se pone nada y el turno sigue. Se rechaza conectar un camino neutral a piezas del otro neutral.
+    - **Éxito:** Un camino propio da un camino neutral (conectado a piezas de ese mismo neutral) y un poblado propio, un poblado neutral (en cualquier vértice legal por distancia, sin requerir camino neutral). Los caminos de *Construcción de carreteras* también dan uno cada uno. Pueden tener la Gran Ruta. Al empezar, la app pone sus dos poblados en los lugares fijos del reglamento, antes que los de los jugadores.
+    - **Fallo:** Si no hay lugar o piezas para el poblado neutral, va un camino. Si tampoco hay, no se pone nada y el turno sigue. Se rechaza un poblado inicial de un jugador a un camino de un poblado neutral, y conectar un camino neutral a piezas del otro neutral.
 - [ ] **M34. La tirada doble da dos números distintos.** (dos, RF-14)
     - **Éxito:** Cada tirada produce. Un 7 en la primera se resuelve antes de la segunda.
     - **Fallo:** Si el segundo número repite el primero, se tira de nuevo y el repetido no produce. Con mazo de dados, la carta repetida se aparta como usada, se saca otra y el "quedan 5" se cuenta igual.
 - [ ] **M35. Las fichas de comercio se cobran y se ganan bien.** (dos)
-    - **Éxito:** Hay 20 y se arranca con 5. La acción cuesta 1, o 2 si vas ganando en puntos visibles. Un poblado pegado al desierto da 2, uno en la costa da 1 y uno en ambos da 3.
-    - **Fallo:** Se rechaza usar fichas antes de completar la tirada doble, una segunda acción en el turno, una acción sin fichas suficientes, un comercio forzado si no te quedan 2 cartas para dar, o pagar por mover el ladrón al desierto si ya está ahí. Si se acaban las 20, se cobran las que queden.
+    - **Éxito:** Hay 20 y se arranca con 5. La acción cuesta 1, o 2 si vas ganando en puntos visibles. Un poblado pegado al desierto da 2, uno en la costa da 1 y uno en ambos da 3, también en la colocación inicial. La acción se puede hacer antes de tirar, entre las tiradas o después; con el ladrón en el desierto antes de tirar, el hexágono que bloqueaba ya produce.
+    - **Fallo:** Se rechaza usar fichas en el turno ajeno o mientras se resuelve un 7, una segunda acción en el turno, una acción sin fichas suficientes, un comercio forzado si no te quedan 2 cartas para dar, o pagar por mover el ladrón al desierto si ya está ahí. Si se acaban las 20, se cobran las que queden.
 - [ ] **M36. Descartar un Caballero puede costar el Gran Ejército.** (dos, base §12)
-    - **Éxito:** Da 2 fichas y se recalcula en el momento.
-    - **Fallo:** Se rechaza descartar antes de completar la tirada doble, descartar un segundo en el mismo turno, o descartar uno que no está jugado.
+    - **Éxito:** Da 2 fichas, también antes de tirar, y se recalcula en el momento. Si el rival queda con más y tiene 3 o más, pasa al rival. Si empatan, o nadie llega a 3, la carta queda afuera hasta que uno supere al otro.
+    - **Fallo:** Se rechaza descartar en el turno ajeno o mientras se resuelve un 7, descartar un segundo en el mismo turno, o descartar uno que no está jugado.
 
 ### Reglas caseras y tiempo vencido
 
@@ -240,7 +240,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Éxito:** Hay 1 minuto para descartar, y mientras tanto se frena el reloj de quien está jugando.
     - **Fallo:** Si alguien no elige, se descarta al azar y el juego sigue.
 - [ ] **O11. La pausa necesita a todos los conectados.** (RF-07)
-    - **Éxito:** Si todos votan que sí, se pausa. Cualquiera propone reanudar desde la pantalla principal y sigue cuando están todos los que no reemplazó la compu, con 2 minutos como mínimo. Mientras se vota, el reloj está frenado. Con 7 días en pausa y 48 h de aviso, los presentes pueden seguir sin quien falta, que cobra 0.
+    - **Éxito:** Si todos votan que sí, se pausa. Cualquiera propone reanudar desde la pantalla principal y sigue cuando están todos los que no reemplazó la compu, con 2 minutos como mínimo. Mientras se vota, el reloj está frenado. Con 7 días en pausa y 48 h desde el primer aviso enviado a partir del día 5, los presentes pueden seguir sin quien falta, que cobra 0.
     - **Fallo:** Se rechaza pedirla con un solo humano conectado, dos veces entre turnos propios, en la colocación, durante un 7 o con una acción a medias. Un no, o no votar en 1 minuto, deja la partida en marcha. Los desconectados hace más de 30 segundos (según la presencia, también si la app se cerró de golpe) y la compu no cuentan. Si falta alguno para volver, la partida sigue en pausa; si ese abandona, ya no hace falta. A los 30 días sin reanudar se cierra sola, sin ranking ni XP.
 - [ ] **O12. Quien se desconecta puede volver.** (RF-09)
     - **Éxito:** Si vuelve antes de que venza su reloj, sigue jugando como si nada.

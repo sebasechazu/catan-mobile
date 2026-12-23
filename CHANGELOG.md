@@ -47,11 +47,14 @@
 
 ### Corregido
 - Contradicciones entre el diseño, los requisitos, las reglas y las pantallas.
-- Cierre de `RF-27` y `O20` movido a la etapa 3 (online), push de reanudación de pausa alineado en todos los documentos, casos borde de *Duelo en la isla* (piezas neutrales y fase de fichas/Caballero), hilos de contraofertas, timestamp UTC en `protocoloAnteriorHasta`, comando atómico `MoveRobber`, pausa tras 7 días, colisión de partida local al vincular Google y reglamento completo en la app.
+- Cierre de `RF-27` y `O20` movido a la etapa 3 (online), push de reanudación de pausa alineado en todos los documentos, casos borde de *Duelo en la isla* (piezas neutrales), hilos de contraofertas, timestamp UTC en `protocoloAnteriorHasta`, comando atómico `MoveRobber`, pausa tras 7 días, colisión de partida local al vincular Google y reglamento completo en la app.
 - Gran Ejército de a dos, cuando se descarta un Caballero, y ladrón que ya está en el desierto al vencer el tiempo.
 - Cómo medir la Gran Ruta Comercial cuando hay circuitos (`base.md` §11).
 - Datos de ejemplo de la maqueta que no seguían el diseño (XP, ranking y logros).
 - La presencia guarda cada conexión y la hora de la última, para poder medir los 30 segundos.
+- *Duelo en la isla* según el reglamento oficial: neutrales primero y en lugares fijos, fichas también por los poblados iniciales y en cualquier momento del turno propio, y Gran Ejército que queda afuera si hay empate al descartar un Caballero.
+- Desde cuándo cuentan las 48 h para seguir sin quien no vuelve de una pausa, y recién con notificaciones push (`RF-07` y `O11` cierran en la etapa 5).
+- `RF-36` y `RF-39` cierran en la etapa 3, junto con su prueba `O20`.
 
 ### Quitado
 - Alternativas repetidas en `arquitectura.md` (siguen en las decisiones 0002 y 0003).
