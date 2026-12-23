@@ -9,7 +9,7 @@ Son los puntos delicados en online y, sobre todo, en asincrónico, porque la par
 |---|---|---|
 | Descarte por el 7 | **Todos** los que tienen más de 7 cartas, a la vez | [base](base.md) §7 |
 | Elegir a quién robar | El activo, pero el resultado (carta al azar) sale de la mano de otro | base §7 |
-| Comercio entre jugadores | Los demás ofrecen, aceptan o contraofertan durante el turno ajeno | base §8 |
+| Comercio entre jugadores | Los demás aceptan, rechazan o contraofertan durante el turno ajeno (solo ofrece el activo) | base §8 |
 | Monopolio | Afecta a todos sin que decidan nada | base §10 |
 | Fase de construcción especial (5-6, edición vieja) | Cada uno de los demás, por turno | [ampliacion-5-6](ampliacion-5-6.md) |
 | Jugadores emparejados (5-6, edición actual) | Dos jugadores en el mismo turno, el segundo sin comercio con jugadores | ampliacion-5-6 |
@@ -23,7 +23,7 @@ Son los puntos delicados en online y, sobre todo, en asincrónico, porque la par
 
 ## 2. Notas para el modo asincrónico (por turnos)
 - Cada interrupción de la tabla de arriba frena la partida hasta que responda alguien más. Para la v1, los plazos y consecuencias ya están definidos en [diseno.md](../diseno.md) (descarte por 7: ventana paralela de 12 h pausando el reloj de 24 h del activo; ofertas de comercio y máx. 2 contraofertas: vencen al final del turno).
-- El comercio entre jugadores necesita un formato de **ofertas** con plazo.
+- El comercio entre jugadores usa **ofertas** con plazo ([diseño §3](../diseno.md#ofertas-de-comercio)).
 - La variante "comerciar y construir combinados" está siempre activa en v1.
 - La fase de construcción especial de la edición vieja multiplica las esperas; la de jugadores emparejados las reduce a dos jugadores por turno.
 

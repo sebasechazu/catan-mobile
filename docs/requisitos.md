@@ -15,10 +15,10 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-04 | Partidas en vivo, con 5 minutos por turno y 1 minuto para descartar cuando sale un 7 (pausa el reloj del activo; vencido, descarte al azar) | v1 |
 | RF-05 | Partidas por turnos (asincrónicas), con 24 horas por turno | v1 |
 | RF-06 | Tener varias partidas por turnos abiertas a la vez | v1 |
-| RF-07 | Pausar una partida en vivo y seguirla otro día si todos los jugadores conectados votan que sí (excluye desconectados >30 s o bots); quien no vota en 1 min cuenta como no; para reanudar tienen que estar todos los no reemplazados por la compu; al reanudar conserva el tiempo restante (mín. 2 min) y la pausada no ocupa el cupo de 1 partida en vivo; cualquiera propone reanudar desde la pantalla principal; se puede abandonar estando pausada; si no se reanuda en 30 días se cierra sin ranking ni XP; "conectado" se mide con presencia en tiempo real | v1 |
-| RF-08 | Si vence el tiempo de un turno propio, la compu juega en contra: tira dados (si sale 7 descarta al azar y mueve el ladrón al desierto sin robar, o lo deja ahí si ya estaba) o coloca al azar en colocación inicial, y el jugador pierde 1 carta de recurso al azar, que vuelve a la banca (si tiene); vencer después de tirar también cuenta; las acciones a medias las cierra la compu de la forma más simple, también en *Duelo en la isla* ([diseño §3](diseno.md#desconexión-y-vencimiento-de-tiempo)); a la 3.ª vez seguida pasa a espectador, que ve solo lo público y puede seguir escribiendo en el chat, y la compu lo reemplaza; también lo reemplaza si abandona a propósito; si no queda ningún humano, la partida se cierra; un turno que vence con el servidor caído no se castiga (hubo caída si el aviso de vencimiento llega más de 1 min tarde o el servidor falló al procesar una jugada de ese jugador en los 2 min previos; al volver, mín. 2 min en vivo y 4 h por turnos) | v1 |
+| RF-07 | Pausar una partida en vivo y seguirla otro día si todos los jugadores conectados votan que sí (excluye desconectados >30 s o bots); quien no vota en 1 min cuenta como no; para reanudar tienen que estar todos los no reemplazados por la compu; al reanudar conserva el tiempo restante (mín. 2 min) y la pausada no ocupa el cupo de 1 partida en vivo; cualquiera propone reanudar desde la pantalla principal; se puede abandonar estando pausada; se pide con al menos 2 humanos conectados, una vez entre turnos propios, con el reloj frenado durante la votación y nunca en la colocación, un 7 o una acción a medias; tras 7 días en pausa y 48 h de aviso se puede seguir sin quien no vuelve; si no se reanuda en 30 días se cierra sin ranking ni XP; "conectado" se mide con presencia en tiempo real | v1 |
+| RF-08 | Si vence el tiempo de un turno propio, la compu juega en contra: tira dados (si sale 7 descarta al azar y mueve el ladrón al desierto sin robar, o lo deja ahí si ya estaba) o coloca al azar en colocación inicial (sin perder carta), y al final el jugador pierde 1 carta de recurso al azar, que vuelve a la banca (si tiene); vencer después de tirar también cuenta; las acciones a medias las cierra la compu de la forma más simple, también en *Duelo en la isla* ([diseño §3](diseno.md#desconexión-y-vencimiento-de-tiempo)); a la 3.ª vez seguida pasa a espectador, que ve solo lo público y puede seguir escribiendo en el chat, y la compu lo reemplaza; también lo reemplaza si abandona a propósito; si no queda ningún humano, la partida se cierra; un turno que vence con el servidor caído no se castiga (hubo caída si durante el turno el servidor estuvo 3 min o más sin dar señales, si el vencimiento se procesa más de 1 min tarde o si el servidor falló al procesar una jugada de ese jugador en los 2 min previos; al volver, mín. 2 min en vivo y 4 h por turnos); una caída que terminó antes del vencimiento también se compensa; ningún turno queda sin vencer aunque se pierda su aviso | v1 |
 | RF-09 | En vivo, si un jugador se desconecta, su reloj sigue corriendo y al vencer la compu juega en su contra hasta que vuelva (como mucho 3 turnos seguidos, después lo reemplaza) | v1 |
-| RF-10 | En partidas por turnos: resumen al entrar; con el 7 se pausa el reloj del activo y se abre ventana paralela de 12 h para descartar (vencida, descarte al azar; al retomar, mín. 4 h al activo); al crearla se avisa que puede durar semanas | v1 |
+| RF-10 | En partidas por turnos: resumen al entrar; con el 7 se pausa el reloj del activo y se abre ventana paralela de 12 h para descartar (vencida, descarte al azar; al retomar, mín. 4 h al activo, salvo que su turno ya hubiera vencido: ahí termina); al crearla se avisa que puede durar semanas | v1 |
 
 ### Crear una partida
 | Id | Requisito | Versión |
@@ -39,9 +39,9 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 ### Comercio y compu
 | Id | Requisito | Versión |
 |---|---|---|
-| RF-19 | Ofrecer un intercambio a todos o a quien uno elija, con hasta 2 contraofertas por hilo; en vivo y por turnos, lo que queda sin responder vence al terminar el turno | v1 |
-| RF-20 | La compu ofrece y acepta intercambios y comercia con la banca (en asincrónico responde al instante y no envía ofertas que frenen el turno humano) | v1 |
-| RF-21 | La compu tiene un solo nivel de dificultad, que le gana al menos el 80 % de las partidas a tres jugadores al azar y decide en menos de 2 s en el celular y 1 s en el servidor | v1 |
+| RF-19 | Ofrecer un intercambio a todos o a quien uno elija, con hasta 2 contraofertas por hilo; solo ofrece el jugador activo, una oferta por vez, que puede retirar; se la lleva el primero que acepta; lo que queda sin responder vence al terminar el turno ([diseño §3](diseno.md#ofertas-de-comercio)) | v1 |
+| RF-20 | La compu ofrece y acepta intercambios y comercia con la banca (en asincrónico responde al instante y no envía ofertas que frenen el turno humano; en vivo espera 30 s como máximo por oferta, hace 2 por turno como máximo y contesta a los 10 s las que también van a humanos) | v1 |
+| RF-21 | La compu tiene un solo nivel de dificultad, que gana al menos el 80 % de las partidas contra tres jugadores al azar y el 35 % contra tres con una estrategia simple ([diseño §6](diseno.md#6-inteligencia-artificial)), y decide en menos de 2 s en el celular y 1 s en el servidor | v1 |
 | RF-22 | Los turnos de la compu se ven animados paso a paso | v1 |
 
 ### Pantallas y ayudas
@@ -60,7 +60,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 |---|---|---|
 | RF-30 | Entrar con Google; si no hay internet la primera vez, o si Google falla, permitir invitado local contra la compu y vincular después; al vincular, el invitado conserva toda su experiencia, sus logros y sus estadísticas, sin tope y una sola vez por cuenta de Google (otro invitado vinculado después a la misma cuenta entra con tope); si la cuenta ya tenía perfil, se le suman | v1 |
 | RF-31 | Perfil con avatar y color preferido (si dos jugadores chocan en el lobby, al segundo se le asigna otro libre editable antes de empezar) | v1 |
-| RF-32 | Lista de amigos; agregar por nombre de usuario o con un link de invitación | v1 |
+| RF-32 | Lista de amigos; agregar por nombre de usuario (con solicitud que el otro acepta) o con un link de invitación que dura 7 días; eliminar a un amigo | v1 |
 | RF-33 | Invitar a una partida: dentro de la app si el amigo está conectado, con notificación al celular si no | v1 |
 | RF-34 | Notificación al celular, en partidas por turnos, cuando te toca jugar, cuando tenés que descartar y cuando te llega una oferta de comercio; en vivo, solo cuando te toca o tenés que descartar con la app en segundo plano | v1 |
 | RF-35 | Chat en la partida con texto, 8 frases rápidas ([diseño §9](diseno.md#9-cuentas-amigos-y-comunicación)) y emojis | v1 |
@@ -72,14 +72,20 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RF-37 | Ranking entre amigos por puntos de posición (solo partidas 100% humanas validadas online; las mixtas y contra compu dan XP/logros pero no ranking, y las cerradas porque no quedó ningún humano tampoco suman); en un empate, los dos cobran el puesto más alto; quien abandonó o fue reemplazado cobra 0, aunque la compu termine bien en su lugar | v1 |
 | RF-38 | Nivel de jugador que sube con la experiencia; las jugadas solo contra la compu también suman, sin el bono de online; quien fue reemplazado por la compu no cobra XP por esa partida | v1 |
 | RF-39 | Logros que desbloquean avatares o diseños de piezas y se ven en el perfil (el premio de cada uno está en [diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)); también se ganan contra la compu | v1 |
-| RF-40 | Experiencia, logros y estadísticas de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario de experiencia, que se reinicia a la medianoche de Argentina según el servidor y cuenta para el día en que se vuelve a conectar; el tope no corre para lo jugado como invitado antes de vincular, y vale para toda partida contra la compu, haya o no internet) | v1 |
+| RF-40 | Experiencia, logros y estadísticas de partidas sin internet se sincronizan al volver la conexión (con deduplicación y tope diario de experiencia, que se reinicia a la medianoche de Argentina según el servidor y cuenta para el día en que se vuelve a conectar; lo que pasa del tope queda pendiente y entra en los días siguientes; el tope no corre para lo jugado como invitado antes de vincular, y vale para toda partida contra la compu, haya o no internet) | v1 |
 
 ### Distribución
 | Id | Requisito | Versión |
 |---|---|---|
 | RF-41 | Instalación con un APK publicado en los releases de GitHub (keystore permanente respaldado fuera de GitHub; GitHub Actions compila, prueba, firma y publica) | v1 |
 | RF-42 | Al abrirse, la app lee `latest.json` ([formato](arquitectura.md#latestjson), con `protocolVersion` desde la primera versión repartida), avisa si hay versión nueva y ofrece abrir la descarga en el navegador (sin `REQUEST_INSTALL_PACKAGES`); cada versión migra los datos locales de la anterior sin perderlos | v1 |
-| RF-43 | Online solo juegan juntos jugadores con la misma `protocolVersion` (separada de `appVersion` para no congelar partidas ante arreglos menores); en partidas por turnos, el reloj de quien no actualizó se frena 24 h como máximo y después lo reemplaza la compu; cada partida termina con las reglas de la versión con la que se creó | v1 |
+| RF-43 | Online solo juegan juntos jugadores con la misma `protocolVersion` (separada de `appVersion` para no congelar partidas ante arreglos menores); la versión anterior sirve 7 días más solo para las partidas ya abiertas, y una en vivo activa puede terminar; no actualizar no frena el reloj ni suma otro castigo; cada partida termina con las reglas de la versión con la que se creó | v1 |
+
+### Lobby y cuenta
+| Id | Requisito | Versión |
+|---|---|---|
+| RF-44 | Lobby: orden de los jugadores sorteado al empezar, solo el creador empieza o saca a alguien, si se va lo hereda otro humano, y se cierra solo a las 24 h; el link sirve mientras haya lugar ([diseño §4](diseno.md#lobby)) | v1 |
+| RF-45 | Cuenta: elegir un nombre de usuario único la primera vez y poder cambiarlo, cerrar sesión sin perder lo pendiente y eliminar la cuenta desde la app ([diseño §9](diseno.md#9-cuentas-amigos-y-comunicación)) | v1 |
 
 ## Requisitos no funcionales
 | Id | Requisito | Versión |

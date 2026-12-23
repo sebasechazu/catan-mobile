@@ -29,10 +29,11 @@ Inicio / Login (Google o Invitado local)
 1. **Inicio / Login**
    - Botón principal **Entrar con Google** (Credential Manager).
    - Botón secundario **Jugar sin cuenta (solo compu offline)** si no hay conexión la primera vez o si Google falla.
-   - Si `latest.json` tiene una versión más nueva: banner o modal con notas de cambios y botón **Actualizar** (abre el navegador). Si `protocolVersion` es incompatible, bloquea el acceso online hasta actualizar: un modal muestra cuánto le queda a la partida en la que te toca jugar antes de que la compu te reemplace, y contra la compu se puede seguir jugando.
+   - Si `latest.json` tiene una versión más nueva: banner o modal con notas de cambios y botón **Actualizar** (abre el navegador). Si cambió `protocolVersion`, no se puede crear ni entrar a partidas nuevas hasta actualizar; las abiertas se pueden seguir hasta la fecha que muestra el aviso (7 días). Después se bloquea todo lo online: un modal muestra cuánto tiempo le queda a tu turno, que sigue corriendo, y contra la compu se puede seguir jugando.
+   - La primera vez con Google, después de entrar: **elegir nombre de usuario** (avisa al momento si ya está usado).
 
 2. **Pantalla principal**
-   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros. Las en vivo pausadas tienen un botón **Proponer reanudar**, que avisa a los demás y abre la sala de reanudación, y muestran cuántos días quedan antes de que se cierren solas (30 días).
+   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros. Las en vivo pausadas tienen un botón **Proponer reanudar**, que avisa a los demás y abre la sala de reanudación, y muestran cuántos días quedan antes de que se cierren solas (30 días). En la **sala de reanudación** se ve quién llegó y quién falta; si ya se puede, aparece **Seguir sin los que faltan**.
    - Botón destacado **Nueva partida** y acceso rápido a **Compu rápida** (offline). Hay una sola partida contra la compu guardada: empezar otra pide confirmar que se descarta.
    - Barra superior compacta: Perfil (nivel/avatar), Amigos/Ranking, Tutorial/Reglas, Configuración.
 
@@ -46,6 +47,7 @@ Inicio / Login (Google o Invitado local)
 4. **Lobby / invitar amigos**
    - Ranuras para cada asiento (humano o bot). Muestra **color asignado + símbolo** (`● ▲ ■ ◆`); si dos amigos chocan en color preferido, permite cambiarlo ahí.
    - Botón **Invitar amigo** (notificación en app o push) y **Compartir link** (WhatsApp).
+   - Solo el creador ve **Empezar** y **Sacar** a un jugador. Se muestra cuánto falta para que el lobby se cierre (24 h).
    - Botón **Empezar** (cuando todos los humanos aceptaron o se llenó con bots, con al menos 2 humanos). Si nadie aceptó, botón **Jugar contra la compu**, que pasa la partida al celular con la misma configuración.
 
 5. **Tablero y turno**
@@ -60,7 +62,7 @@ Inicio / Login (Google o Invitado local)
    - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**.
 
 6. **Comercio (modal superpuesto compactado)**
-   - Pestañas: **Con jugadores** (elegir a todos o específicos, dar/pedir, enviar oferta, aceptar/rechazar/contraoferta hasta 2 veces) y **Con la banca** (4:1 / 3:1 / 2:1 según puertos propios).
+   - Pestañas: **Con jugadores** (elegir a todos o específicos, dar/pedir, enviar oferta, retirar la oferta, aceptar/rechazar/contraoferta hasta 2 veces; las ofertas de la compu en vivo muestran una cuenta regresiva de 30 s) y **Con la banca** (4:1 / 3:1 / 2:1 según puertos propios).
 
 7. **Fin de partida**
    - Podio con posiciones, puntos finales (revelando cartas de PV ocultas), **XP ganada**, **puntos de ranking** (si aplica) y **logros desbloqueados**.
@@ -68,9 +70,9 @@ Inicio / Login (Google o Invitado local)
    - Botones **Revancha** (misma configuración; en online abre un lobby nuevo e invita al mismo grupo) y **Volver al inicio**.
 
 8. **Perfil, amigos, ranking, tutorial, reglamento y configuración**
-   - Perfil: avatar, color preferido, nivel y XP, estadísticas, logros y cosméticos desbloqueados.
-   - Amigos: lista, búsqueda por nombre de usuario y link de invitación.
+   - Perfil: avatar, nombre de usuario (se puede cambiar), color preferido, nivel y XP (con lo pendiente de acreditar), estadísticas, logros y cosméticos desbloqueados.
+   - Amigos: lista, solicitudes recibidas (aceptar o rechazar), búsqueda por nombre de usuario, link de invitación y eliminar amigo.
    - Ranking: puntos entre amigos, solo de partidas 100% humanas ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)).
-   - Configuración: **Paleta** (Estándar / Daltónica Okabe-Ito), **Tamaño de letra** (Normal / Grande), **Efectos de sonido** (on/off + volumen), **Cuenta** (vincular Google / cerrar sesión).
+   - Configuración: **Paleta** (Estándar / Daltónica Okabe-Ito), **Tamaño de letra** (Normal / Grande), **Efectos de sonido** (on/off + volumen), **Cuenta** (vincular Google / cerrar sesión / eliminar cuenta).
    - Tutorial: partida corta prearmada guiando colocación, tirada, 7/ladrón, comercio y construcción.
    - Reglamento: buscador y secciones cortas reutilizando `base.md` y la sección 1 de `mercaderes-y-barbaros.md` (en la app, *Ovejas y Ladrillos* y *Duelo en la isla*, sin la palabra "Catán").

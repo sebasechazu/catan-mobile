@@ -28,7 +28,7 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
     - **Éxito:** En 1.000 tableros, con los números en la espiral oficial, no hay ningún 6 u 8 al lado de otro 6 u 8.
     - **Fallo:** No tiene uno propio: la espiral siempre completa el tablero, caiga donde caiga el desierto.
 - [ ] **M04. Se coloca en serpiente.** (base §4)
-    - **Éxito:** Con 4 jugadores el orden es 1-2-3-4-4-3-2-1, y empieza a jugar el 1.
+    - **Éxito:** El sistema sortea el orden de los jugadores. Con 4, se coloca 1-2-3-4-4-3-2-1 y empieza a jugar el 1.
     - **Fallo:** Se rechaza que coloque alguien a quien no le toca.
 - [ ] **M05. Solo el segundo poblado da cartas.** (base §4)
     - **Éxito:** Da 1 por cada hexágono que toca.
@@ -78,9 +78,9 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
 - [ ] **M17. Se rechazan los intercambios inválidos.** (base §8, caso 9)
     - **Éxito:** Un cambio aceptado entre el jugador activo y otro se hace en el momento.
     - **Fallo:** Se rechazan regalos, un recurso por el mismo recurso, cartas que no tenés, cartas de desarrollo, y cambios entre dos jugadores que no son el activo.
-- [ ] **M18. Las ofertas no quedan abiertas para siempre.** (RF-10, RF-19)
-    - **Éxito:** Se acepta una oferta, o su primera o segunda contraoferta.
-    - **Fallo:** La tercera contraoferta se rechaza. En vivo y por turnos, lo que quedó sin responder vence al terminar el turno.
+- [ ] **M18. Las ofertas no quedan abiertas para siempre.** (RF-19, diseño §3)
+    - **Éxito:** Se acepta una oferta, o su primera o segunda contraoferta. Si va a varios, se la lleva el primero que acepta. Quien ofreció la puede retirar, y mandar otra retira la anterior.
+    - **Fallo:** La tercera contraoferta se rechaza, y también una oferta iniciada por quien no es el activo o aceptar una ya cerrada. Si al aceptar a uno no le alcanzan las cartas, se cancela sin mover nada. Lo que quedó sin responder vence al terminar el turno.
 - [ ] **M19. Se puede comerciar y construir en cualquier orden.** (base §5, RF-15)
     - **Éxito:** Un puerto sirve en el mismo turno en que se construye.
     - **Fallo:** Se rechaza comerciar o construir antes de tirar los dados.
@@ -136,8 +136,8 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
 ### De a dos
 
 - [ ] **M33. Los neutrales reciben su pieza y nunca cartas.** (dos, RF-11)
-    - **Éxito:** Un camino propio da un camino neutral y un poblado propio, un poblado neutral. Pueden tener la Gran Ruta. Al empezar, la app pone sus poblados al azar en lugares válidos.
-    - **Fallo:** Si no hay lugar para el poblado neutral, va un camino. Si tampoco hay, no se pone nada y el turno sigue.
+    - **Éxito:** Un camino propio da un camino neutral y un poblado propio, un poblado neutral. Los caminos de *Construcción de carreteras* también dan uno cada uno. Pueden tener la Gran Ruta. Al empezar, la app pone sus poblados al azar en lugares válidos.
+    - **Fallo:** Si no hay lugar o piezas para el poblado neutral, va un camino. Si tampoco hay, no se pone nada y el turno sigue.
 - [ ] **M34. La tirada doble da dos números distintos.** (dos, RF-14)
     - **Éxito:** Cada tirada produce. Un 7 en la primera se resuelve antes de la segunda.
     - **Fallo:** Si el segundo número repite el primero, se tira de nuevo y el repetido no produce. Con mazo de dados, la carta repetida se aparta como usada, se saca otra y el "quedan 5" se cuenta igual.
@@ -161,10 +161,10 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
     - **Fallo:** Si falta uno solo para llegar a 3, un 7 no hace nada.
 - [ ] **M40. Si vence el turno, la compu tira y nada más.** (RF-08)
     - **Éxito:** Quien termina a tiempo no pierde nada.
-    - **Fallo:** Al vencer, la compu no construye ni comercia. Se pierde 1 carta de recurso al azar, si hay, y vuelve a la banca. Si el jugador ya había tirado, no se tira de nuevo, pero la carta se pierde igual. Con un 7, el ladrón va al desierto sin robar, o se queda ahí si ya estaba. Acciones a medias: los caminos que faltaban de *Construcción de carreteras* no se ponen, y un ladrón por Caballero sin mover va al desierto sin robar. De a dos: si falta la segunda tirada se hace, una pieza neutral pendiente va al azar a un lugar válido y, en un comercio forzado a medias, las 2 cartas a dar se eligen al azar.
+    - **Fallo:** Al vencer, la compu no construye ni comercia. Al final se pierde 1 carta de recurso al azar, si hay, y vuelve a la banca. Si salió un 7, el turno termina cuando se resuelve el descarte: el jugador no lo retoma. Si el jugador ya había tirado, no se tira de nuevo, pero la carta se pierde igual. Con un 7, el ladrón va al desierto sin robar, o se queda ahí si ya estaba. Acciones a medias: los caminos que faltaban de *Construcción de carreteras* no se ponen, y un ladrón por Caballero sin mover va al desierto sin robar. De a dos: si falta la segunda tirada se hace, una pieza neutral pendiente va al azar a un lugar válido y, en un comercio forzado a medias, las 2 cartas a dar se eligen al azar.
 - [ ] **M41. Si vence la colocación inicial, la compu elige un lugar válido.** (RF-08)
     - **Éxito:** Quien coloca a tiempo elige su lugar.
-    - **Fallo:** Al vencer, el poblado y el camino van al azar a un lugar válido, y la colocación sigue con el próximo.
+    - **Fallo:** Al vencer, el poblado y el camino van al azar a un lugar válido, y la colocación sigue con el próximo. No se pierde ninguna carta, pero suma para el reemplazo.
 - [ ] **M42. A la tercera vez seguida, la compu reemplaza al jugador.** (RF-08)
     - **Éxito:** Un turno jugado a tiempo vuelve la cuenta a cero. No contestar un descarte ajeno no suma.
     - **Fallo:** Tres turnos propios vencidos seguidos lo dejan como espectador. Un turno que vence después de tirar también suma. Si la compu reemplazó a todos los humanos, la partida se cierra y no suma al ranking.
@@ -191,14 +191,14 @@ La compu juega partidas enteras sola, muy rápido y sin pantalla. Sirve para enc
     - **Éxito:** Con el mismo azar y las mismas jugadas, el final es igual. Guardarla a la mitad y seguirla no cambia nada.
     - **Fallo:** No tiene uno propio: el cierre de golpe se prueba en A13.
 - [ ] **C06. La compu comercia sin trabarse.** (RF-19, RF-20)
-    - **Éxito:** Ofrece, acepta, contraoferta y usa la banca. En partidas por turnos responde al instante.
-    - **Fallo:** Si le rechazan una oferta, sigue su turno. En partidas por turnos no manda ofertas que lo frenen.
+    - **Éxito:** Ofrece, acepta, contraoferta y usa la banca. En partidas por turnos responde al instante. En vivo, a una oferta que también va a humanos contesta a los 10 segundos.
+    - **Fallo:** Si le rechazan una oferta, o en vivo nadie contesta en 30 segundos, sigue su turno. No hace más de 2 ofertas por turno en vivo. En partidas por turnos no manda ofertas que lo frenen.
 - [ ] **C07. La compu también responde fuera de su turno.** (modos de juego §5)
     - **Éxito:** Descarta cuando sale un 7 y contesta ofertas.
     - **Fallo:** Si no tiene las cartas que le piden, rechaza la oferta y la partida sigue.
 - [ ] **C08. La compu juega bien y rápido.** (RF-21, diseño §6)
-    - **Éxito:** En 1.000 partidas de 4, una compu contra tres jugadores que eligen jugadas válidas al azar gana al menos el 80 %.
-    - **Fallo:** Si una decisión tarda más de 2 s en el celular de referencia, o más de 1 s en el servidor, la prueba falla.
+    - **Éxito:** En 1.000 partidas de 4, una compu contra tres jugadores que eligen jugadas válidas al azar gana al menos el 80 %. En otras 1.000 contra tres con la estrategia simple del diseño, gana al menos el 35 %.
+    - **Fallo:** Si una decisión tarda más de 2 s en el celular de referencia, la prueba falla. El tiempo en el servidor se prueba en O29.
 
 ## 3. Online
 
@@ -234,14 +234,14 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Éxito:** Si llega antes del plazo, vale la jugada y no hay castigo.
     - **Fallo:** Si llega después, se rechaza y vale el vencimiento. Nunca valen los dos.
 - [ ] **O09. El 7 por turnos respeta los plazos.** (RF-10)
-    - **Éxito:** Se frena el reloj del activo, hay 12 horas para descartar, y el activo retoma con 4 horas como mínimo.
+    - **Éxito:** Se frena el reloj del activo, hay 12 horas para descartar, y el activo retoma con 4 horas como mínimo, salvo que su turno ya hubiera vencido.
     - **Fallo:** Si alguien no descarta a tiempo, se descarta al azar y la partida sigue.
 - [ ] **O10. El 7 en vivo no traba la partida.** (RF-04)
     - **Éxito:** Hay 1 minuto para descartar, y mientras tanto se frena el reloj de quien está jugando.
     - **Fallo:** Si alguien no elige, se descarta al azar y el juego sigue.
 - [ ] **O11. La pausa necesita a todos los conectados.** (RF-07)
-    - **Éxito:** Si todos votan que sí, se pausa. Cualquiera propone reanudar desde la pantalla principal y sigue cuando están todos los que no reemplazó la compu, con 2 minutos como mínimo.
-    - **Fallo:** Un no, o no votar en 1 minuto, deja la partida en marcha. Los desconectados hace más de 30 segundos (según la presencia, también si la app se cerró de golpe) y la compu no cuentan. Si falta alguno para volver, la partida sigue en pausa; si ese abandona, ya no hace falta. A los 30 días sin reanudar se cierra sola, sin ranking ni XP.
+    - **Éxito:** Si todos votan que sí, se pausa. Cualquiera propone reanudar desde la pantalla principal y sigue cuando están todos los que no reemplazó la compu, con 2 minutos como mínimo. Mientras se vota, el reloj está frenado. Con 7 días en pausa y 48 h de aviso, los presentes pueden seguir sin quien falta, que cobra 0.
+    - **Fallo:** Se rechaza pedirla con un solo humano conectado, dos veces entre turnos propios, en la colocación, durante un 7 o con una acción a medias. Un no, o no votar en 1 minuto, deja la partida en marcha. Los desconectados hace más de 30 segundos (según la presencia, también si la app se cerró de golpe) y la compu no cuentan. Si falta alguno para volver, la partida sigue en pausa; si ese abandona, ya no hace falta. A los 30 días sin reanudar se cierra sola, sin ranking ni XP.
 - [ ] **O12. Quien se desconecta puede volver.** (RF-09)
     - **Éxito:** Si vuelve antes de que venza su reloj, sigue jugando como si nada.
     - **Fallo:** Su reloj sigue corriendo. Si vence, pasa lo de M40. Al volver retoma su lugar, salvo que ya haya sido reemplazado. Si alguien abandona a propósito, la compu lo reemplaza.
@@ -256,7 +256,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Fallo:** Se rechaza entrar a una segunda partida en vivo.
 - [ ] **O15. Solo juegan juntas las versiones compatibles.** (RF-43)
     - **Éxito:** Con distinta `appVersion` se entra igual.
-    - **Fallo:** Con distinta `protocolVersion` no se entra al online hasta actualizar. En partidas por turnos, el reloj de quien no actualizó se frena 24 horas como máximo. Si para entonces no actualizó, lo reemplaza la compu, sin esperar tres turnos vencidos.
+    - **Fallo:** Con la `protocolVersion` anterior no se puede crear ni entrar a una partida nueva, y pasados los 7 días tampoco seguir las abiertas. El reloj de quien no actualizó corre igual: vence como cualquier turno y lo reemplazan recién a la tercera vez seguida.
 - [ ] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34)
     - **Éxito:** Avisan cuando te toca, cuando tenés que descartar, cuando te invitan sin tener la app abierta y, en partidas por turnos, cuando te llega una oferta de comercio. En vivo avisan que te toca o que tenés que descartar solo si la app está en segundo plano.
     - **Fallo:** Una oferta en vivo no manda aviso. Si el aviso no llega o no diste permiso, la partida igual aparece primera al abrir la app. El reloj no espera al aviso.
@@ -268,7 +268,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
     - **Fallo:** Una partida sin terminar no suma, una perdida no cobra los 50 de ganar y una contra la compu sola no cobra los 25 de online. Quien fue reemplazado por la compu no cobra nada.
 - [ ] **O19. Lo jugado sin internet se suma una sola vez.** (RF-40)
     - **Éxito:** Al volver la conexión se suma, y cuenta para ese día, no para el día en que se jugó.
-    - **Fallo:** Sincronizar dos veces no duplica. Pasados los 200 del día no suma más, hasta la medianoche de Argentina, también si las partidas contra la compu se jugaron con internet. Ese tope no toca lo que ya traía el primer invitado vinculado a la cuenta (A12); un segundo invitado vinculado a la misma cuenta sí entra con tope.
+    - **Fallo:** Sincronizar dos veces no duplica. Pasados los 200 del día no suma más hasta la medianoche de Argentina, y lo que sobra queda pendiente para los días siguientes, también si las partidas contra la compu se jugaron con internet. Ese tope no toca lo que ya traía el primer invitado vinculado a la cuenta (A12); un segundo invitado vinculado a la misma cuenta sí entra con tope.
 - [ ] **O20. Cada logro se desbloquea en su momento.** (RF-36, RF-39)
     - **Éxito:** Con 10 cartas robadas se desbloquea, con su premio, también si se le robaron a la compu. Se prueban los 10 logros, sus premios y las estadísticas.
     - **Fallo:** Con 9 todavía no, y uno ya desbloqueado no se repite.
@@ -277,19 +277,37 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 
 - [ ] **O21. Un vencimiento repetido o demorado no castiga dos veces.** (RF-08, arquitectura)
     - **Éxito:** El servidor recibe un aviso de vencimiento y lo aplica una vez.
-    - **Fallo:** Si el aviso llega dos veces, el segundo no hace nada. Si llega tarde, no afecta al turno siguiente. Un aviso de vencimiento que no viene de Cloud Tasks (sin su token) se rechaza.
+    - **Fallo:** Si el aviso llega dos veces, el segundo no hace nada. Si llega tarde, no afecta al turno siguiente. Un aviso de vencimiento o un barrido sin el token de Cloud Tasks o Cloud Scheduler se rechaza.
 - [ ] **O22. Un corte de internet no deja una jugada a medias.** (RF-02, RF-09)
     - **Éxito:** Si el servidor llegó a recibirla, al reconectarse se la ve hecha.
     - **Fallo:** Si no llegó, la partida sigue como estaba y se puede jugar de nuevo mientras quede tiempo.
 - [ ] **O23. Una sincronización cortada se completa después.** (RF-40, arquitectura)
-    - **Éxito:** Todo lo pendiente se suma y sale de la cola.
+    - **Éxito:** Todo lo pendiente llega al servidor y sale de la cola del celular; lo que pasa del tope diario queda pendiente en la cuenta.
     - **Fallo:** Si se corta a la mitad, lo que faltaba queda guardado en el celular y se manda en la próxima conexión, sin duplicar lo anterior.
 - [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura)
     - **Éxito:** Al volver, la partida sigue desde la última jugada aceptada, con 2 minutos como mínimo en vivo y 4 horas por turnos.
-    - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. Un turno que venció durante la caída no tiene castigo ni suma para el reemplazo: se reconoce porque el aviso de vencimiento llegó más de 1 minuto tarde o porque el servidor falló al procesar una jugada de ese jugador en los 2 minutos previos.
+    - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. Un turno que venció durante la caída no tiene castigo ni suma para el reemplazo: se reconoce porque hubo 3 minutos o más sin señal de vida, porque el vencimiento se procesó más de 1 minuto tarde o porque el servidor falló al procesar una jugada de ese jugador en los 2 minutos previos. Si se cayó y volvió antes del vencimiento, al vencer se devuelve ese tiempo, una sola vez.
 - [ ] **O25. Una versión nueva no cambia las partidas abiertas.** (RF-43, arquitectura)
     - **Éxito:** Una partida creada con las reglas de una versión sigue con esas reglas después de actualizar el servidor, y su estado guardado se migra y se lee bien. Una partida nueva usa las reglas nuevas.
     - **Fallo:** No se puede borrar del servidor una versión de reglas mientras haya partidas abiertas con ella: la prueba falla si alguna queda sin poder cargarse.
+- [ ] **O26. Un vencimiento perdido no congela la partida.** (RF-08, arquitectura)
+    - **Éxito:** Si el servidor se corta después de guardar la jugada y antes de crear la tarea, el barrido encuentra el turno vencido y la partida sigue.
+    - **Fallo:** Si la tarea y el barrido llegan a la vez, se aplica uno solo. También se prueba con la cola de tareas vacía, como después de un corte de facturación.
+- [ ] **O27. La presencia aguanta dos celulares y cierres de golpe.** (RF-07, arquitectura)
+    - **Éxito:** Con la misma cuenta en dos celulares, cerrar uno no la marca desconectada.
+    - **Fallo:** Al cerrarse el último, cuenta como desconectada recién a los 30 segundos. Si vuelve antes, no pasa nada.
+- [ ] **O28. Publicar una versión no corta una partida en vivo.** (RF-43, arquitectura)
+    - **Éxito:** Con el servidor nuevo, una partida en vivo con una app nueva y una vieja llega al final.
+    - **Fallo:** Al cumplirse los 7 días, la app vieja termina la partida en vivo activa, pero se le rechaza cualquier otra.
+- [ ] **O29. La compu decide rápido en el servidor.** (RF-21)
+    - **Éxito:** Cada decisión tarda menos de 1 segundo en Cloud Run.
+    - **Fallo:** Si alguna tarda más, la prueba falla. El arranque en frío se mide aparte.
+- [ ] **O30. El lobby no queda colgado.** (RF-44)
+    - **Éxito:** Si se va el creador, otro humano puede empezar. El orden de los jugadores lo sortea el servidor.
+    - **Fallo:** A las 24 horas sin empezar se cierra. Se rechaza que empiece o saque a alguien quien no es el creador, y entrar con el link de un lobby lleno o cerrado.
+- [ ] **O31. La cuenta y las amistades se manejan bien.** (RF-32, RF-45)
+    - **Éxito:** Se elige un nombre único y se puede cambiar. Una solicitud aceptada crea la amistad. Cerrar sesión y volver a entrar no pierde lo pendiente.
+    - **Fallo:** Se rechaza un nombre repetido, aunque cambien las mayúsculas, también si dos lo piden a la vez. Al eliminar la cuenta se borran sus datos, la compu la reemplaza en las partidas abiertas y en las terminadas figura como "Jugador eliminado". Un link de amistad vencido no agrega a nadie.
 
 ## 4. A mano en el celular
 

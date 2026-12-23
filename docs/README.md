@@ -10,7 +10,7 @@
 | [pantallas.md](pantallas.md) | Flujo detallado de las 8 pantallas v1 (celular horizontal) |
 | [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) | Maqueta interactiva de referencia de las 8 pantallas |
 | [plan-de-tests.md](plan-de-tests.md) | Qué hay que probar: reglas, compu contra compu, online y a mano |
-| [etapas.md](etapas.md) | Las 5 etapas de la v1, con sus requisitos, pantallas y pruebas |
+| [etapas.md](etapas.md) | Las 6 etapas de la v1 (de la 0 a la 5), con sus requisitos, pantallas y pruebas |
 | [decisiones/](decisiones/) | Registro de decisiones aceptadas (ADRs 0001–0003) |
 | [reglas/](reglas/) | Reglas del juego, como especificación para programar |
 

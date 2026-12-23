@@ -21,8 +21,18 @@
 - Requisito RNF-11 (rendimiento, Crashlytics y copia de seguridad) y pruebas C08, O25 y A14.
 - Arquitectura: presencia con Realtime Database, verificación de tokens, jugadas con `commandId` y `stateVersion`, versiones de reglas por partida, formato de `latest.json` y corte automático de gasto en \$5.
 - Reglas que faltaba definir: acciones a medias y *Duelo en la isla* al vencer el tiempo, mazo de dados con tirada doble, qué es público y qué es oculto, caída del servidor, pausa que vence a los 30 días, partida online con un solo humano y mínimo de calidad de la compu.
+- Reglas de las ofertas de comercio, del lobby y del orden de los jugadores.
+- Nombre de usuario, solicitudes de amistad, cerrar sesión y eliminar la cuenta.
+- Barrido por minuto con señal de vida del servidor, para que un vencimiento perdido no congele la partida y para detectar caídas.
+- Eventos filtrados por jugador, región del servidor y pasos para volver después de un corte de gasto.
+- Requisitos RF-44 y RF-45, y pruebas O26 a O31.
 
 ### Cambiado
+- No actualizar la app ya no frena el reloj ni reemplaza a las 24 h: la versión anterior sirve 7 días para las partidas abiertas.
+- La pausa pide 2 humanos conectados, y a los 7 días se puede seguir sin quien no vuelve.
+- La experiencia que pasa del tope diario queda pendiente en vez de perderse.
+- La compu también se mide contra una estrategia simple.
+- El primer APK (etapa 1) es solo de prueba, y RF-14, RF-19 y RF-21 se cierran en etapas posteriores.
 - El tablero y las piezas en 3D se arman por código, sin modelos generados aparte.
 - Al vincular Google, el invitado conserva toda su experiencia, sus logros y sus estadísticas, sin tope y una sola vez.
 - Jugar solo contra la compu es siempre sin internet y sin el bono de online.
@@ -40,6 +50,7 @@
 - Gran Ejército de a dos, cuando se descarta un Caballero, y ladrón que ya está en el desierto al vencer el tiempo.
 - Cómo medir la Gran Ruta Comercial cuando hay circuitos (`base.md` §11).
 - Datos de ejemplo de la maqueta que no seguían el diseño (XP, ranking y logros).
+- La presencia guarda cada conexión y la hora de la última, para poder medir los 30 segundos.
 
 ### Quitado
 - Alternativas repetidas en `arquitectura.md` (siguen en las decisiones 0002 y 0003).

@@ -94,7 +94,7 @@ El reglamento trae un tablero fijo dibujado (terrenos, números, puertos y posic
 ---
 
 ## 4. Colocación inicial
-1. Cada uno tira los dados; empieza el que saca más (el reglamento sugiere también que empiece el mayor; el FAQ dice que es solo una sugerencia).
+1. Cada uno tira los dados; empieza el que saca más (el reglamento sugiere también que empiece el mayor; el FAQ dice que es solo una sugerencia). **En la app** lo sortea el sistema ([diseño §4](../diseno.md#4-crear-una-partida-v1)).
 2. **Primera ronda (horario):** cada jugador pone 1 poblado y 1 camino pegado a ese poblado.
 3. **Segunda ronda (antihorario, "en serpiente"):** empieza el último de la primera ronda y termina el primero. Cada uno pone otro poblado y un camino pegado a **ese** poblado.
 4. El segundo poblado no tiene que estar conectado al primero, pero respeta la regla de distancia.

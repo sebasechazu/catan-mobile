@@ -195,7 +195,7 @@
                 <p class="text-slate-200 leading-relaxed">Para jugar online todos necesitan la misma versión. Hasta que actualices no podés entrar a tus partidas con amigos.</p>
                 <div class="bg-amber-400/15 border border-amber-300/40 rounded-xl p-3 space-y-1">
                   <div class="font-black text-amber-200">La banda del jueves: es tu turno</div>
-                  <div class="text-slate-200">Tu reloj está frenado. Te quedan <b class="text-white">23h 10m</b> para actualizar. Si no, la compu te reemplaza.</div>
+                  <div class="text-slate-200">Tu turno sigue corriendo: te quedan <b class="text-white">23h 10m</b>. Si vence, la compu juega en tu contra.</div>
                 </div>
                 <button type="button" onclick="simulateUpdate()" class="retro-btn w-full h-10 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl border-2 border-amber-600">Actualizar (abre el navegador)</button>
                 <button type="button" onclick="closeUpdateModal()" class="retro-btn w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold py-2 rounded-xl border border-white/15">Ahora no</button>
@@ -1930,7 +1930,7 @@
       const locked = state.updateRequired;
       document.getElementById('home-update-bar').classList.toggle('hidden', !locked);
       document.getElementById('home-meta-jueves').textContent = locked
-        ? 'Por turnos • Reloj frenado • 23h 10m para actualizar'
+        ? 'Por turnos • Actualizá para jugar • quedan 23h 10m'
         : 'Por turnos • 4 jugadores • Quedan 17h 20m';
       [['jueves', 'Jugar'], ['martin', 'Reanudar'], ['domingo', 'Ver']].forEach(([k, label]) => {
         const btn = document.getElementById(`home-btn-${k}`);
