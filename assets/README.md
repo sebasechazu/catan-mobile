@@ -88,18 +88,21 @@ Los números de los títulos, como "Faltan (5)", no se cambian: dicen cuántas f
 
 | Tipo | Sirven | Para rehacer | Faltan |
 |---|---|---|---|
-| [Cartas](#cartas) | 0 | 3 | 5 |
-| [Recursos](#recursos) | 2 | 3 | 0 |
-| [Piezas en imagen](#piezas-en-imagen) | 3 | 2 | 0 |
+| [Cartas](#cartas) | 8 | 0 | 0 |
+| [Recursos](#recursos) | 5 | 0 | 0 |
+| [Piezas en imagen](#piezas-en-imagen) | 5 | 0 | 0 |
 | [Avatares](#avatares) | 0 | 0 | 14 |
-| [Icono de la app y de las notificaciones](#icono-de-la-app-y-de-las-notificaciones) | 0 | 0 | 2 |
+| [Icono de la app y de las notificaciones](#icono-de-la-app-y-de-las-notificaciones) | 2 | 0 | 0 |
 | [Efectos de sonido](#efectos-de-sonido) | 0 | 0 | 13 |
 | [Iconos propios](#iconos-propios) | 3 | 0 | 0 |
-| **Total** | **8** | **8** | **34** |
+| **Total** | **23** | **0** | **27** |
 
 **A tener en cuenta**
 - **Modelos 3D:** no se generan. Las piezas y los terrenos se arman por código ([más abajo](#se-arma-al-programar)).
 - **Sonidos:** el diseño nombra 8 y pide efectos "para todas las acciones". Los otros 5 salen de las reglas.
+- **Estado de la generación (2026-12-23, 08:10 ART):** se completaron y verificaron **15 assets** (3 recursos, 2 piezas, las 8 cartas, `icono_app.png` e `icono_notificacion.svg`). Quedan **27 pendientes**:
+  - **14 avatares:** pausados por límite de cuota del generador de imágenes (`HTTP 429 RESOURCE_EXHAUSTED`), reinicio estimado en **~4 h 56 min** (aprox. `2026-12-23 13:00 ART`). Al retomar: generar `avatar_barba.png` usando `assets/piezas/ladron.png` como referencia, luego los otros 13 usando `avatar_barba.png` (y sumar `assets/recursos/oveja.png` para `avatar_oveja.png`). Los avatares no se recortan (fondo liso azul grisáceo, mínimo 512×512 PNG).
+  - **13 efectos de sonido (`.ogg`):** pendientes porque el entorno no tiene `ffmpeg`, `sox` ni `oggenc` para codificar Vorbis `.ogg` mono a 44,1 kHz.
 
 ## Cartas
 
@@ -110,18 +113,18 @@ En `assets/cartas/`. PNG vertical, proporción `3:4`, 768 × 1024 píxeles como 
 ### Para rehacer (3)
 | Archivo | Para qué | Qué tiene mal | Descripción | Estado |
 |---|---|---|---|---|
-| `carta_caballero.png` | Carta Caballero ([base §10](../docs/reglas/base.md#10-cartas-de-desarrollo)) | Agujeros en el penacho, el escudo y debajo de la armadura | *un caballero cabezón y simpático con armadura plateada de bordes dorados, penacho rojo en el casco, espada de madera en una mano y escudo redondo de madera maciza en la otra, parado sobre una base redonda crema.* | Pendiente |
-| `carta_carreteras.png` | Carta Construcción de carreteras (base §10) | Apaisada (259 × 212) y sin el marco | *una colina baja y verde con un camino de adoquines que serpentea, un puente chico de tablas, flores chicas y un cartel de madera con dos flechas lisas.* | Pendiente |
-| `carta_desarrollo_dorso.png` | Dorso de las cartas de desarrollo: mano y mazo ([pantallas §5](../docs/pantallas.md)) | Es la más chica (130 × 143) y no tiene la proporción de los frentes | Este no lleva el texto base, es el pedido completo: *Dorso de carta de juego de mesa vertical, proporción 3:4, que ocupa toda la imagen de borde a borde, con las esquinas exteriores rectas. Fondo violeta con arabescos en relieve, marco dorado con esquinas ornamentadas y una rosa de los vientos dorada en el centro. Estilo 3D juguete, simétrico, sin texto ni logos.* | Pendiente |
+| `carta_caballero.png` | Carta Caballero ([base §10](../docs/reglas/base.md#10-cartas-de-desarrollo)) | Agujeros en el penacho, el escudo y debajo de la armadura | *un caballero cabezón y simpático con armadura plateada de bordes dorados, penacho rojo en el casco, espada de madera en una mano y escudo redondo de madera maciza en la otra, parado sobre una base redonda crema.* | Listo |
+| `carta_carreteras.png` | Carta Construcción de carreteras (base §10) | Apaisada (259 × 212) y sin el marco | *una colina baja y verde con un camino de adoquines que serpentea, un puente chico de tablas, flores chicas y un cartel de madera con dos flechas lisas.* | Listo |
+| `carta_desarrollo_dorso.png` | Dorso de las cartas de desarrollo: mano y mazo ([pantallas §5](../docs/pantallas.md)) | Es la más chica (130 × 143) y no tiene la proporción de los frentes | Este no lleva el texto base, es el pedido completo: *Dorso de carta de juego de mesa vertical, proporción 3:4, que ocupa toda la imagen de borde a borde, con las esquinas exteriores rectas. Fondo violeta con arabescos en relieve, marco dorado con esquinas ornamentadas y una rosa de los vientos dorada en el centro. Estilo 3D juguete, simétrico, sin texto ni logos.* | Listo |
 
 ### Faltan (5)
 | Archivo | Para qué | Descripción | Estado |
 |---|---|---|---|
-| `carta_abundancia.png` | Carta Año de abundancia (base §10) | *un cuerno de la abundancia dorado del que salen troncos, ladrillos, un ovillo de lana blanca, espigas de trigo y piedras grises.* | Pendiente |
-| `carta_monopolio.png` | Carta Monopolio (base §10) | *un cofre dorado abierto y desbordado de troncos, ladrillos, ovillos de lana, espigas de trigo y piedras grises, con una corona dorada apoyada encima.* | Pendiente |
-| `carta_punto_victoria.png` | Carta Punto de victoria (base §10) | *un trofeo dorado con una estrella en relieve, sobre un pedestal chico, con hojas de laurel a los costados.* | Pendiente |
-| `gran_ruta.png` | Carta especial Gran Ruta Comercial ([base §11](../docs/reglas/base.md#11-gran-ruta-comercial-2-puntos)): resumen de rivales y fin de partida | *un camino largo de adoquines que cruza un bosque, un campo y una montaña hasta una bandera dorada, visto desde arriba en diagonal.* | Pendiente |
-| `gran_ejercito.png` | Carta especial Gran Ejército ([base §12](../docs/reglas/base.md#12-gran-ejército-2-puntos)): resumen de rivales y fin de partida | *tres caballeros cabezones y simpáticos con armadura plateada de bordes dorados y penacho rojo, parados en fila, con un estandarte dorado liso detrás.* | Pendiente |
+| `carta_abundancia.png` | Carta Año de abundancia (base §10) | *un cuerno de la abundancia dorado del que salen troncos, ladrillos, un ovillo de lana blanca, espigas de trigo y piedras grises.* | Listo |
+| `carta_monopolio.png` | Carta Monopolio (base §10) | *un cofre dorado abierto y desbordado de troncos, ladrillos, ovillos de lana, espigas de trigo y piedras grises, con una corona dorada apoyada encima.* | Listo |
+| `carta_punto_victoria.png` | Carta Punto de victoria (base §10) | *un trofeo dorado con una estrella en relieve, sobre un pedestal chico, con hojas de laurel a los costados.* | Listo |
+| `gran_ruta.png` | Carta especial Gran Ruta Comercial ([base §11](../docs/reglas/base.md#11-gran-ruta-comercial-2-puntos)): resumen de rivales y fin de partida | *un camino largo de adoquines que cruza un bosque, un campo y una montaña hasta una bandera dorada, visto desde arriba en diagonal.* | Listo |
+| `gran_ejercito.png` | Carta especial Gran Ejército ([base §12](../docs/reglas/base.md#12-gran-ejército-2-puntos)): resumen de rivales y fin de partida | *tres caballeros cabezones y simpáticos con armadura plateada de bordes dorados y penacho rojo, parados en fila, con un estandarte dorado liso detrás.* | Listo |
 
 Las dos cartas especiales están en los componentes de las reglas. La maqueta las muestra solo con texto.
 
@@ -136,9 +139,9 @@ En `assets/recursos/`. PNG cuadrado con fondo transparente, 1024 × 1024 píxele
 ### Para rehacer (3)
 | Archivo | Para qué | Qué tiene mal | Descripción | Fondo | Estado |
 |---|---|---|---|---|---|
-| `oveja.png` | Lana: mano, comercio, descarte, puertos y portada | Le falta la parte de abajo del cuerpo: las patas quedaron sueltas. Es chica para la portada | *una oveja regordeta y sonriente, lana blanca en bolitas, cara y orejas color crema, cachetes rosados, cuatro patas cortas bien unidas al cuerpo.* | verde `#00ff00` | Pendiente |
-| `mineral.png` | Mineral: mano, comercio, descarte y puertos | Base mordida, con restos de sombra sueltos | *una pila de piedras grises facetadas de distintos tamaños, con brillos plateados y la base entera y pareja.* | verde `#00ff00` | Pendiente |
-| `ladrillo.png` | Arcilla: mano, comercio, descarte, puertos y portada | El recorte está bien, pero es chico para la portada (156 × 156) | *dos ladrillos macizos de arcilla naranja, uno encima del otro y un poco girado, con un rectángulo hundido en cada cara y bordes gastados.* | celeste `#0ea5e9` | Pendiente |
+| `oveja.png` | Lana: mano, comercio, descarte, puertos y portada | Le falta la parte de abajo del cuerpo: las patas quedaron sueltas. Es chica para la portada | *una oveja regordeta y sonriente, lana blanca en bolitas, cara y orejas color crema, cachetes rosados, cuatro patas cortas bien unidas al cuerpo.* | verde `#00ff00` | Listo |
+| `mineral.png` | Mineral: mano, comercio, descarte y puertos | Base mordida, con restos de sombra sueltos | *una pila de piedras grises facetadas de distintos tamaños, con brillos plateados y la base entera y pareja.* | verde `#00ff00` | Listo |
+| `ladrillo.png` | Arcilla: mano, comercio, descarte, puertos y portada | El recorte está bien, pero es chico para la portada (156 × 156) | *dos ladrillos macizos de arcilla naranja, uno encima del otro y un poco girado, con un rectángulo hundido en cada cara y bordes gastados.* | celeste `#0ea5e9` | Listo |
 
 ## Piezas en imagen
 
@@ -149,8 +152,8 @@ En `assets/piezas/`. Para el menú Construir, el reglamento y el tutorial, y com
 ### Para rehacer (2)
 | Archivo | Para qué | Qué tiene mal | Descripción | Fondo | Estado |
 |---|---|---|---|---|---|
-| `ladron.png` | Ladrón ([base §7](../docs/reglas/base.md#7-el-7-y-el-ladrón)) | Recorte roto en las botas y en la base | *un ladrón cabezón y simpático con capucha y capa gris oscuro, antifaz negro, una bolsita de arpillera en la mano, botas negras completas, parado sobre una base redonda gris.* | verde `#00ff00` | Pendiente |
-| `ciudad.png` | Ciudad ([base §9](../docs/reglas/base.md#9-construcción-y-costos)) | Agujeros en ventanas y puerta, y mucho más detallada que el poblado | *una torre y una casa pegadas, que juntas representan una ciudad chica, con paredes crema lisas, techos rojos simples, pocas ventanas oscuras y una puerta de madera, con el mismo nivel de detalle que una casita de juguete.* | verde `#00ff00` | Pendiente |
+| `ladron.png` | Ladrón ([base §7](../docs/reglas/base.md#7-el-7-y-el-ladrón)) | Recorte roto en las botas y en la base | *un ladrón cabezón y simpático con capucha y capa gris oscuro, antifaz negro, una bolsita de arpillera en la mano, botas negras completas, parado sobre una base redonda gris.* | verde `#00ff00` | Listo |
+| `ciudad.png` | Ciudad ([base §9](../docs/reglas/base.md#9-construcción-y-costos)) | Agujeros en ventanas y puerta, y mucho más detallada que el poblado | *una torre y una casa pegadas, que juntas representan una ciudad chica, con paredes crema lisas, techos rojos simples, pocas ventanas oscuras y una puerta de madera, con el mismo nivel de detalle que una casita de juguete.* | verde `#00ff00` | Listo |
 
 ## Avatares
 
@@ -197,8 +200,8 @@ En `assets/app/`. Cada fila trae el pedido completo, sin texto base. Ningún doc
 ### Faltan (2)
 | Archivo | Para qué | Formato | Descripción | Estado |
 |---|---|---|---|---|
-| `icono_app.png` | Icono en el celular | PNG cuadrado con fondo transparente, 1024 × 1024 píxeles. El dibujo entra en un círculo central de 610 píxeles de diámetro, porque cada celular lo recorta con otra forma. Detrás, la app pone un fondo celeste liso | *Icono de juego para celular, 3D estilo juguete de vinilo: la cabeza de una oveja blanca sonriente asomada detrás de un ladrillo naranja. Muy simple, se tiene que entender en chico. Sobre un fondo liso verde #00ff00, sin sombra en el piso, sin texto ni logos.* | Pendiente |
-| `icono_notificacion.svg` | Avisos de "es tu turno", descarte e invitaciones | SVG con `viewBox="0 0 24 24"`, **relleno de un solo color, blanco**, sin grises ni degradados, sin imágenes adentro. Los ojos y el fondo son transparentes | *Silueta plana y muy simple de la cabeza de una oveja de frente, un solo color, formas gruesas, sin detalles finos.* | Pendiente |
+| `icono_app.png` | Icono en el celular | PNG cuadrado con fondo transparente, 1024 × 1024 píxeles. El dibujo entra en un círculo central de 610 píxeles de diámetro, porque cada celular lo recorta con otra forma. Detrás, la app pone un fondo celeste liso | *Icono de juego para celular, 3D estilo juguete de vinilo: la cabeza de una oveja blanca sonriente asomada detrás de un ladrillo naranja. Muy simple, se tiene que entender en chico. Sobre un fondo liso verde #00ff00, sin sombra en el piso, sin texto ni logos.* | Listo |
+| `icono_notificacion.svg` | Avisos de "es tu turno", descarte e invitaciones | SVG con `viewBox="0 0 24 24"`, **relleno de un solo color, blanco**, sin grises ni degradados, sin imágenes adentro. Los ojos y el fondo son transparentes | *Silueta plana y muy simple de la cabeza de una oveja de frente, un solo color, formas gruesas, sin detalles finos.* | Listo |
 
 ## Efectos de sonido
 
