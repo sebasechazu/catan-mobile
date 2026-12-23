@@ -16,6 +16,7 @@ Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las
 - **Android en Kotlin nativo** (Jetpack Compose + SceneView/Filament para 3D). Ver [ADR 0001](decisiones/0001-android-kotlin.md) y [ADR 0002](decisiones/0002-motor-3d.md).
 - **Versión mínima de Android:** **API 28 (Android 9.0)**.
 - **Backend online:** Firebase Blaze (alerta de presupuesto en \$1) + Cloud Run en Kotlin/JVM. Ver [ADR 0003](decisiones/0003-backend-firebase-cloud-run.md) y [arquitectura.md](arquitectura.md).
+- **Identificador de la app** (`applicationId`): `com.ovejasyladrillos`. Es interno: en el celular se lee "Ovejas y Ladrillos". No se cambia después de repartir la app, porque Android la tomaría como otra distinta y se perderían los datos locales.
 - Solo celular en **horizontal** (tablet queda para más adelante).
 - Solo **español**.
 - **Rendimiento mínimo:** el tablero se mueve a 30 cuadros por segundo o más en un celular de referencia con Android 9 y 3 GB de RAM, la app arranca en menos de 5 s y el APK pesa menos de 80 MB.

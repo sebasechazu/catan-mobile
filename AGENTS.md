@@ -3,7 +3,7 @@
 *Ovejas y Ladrillos* es un juego de estrategia tipo Catán para Android (en español, gratis, distribución por APK en GitHub Releases). **Actualmente el repositorio solo contiene especificación/documentación (todavía no hay código).**
 
 ## Stack decidido
-- **Cliente Android:** Kotlin nativo, `minSdk = 28` (Android 9.0), orientación **horizontal**, Jetpack Compose + SceneView (Filament) para 3D. Ver [ADR 0001](docs/decisiones/0001-android-kotlin.md) y [ADR 0002](docs/decisiones/0002-motor-3d.md).
+- **Cliente Android:** Kotlin nativo, `applicationId = "com.ovejasyladrillos"` (no cambiarlo), `minSdk = 28` (Android 9.0), orientación **horizontal**, Jetpack Compose + SceneView (Filament) para 3D. Ver [ADR 0001](docs/decisiones/0001-android-kotlin.md) y [ADR 0002](docs/decisiones/0002-motor-3d.md).
 - **Motor de reglas e IA:** módulo Kotlin puro (`catan-core`), sin dependencias de Android, compartido entre app (offline) y servidor (online).
 - **Backend online:** Firebase Blaze (alerta de \$1 y corte automático en \$5) + Cloud Run (Ktor + `catan-core` en Kotlin/JVM) + Cloud Tasks + Cloud Scheduler + FCM + Realtime Database (solo presencia) + Crashlytics + Firebase Hosting (`latest.json` y App Links). Ver [ADR 0003](docs/decisiones/0003-backend-firebase-cloud-run.md).
 

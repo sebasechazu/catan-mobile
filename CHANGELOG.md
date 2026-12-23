@@ -26,6 +26,7 @@
 - Barrido por minuto con señal de vida del servidor, para que un vencimiento perdido no congele la partida y para detectar caídas.
 - Eventos filtrados por jugador, región del servidor y pasos para volver después de un corte de gasto.
 - Requisitos RF-44 y RF-45, y pruebas O26 a O31.
+- Identificador de la app (`com.ovejasyladrillos`), secretos de GitHub Actions y lo que necesita la etapa 0 (Firebase en el plan pago y un celular modesto).
 
 ### Cambiado
 - No actualizar la app ya no frena el reloj ni reemplaza a las 24 h: la versión anterior sirve 7 días para las partidas abiertas.
@@ -55,6 +56,7 @@
 - *Duelo en la isla* según el reglamento oficial: neutrales primero y en lugares fijos, fichas también por los poblados iniciales y en cualquier momento del turno propio, y Gran Ejército que queda afuera si hay empate al descartar un Caballero.
 - Desde cuándo cuentan las 48 h para seguir sin quien no vuelve de una pausa, y recién con notificaciones push (`RF-07` y `O11` cierran en la etapa 5).
 - `RF-36` y `RF-39` cierran en la etapa 3, junto con su prueba `O20`.
+- La revancha online se prueba en la etapa 3, donde se construye, y no recién en la 5.
 
 ### Quitado
 - Alternativas repetidas en `arquitectura.md` (siguen en las decisiones 0002 y 0003).
