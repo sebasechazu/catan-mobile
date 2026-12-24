@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -83,6 +84,7 @@ import ovejasyladrillos.app.tablero.ROBBER_TIME
 import ovejasyladrillos.app.tablero.rememberBoardCameraState
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.GameCommand
+import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.Resource
@@ -93,9 +95,8 @@ private const val MOVE_PAUSE = 1_000L
 private const val ANSWER_PAUSE = 500L
 private const val BUBBLE_MIN = 1_800L
 private const val BUBBLE_REST = 1_000L
-/** El robo: cuánto se muestra la carta, cuánto vuela y cuánto más queda el aviso. */
+/** El robo: cuánto se muestra la carta antes de volar y cuánto más queda el aviso. */
 private const val SHOW_CARD = 450L
-private const val FLIGHT_TIME = 550
 private const val NOTICE_TIME = 1_500L
 private const val SHOWN_LOG = 30
 /** Que se vea la jugada que ganó antes de abrir el final. */
@@ -151,11 +152,37 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
             theftNotice = theft.notice()
             // Quien participó llega a ver qué carta es.
             if (theft.resource != null) delay(SHOW_CARD)
-            flight.animateTo(1f, tween(FLIGHT_TIME))
+            flight.animateTo(1f, tween(listOf(theft.card).flightTime(), easing = LinearEasing))
             arrived = theft.id
             flying = null
             withTimeoutOrNull(NOTICE_TIME) { snapshotFlow { match.theft }.first { it?.id != arrived } }
             theftNotice = null
+        }
+    }
+
+    // Las demás cartas: las que se cambian, se descartan, se compran o se juegan.
+    var movesDone by remember { mutableStateOf(match.moves?.id) }
+    var step by remember { mutableStateOf<CardStep?>(null) }
+    var cardNotice by remember { mutableStateOf<PlaceNotice?>(null) }
+    val stepProgress = remember { Animatable(0f) }
+    LaunchedEffect(match) {
+        snapshotFlow { match.moves }.filterNotNull().filter { it.id != movesDone }.collect { moves ->
+            for (next in moves.steps) {
+                stepProgress.snapTo(0f)
+                step = next
+                val time = when (next) {
+                    is CardStep.Fly -> next.cards.flightTime()
+                    is CardStep.Show -> {
+                        val text = GameEvent.DevCardPlayed(next.player, next.card).describe(names, me, next.player)
+                        cardNotice = text?.let { PlaceNotice(emptyList(), it.text) }
+                        SHOW_TIME
+                    }
+                }
+                stepProgress.animateTo(1f, tween(time, easing = LinearEasing))
+            }
+            step = null
+            cardNotice = null
+            movesDone = moves.id
         }
     }
 
@@ -166,8 +193,8 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     LaunchedEffect(view.stateVersion) {
         val command = withContext(Dispatchers.Default) { match.nextCommand() } ?: return@LaunchedEffect
         delay(if (view.tradeOffer != null) ANSWER_PAUSE else MOVE_PAUSE)
-        // Que se vea el robo entero antes de seguir.
-        snapshotFlow { match.theft?.id == arrived }.first { it }
+        // Que se vea el robo entero, y que lleguen todas las cartas, antes de seguir.
+        snapshotFlow { match.theft?.id == arrived && match.moves?.id == movesDone }.first { it }
         check(match.play(command) == null) { "La compu hizo una jugada inválida: $command" }
         sounds?.play(match.lastSounds)
     }
@@ -219,10 +246,15 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                     onChoose = { chosen = it },
                     modifier = Modifier.fillMaxSize(),
                 )
-                PlaceSign(notice ?: theftNotice, Modifier.align(Alignment.TopCenter))
+                PlaceSign(notice ?: theftNotice ?: cardNotice, Modifier.align(Alignment.TopCenter))
                 val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, detail, { detail = it }, insets)
-                flying?.let { StolenCard(it, view, { flight.value }, insets) }
+                Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, match.moves?.takeIf { it.id != movesDone }, detail, { detail = it }, insets)
+                flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { flight.value }, insets) }
+                when (val current = step) {
+                    is CardStep.Fly -> FlyingCards(current.cards, view, { stepProgress.value }, insets)
+                    is CardStep.Show -> ShownCard(current, view, { stepProgress.value }, insets)
+                    null -> Unit
+                }
             }
             // Los botones que se van bajan y los nuevos suben.
             AnimatedContent(
@@ -404,7 +436,7 @@ private fun RowScope.Actions(match: Match, play: (GameCommand) -> Unit, onBuild:
     MainButton("Terminar", { play(GameCommand.EndTurn(me)) }, size, canAct, color = Ui.Red, icon = R.drawable.icono_terminar)
 }
 
-/** El cartelito de arriba: qué pieza toca colocar, o el último robo. No recibe toques. */
+/** El cartelito de arriba: qué pieza toca colocar, el último robo o la carta que se jugó. No recibe toques. */
 @Composable
 private fun PlaceSign(notice: PlaceNotice?, modifier: Modifier) {
     // Mientras se va, sigue mostrando lo último.

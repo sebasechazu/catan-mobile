@@ -47,6 +47,10 @@ class Match(start: GameState, private val rng: SeededRng) {
     var theft by mutableStateOf<Theft?>(null)
         private set
 
+    /** Las cartas que se movieron en la última jugada que movió alguna. */
+    var moves by mutableStateOf<CardMoves?>(null)
+        private set
+
     /** Lo que fue pasando, de lo más viejo a lo más nuevo. */
     val log = mutableStateListOf<LogLine>()
 
@@ -74,6 +78,8 @@ class Match(start: GameState, private val rng: SeededRng) {
             if (event is GameEvent.CardStolen) theft = event.seenBy(human, names, id = (theft?.id ?: 0) + 1)
             event.describe(names, human, active)?.let(log::add)
         }
+        val steps = result.events.cardSteps(human)
+        if (steps.isNotEmpty()) moves = CardMoves((moves?.id ?: 0) + 1, steps)
         banter.after(result.events, active, state.players.indices.map(state::totalPoints))?.let { said = it }
         lastSounds = result.events.flatMap { it.sounds }.distinct()
         if (log.size > MAX_LOG) log.removeRange(0, log.size - MAX_LOG)

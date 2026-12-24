@@ -30,7 +30,7 @@ enum class Sound(@param:RawRes val file: Int, val millis: Long, val wait: Long =
     STEAL(R.raw.robo, 400),
     WOOD(R.raw.construir_madera, 400, wait = PREPARE_TIME + LANDING_TIME),
     STONE(R.raw.construir_piedra, 700, wait = PREPARE_TIME + LANDING_TIME),
-    CARD(R.raw.carta_desarrollo, 350),
+    CARD(R.raw.carta_desarrollo, SHOW_TIME.toLong()),
     TRADE(R.raw.comercio, 400),
     TURN(R.raw.terminar_turno, 350),
     VICTORY(R.raw.victoria, 0),

@@ -71,12 +71,13 @@ internal fun corners(players: Int, me: Int): Map<Int, Corner> =
 
 private val SEATS = listOf(Corner.BOTTOM_START, Corner.TOP_START, Corner.TOP_END, Corner.BOTTOM_END)
 
-/** Los jugadores en las esquinas del tablero, con lo que dice [said]. [flying] es la carta robada que todavía no llegó. El detalle de [selected] se abre al lado de su ficha. */
+/** Los jugadores en las esquinas del tablero, con lo que dice [said]. [flying] es la carta robada y [moves] las otras que todavía no llegaron. El detalle de [selected] se abre al lado de su ficha. */
 @Composable
 internal fun BoxScope.Seats(
     view: PlayerGameView,
     said: Said?,
     flying: Theft?,
+    moves: CardMoves?,
     selected: Int?,
     onSelect: (Int?) -> Unit,
     modifier: Modifier = Modifier,
@@ -102,7 +103,7 @@ internal fun BoxScope.Seats(
                 horizontalAlignment = if (corner.isStart) Alignment.Start else Alignment.End,
             ) {
                 if (!corner.isTop) SeatPopups(view, player, corner, isOpen, phrase) { onSelect(null) }
-                PlayerSeat(view, player, view.shownCards(player, flying), corner, isOpen) { onSelect(if (isOpen) null else player) }
+                PlayerSeat(view, player, view.shownCards(player, flying, moves), corner, isOpen) { onSelect(if (isOpen) null else player) }
                 if (corner.isTop) SeatPopups(view, player, corner, isOpen, phrase) { onSelect(null) }
             }
         }
