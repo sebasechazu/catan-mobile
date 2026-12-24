@@ -96,6 +96,7 @@ internal object Ui {
     val Green = Color(0xFF059669)
     val Blue = Color(0xFF0369A1)
     val Purple = Color(0xFF9333EA)
+    val Orange = Color(0xFFC2560C)
     val Red = Color(0xFFE11D48)
     val Shape = RoundedCornerShape(12.dp)
 }

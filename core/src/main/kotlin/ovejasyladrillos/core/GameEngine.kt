@@ -16,14 +16,21 @@ public object GameEngine {
             BoardType.RANDOM -> BoardFactory.random(rng)
             BoardType.BEGINNER -> BoardFactory.beginner()
         }
+        val isDuel = playerIds.size == 2
+        val tokens = if (isDuel) Rules.STARTING_TOKENS else 0
+        val neutralSettlements = Rules.NEUTRAL_STARTS
+            .mapIndexed { i, vertex -> vertex to Building(playerIds.size + i) }
+            .toMap()
         return GameState(
             config = config,
             board = board,
-            players = rng.shuffled(playerIds).map { PlayerState(it) },
+            players = rng.shuffled(playerIds).map { PlayerState(it, tokens = tokens) },
             bank = ResourceCounts.build { Rules.CARDS_PER_RESOURCE },
             devDeck = rng.shuffled(Rules.DEV_DECK),
             diceDeck = if (config.diceMode == DiceMode.DECK) rng.shuffled(Rules.DICE_DECK) else emptyList(),
             robber = board.desert,
+            buildings = if (isDuel) neutralSettlements else emptyMap(),
+            robberActive = !config.delayedRobber,
         )
     }
 

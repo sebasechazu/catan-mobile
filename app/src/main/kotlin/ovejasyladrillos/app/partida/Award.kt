@@ -15,7 +15,9 @@ internal fun GameEvent.award(human: Int, names: List<String>, id: Int): Award? {
         else -> return null
     }
     if (player == null) return null
-    return Award(id, player, image, "${describe(names, human, player)!!.text}: +2 PV")
+    val text = describe(names, human, player)!!.text
+    // Un neutral no gana, así que sus puntos no importan.
+    return Award(id, player, image, if (player in names.indices) "$text: +2 PV" else text)
 }
 
 /** El aviso de arriba. */

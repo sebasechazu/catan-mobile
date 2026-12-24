@@ -110,6 +110,8 @@ class BotTest {
             "CardsDiscarded", "CityBuilt", "BankTraded", "TradeOffered", "TradeCountered", "TradeRejected",
             "TradeCompleted", "LongestRoadChanged", "LargestArmyChanged",
             "KNIGHT", "ROAD_BUILDING", "YEAR_OF_PLENTY", "MONOPOLY",
+            "NeutralSettlementPlaced", "NeutralRoadPlaced", "ForcedTradeGiven", "TokensPaid", "TokensGained",
+            "RobberActivated",
         )
         assertEquals(emptyList(), expected.filter { (seen[it] ?: 0) < 5 }, "$seen")
     }
@@ -199,6 +201,15 @@ class BotTest {
     }
 
     @Test
+    fun `en Duelo en la isla le gana al menos el 80 por ciento a un jugador al azar`() {
+        val wins = winsOutOfThousand(listOf("compu", "a")) { seed ->
+            val random = RandomPlayer(SeededRng(seed + 1_000_000));
+            { state, _ -> random.nextCommand(state) }
+        }
+        assertTrue(wins >= 800, "Ganó $wins de 1.000")
+    }
+
+    @Test
     fun `cada decision tarda mucho menos de dos segundos`() {
         var slowest = 0L
         for (seed in 0L until 40L) {
@@ -214,12 +225,12 @@ class BotTest {
         assertTrue(slowest < 1_000_000_000, "Tardó ${slowest / 1_000_000} ms")
     }
 
-    /** Partidas de 4, con la compu en un asiento sorteado. */
-    private fun winsOutOfThousand(rival: (Long) -> Seat): Int {
+    /** Partidas de 4, si no se dice otra cosa, con la compu en un asiento sorteado. */
+    private fun winsOutOfThousand(ids: List<String> = listOf("compu", "a", "b", "c"), rival: (Long) -> Seat): Int {
         val wins = AtomicInteger()
         LongStream.range(0, 1_000).parallel().forEach { seed ->
             val rng = SeededRng(seed)
-            val start = GameEngine.newGame(GameConfig(), listOf("compu", "a", "b", "c"), rng)
+            val start = GameEngine.newGame(GameConfig(), ids, rng)
             val opponent = rival(seed)
             val end = playOut(seed, start, rng, seat = { state, i -> if (state.players[i].id == "compu") bot else opponent })
             if (end.players[end.winner!!].id == "compu") wins.incrementAndGet()

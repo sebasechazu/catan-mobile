@@ -46,6 +46,9 @@ public data class Board(val tiles: List<HexTile>, val ports: List<Port>) {
 
     public fun portAt(vertex: VertexId): Port? = portByVertex[vertex]
 
+    /** Si [vertex] toca el mar. */
+    public fun isCoastal(vertex: VertexId): Boolean = tilesAt(vertex).size < vertex.hexes.size
+
     public fun edgesAt(vertex: VertexId): List<EdgeId> = edgesByVertex[vertex].orEmpty()
 
     /** Vértices a un camino de distancia. */

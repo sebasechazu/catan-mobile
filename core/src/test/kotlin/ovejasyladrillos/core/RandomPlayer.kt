@@ -15,6 +15,8 @@ class RandomPlayer(private val rng: Rng) {
                 val victims = state.robberVictims(me, hex).filterNot { state.players[it].hand.isEmpty }
                 GameCommand.MoveRobber(me, hex, if (victims.isEmpty()) null else pick(victims))
             }
+            is Phase.PlaceNeutral -> placeNeutral(state, me, phase.piece)
+            Phase.ForcedTrade -> GameCommand.GiveCards(me, randomCards(state.players[me].hand, Rules.FORCED_TRADE_CARDS))
             Phase.Turn -> state.tradeOffer?.let { answer(state, it) } ?: turnCommand(state, me)
             is Phase.GameOver -> error("La partida ya terminó")
         }
@@ -24,6 +26,7 @@ class RandomPlayer(private val rng: Rng) {
         val hand = state.players[me].hand
         val options = mutableListOf<GameCommand>()
         if (!state.hasPlayedDevCard) state.players[me].devCards.mapNotNullTo(options) { devCommand(state, me, it) }
+        if (state.isDuel) options += duelCommands(state, me)
         if (!state.hasRolled) return pick(options + GameCommand.RollDice(me))
 
         if (hand.covers(Rules.CITY_COST) && state.citiesLeft(me) > 0) {
@@ -49,8 +52,25 @@ class RandomPlayer(private val rng: Rng) {
         return pick(options + GameCommand.EndTurn(me))
     }
 
+    private fun placeNeutral(state: GameState, me: Int, piece: NeutralPiece): GameCommand = when (piece) {
+        NeutralPiece.SETTLEMENT -> pick(
+            state.neutrals.flatMap { n -> state.neutralSettlementSpots(n).map { GameCommand.PlaceNeutralSettlement(me, n, it) } },
+        )
+        NeutralPiece.ROAD -> pick(
+            state.neutrals.flatMap { n -> state.neutralRoadSpots(n).map { GameCommand.PlaceNeutralRoad(me, n, it) } },
+        )
+    }
+
+    private fun duelCommands(state: GameState, me: Int): List<GameCommand> = buildList {
+        val player = state.players[me]
+        if (player.playedKnights > 0 && !state.hasDiscardedKnight) add(GameCommand.DiscardKnight(me))
+        if (state.hasUsedTokens || player.tokens < state.tokenActionCost(me)) return@buildList
+        if (state.robber != state.board.desert) add(GameCommand.SendRobberToDesert(me))
+        if (player.hand.total + minOf(2, state.players[1 - me].hand.total) >= 2) add(GameCommand.ForceTrade(me))
+    }
+
     private fun devCommand(state: GameState, me: Int, card: DevCard): GameCommand? = when (card) {
-        DevCard.KNIGHT -> GameCommand.PlayKnight(me)
+        DevCard.KNIGHT -> if (state.robberActive) GameCommand.PlayKnight(me) else null
         DevCard.ROAD_BUILDING -> GameCommand.PlayRoadBuilding(me)
         DevCard.MONOPOLY -> GameCommand.PlayMonopoly(me, pick(Resource.entries))
         DevCard.YEAR_OF_PLENTY ->

@@ -15,6 +15,7 @@ import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.RejectReason
+import ovejasyladrillos.core.ResourceCounts
 import ovejasyladrillos.core.SavedGame
 import ovejasyladrillos.core.SeededRng
 import ovejasyladrillos.core.viewFor
@@ -30,7 +31,12 @@ class Match(start: GameState, private val rng: SeededRng) {
     var view: PlayerGameView by mutableStateOf(start.viewFor(human))
         private set
 
-    var lastRoll by mutableStateOf<DiceRoll?>(null)
+    /** Lo que salió en este turno. En Duelo en la isla son dos tiradas. */
+    var rolls by mutableStateOf(emptyList<DiceRoll>())
+        private set
+
+    /** Lo que la persona sacó en el último comercio forzado. Falta si la partida se retomó en ese momento. */
+    var forcedCards by mutableStateOf<ResourceCounts?>(null)
         private set
 
     /** Lo que suena con la última jugada. */
@@ -78,7 +84,9 @@ class Match(start: GameState, private val rng: SeededRng) {
         view = state.viewFor(human)
         val names = state.players.map { it.id }
         for (event in result.events) {
-            if (event is GameEvent.DiceRolled) lastRoll = event.roll
+            if (event is GameEvent.TurnStarted) rolls = emptyList()
+            if (event is GameEvent.DiceRolled) rolls += event.roll
+            if (event is GameEvent.ForcedTradeTaken) forcedCards = event.cards
             if (event is GameEvent.CardStolen) theft = event.seenBy(human, names, id = (theft?.id ?: 0) + 1)
             event.award(human, names, id = (award?.id ?: 0) + 1)?.let { award = it }
             event.describe(names, human, active)?.let(log::add)

@@ -44,14 +44,18 @@ val GameEvent.sounds: List<Sound>
     get() = when (this) {
         is GameEvent.DiceRolled -> if (roll.sum == 7) listOf(Sound.DICE, Sound.SEVEN) else listOf(Sound.DICE)
         is GameEvent.ResourcesProduced -> if (gains.isEmpty()) emptyList() else listOf(Sound.HARVEST)
-        is GameEvent.YearOfPlentyTaken, is GameEvent.MonopolyTaken -> listOf(Sound.COLLECT)
+        is GameEvent.YearOfPlentyTaken, is GameEvent.MonopolyTaken, is GameEvent.TokensGained -> listOf(Sound.COLLECT)
         is GameEvent.CardsDiscarded -> listOf(Sound.DISCARD)
         is GameEvent.RobberMoved -> listOf(Sound.ROBBER)
         is GameEvent.CardStolen -> listOf(Sound.STEAL)
-        is GameEvent.SettlementBuilt, is GameEvent.RoadBuilt -> listOf(Sound.WOOD)
+        is GameEvent.SettlementBuilt, is GameEvent.RoadBuilt,
+        is GameEvent.NeutralSettlementPlaced, is GameEvent.NeutralRoadPlaced,
+        -> listOf(Sound.WOOD)
         is GameEvent.CityBuilt -> listOf(Sound.STONE)
         is GameEvent.DevCardBought, is GameEvent.DevCardPlayed -> listOf(Sound.CARD)
-        is GameEvent.BankTraded, is GameEvent.TradeCompleted -> listOf(Sound.TRADE)
+        is GameEvent.BankTraded, is GameEvent.TradeCompleted,
+        is GameEvent.ForcedTradeTaken, is GameEvent.ForcedTradeGiven,
+        -> listOf(Sound.TRADE)
         is GameEvent.TurnStarted -> listOf(Sound.TURN)
         is GameEvent.GameWon -> listOf(Sound.VICTORY)
         is GameEvent.DiscardRequired,
@@ -61,6 +65,11 @@ val GameEvent.sounds: List<Sound>
         is GameEvent.TradeClosed,
         is GameEvent.LongestRoadChanged,
         is GameEvent.LargestArmyChanged,
+        is GameEvent.SevenIgnored,
+        is GameEvent.RobberActivated,
+        is GameEvent.RollRepeated,
+        is GameEvent.TokensPaid,
+        is GameEvent.KnightDiscarded,
         -> emptyList()
     }
 

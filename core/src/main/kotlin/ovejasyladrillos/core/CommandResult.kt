@@ -31,4 +31,12 @@ public enum class RejectReason {
     OFFER_CLOSED,
     NOT_YOUR_ANSWER,
     TOO_MANY_COUNTER_OFFERS,
+
+    /** Con "sin ladrón al principio", los Caballeros no se juegan hasta que el ladrón actúa. */
+    ROBBER_NOT_ACTIVE,
+    ONLY_IN_DUEL,
+    NOT_ENOUGH_TOKENS,
+    TOKENS_ALREADY_USED,
+    KNIGHT_ALREADY_DISCARDED,
+    NO_PLAYED_KNIGHT,
 }

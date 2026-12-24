@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 /**
  * Lo que pasó al aplicar un comando, en orden. Alimenta animaciones, sonidos y estadísticas.
  *
- * Tiene información oculta ([CardStolen.resource] y [DevCardBought.card]): hay que filtrarla
+ * Tiene información oculta ([CardStolen.resource], [DevCardBought.card] y las cartas de un comercio forzado): hay que filtrarla
  * antes de mostrársela a otro jugador.
  */
 @Serializable
@@ -117,6 +117,51 @@ public sealed interface GameEvent {
     @Serializable
     @SerialName("largestArmyChanged")
     public data class LargestArmyChanged(val from: Int?, val to: Int?) : GameEvent
+
+    /** Salió un 7, pero con "sin ladrón al principio" todavía no pasa nada. */
+    @Serializable
+    @SerialName("sevenIgnored")
+    public data class SevenIgnored(val player: Int) : GameEvent
+
+    /** Todos llegaron a 3 puntos visibles: el ladrón actúa desde ahora. */
+    @Serializable
+    @SerialName("robberActivated")
+    public data object RobberActivated : GameEvent
+
+    /** Duelo en la isla: la segunda tirada repitió a la primera, así que no produce y se tira de nuevo. */
+    @Serializable
+    @SerialName("rollRepeated")
+    public data class RollRepeated(val player: Int, val roll: DiceRoll) : GameEvent
+
+    @Serializable
+    @SerialName("neutralSettlementPlaced")
+    public data class NeutralSettlementPlaced(val player: Int, val neutral: Int, val vertex: VertexId) : GameEvent
+
+    @Serializable
+    @SerialName("neutralRoadPlaced")
+    public data class NeutralRoadPlaced(val player: Int, val neutral: Int, val edge: EdgeId) : GameEvent
+
+    @Serializable
+    @SerialName("tokensGained")
+    public data class TokensGained(val player: Int, val count: Int) : GameEvent
+
+    @Serializable
+    @SerialName("tokensPaid")
+    public data class TokensPaid(val player: Int, val count: Int) : GameEvent
+
+    /** Lo que [player] le sacó a [rival] en un comercio forzado. */
+    @Serializable
+    @SerialName("forcedTradeTaken")
+    public data class ForcedTradeTaken(val player: Int, val rival: Int, val cards: ResourceCounts) : GameEvent
+
+    /** Lo que [player] le dio a cambio. */
+    @Serializable
+    @SerialName("forcedTradeGiven")
+    public data class ForcedTradeGiven(val player: Int, val rival: Int, val cards: ResourceCounts) : GameEvent
+
+    @Serializable
+    @SerialName("knightDiscarded")
+    public data class KnightDiscarded(val player: Int) : GameEvent
 
     @Serializable
     @SerialName("gameWon")

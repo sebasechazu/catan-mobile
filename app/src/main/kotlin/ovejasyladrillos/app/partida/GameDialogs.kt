@@ -105,6 +105,80 @@ internal fun DiscardDialog(view: PlayerGameView, names: List<String>, amount: In
     }
 }
 
+/** Las acciones con fichas de Duelo en la isla, y cómo ganar más. */
+@Composable
+internal fun TokensDialog(view: PlayerGameView, names: List<String>, canAct: Boolean, onDismiss: () -> Unit, play: (GameCommand) -> Unit) {
+    val me = view.player
+    val rival = 1 - me
+    val own = view.players[me]
+    val cost = view.tokenActionCost(me)
+    val whyNotPay = when {
+        !canAct -> "Se usan en tu turno."
+        view.hasUsedTokens -> "Ya usaste tu acción de este turno."
+        own.tokens < cost -> "No te alcanzan las fichas."
+        else -> null
+    }
+    val afterTaking = view.hand.total + minOf(Rules.FORCED_TRADE_CARDS, view.players[rival].handSize)
+    GameDialog("Fichas de comercio", onDismiss) {
+        Body("Tenés ${own.tokens}. Podés usar una acción por turno: cuesta 1, o 2 si vas ganando.")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TokenAction(
+                "Comercio forzado", "Le sacás 2 cartas al azar a ${names[rival]} y le das 2 tuyas.",
+                whyNotPay ?: "No te quedarían 2 cartas para dar.".takeIf { afterTaking < Rules.FORCED_TRADE_CARDS },
+                "Pagar $cost",
+            ) { play(GameCommand.ForceTrade(me)) }
+            TokenAction(
+                "Ladrón al desierto", "Lo sacás de donde esté, sin robar.",
+                whyNotPay ?: "Ya está en el desierto.".takeIf { view.robber == view.board.desert },
+                "Pagar $cost",
+            ) { play(GameCommand.SendRobberToDesert(me)) }
+            TokenAction(
+                "Descartar un Caballero", "Ganás ${Rules.TOKENS_FOR_KNIGHT} fichas. Podés perder el Gran Ejército.",
+                when {
+                    !canAct -> "Se descarta en tu turno."
+                    view.hasDiscardedKnight -> "Ya descartaste uno en este turno."
+                    own.playedKnights == 0 -> "No tenés Caballeros jugados."
+                    else -> null
+                },
+                "Descartar", Ui.Green,
+            ) { play(GameCommand.DiscardKnight(me)) }
+        }
+        Body("También ganás con tus poblados: 1 en la costa y 2 al lado del desierto.", Ui.Faded)
+    }
+}
+
+/** Una acción con su botón, o por qué ahora no se puede. */
+@Composable
+private fun TokenAction(title: String, about: String, whyNot: String?, button: String, color: Color = Ui.Accent, onClick: () -> Unit) {
+    Column(
+        Modifier.width(210.dp).height(150.dp).background(Ui.PanelLight, Ui.Shape).border(1.dp, Ui.Line, Ui.Shape).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 18.sp)
+        Text(about, Modifier.weight(1f), color = Color.White, fontSize = 13.sp, lineHeight = 17.sp)
+        if (whyNot != null) Text(whyNot, color = Ui.Faded, fontSize = 13.sp, lineHeight = 16.sp)
+        else MainButton(button, onClick, Modifier.fillMaxWidth(), color = color)
+    }
+}
+
+/** Después de sacar las cartas de un comercio forzado hay que elegir cuáles dar. */
+@Composable
+internal fun GiveCardsDialog(match: Match, names: List<String>, play: (GameCommand) -> Unit) {
+    val view = match.view
+    val rival = names[1 - view.player]
+    val amount = Rules.FORCED_TRADE_CARDS
+    var cards by remember { mutableStateOf(ResourceCounts.NONE) }
+    val chosen = cards.total.toInt()
+    GameDialog("Comercio forzado") {
+        match.forcedCards?.let { taken ->
+            Body(if (taken.isEmpty) "$rival no tenía cartas." else "Le sacaste ${taken.describe()} a $rival.")
+        }
+        Body("Elegí $amount cartas tuyas para darle.")
+        ResourcePicker(cards, max = { if (chosen < amount) view.hand[it] else cards[it] }, hand = view.hand) { cards = it }
+        MainButton("Dar $chosen / $amount", { play(GameCommand.GiveCards(view.player, cards)) }, Modifier.fillMaxWidth(), enabled = chosen == amount)
+    }
+}
+
 @Composable
 internal fun CardDialog(view: PlayerGameView, card: DevCard, onDismiss: () -> Unit, play: (GameCommand) -> Unit) {
     val me = view.player
@@ -113,6 +187,7 @@ internal fun CardDialog(view: PlayerGameView, card: DevCard, onDismiss: () -> Un
         card == DevCard.VICTORY_POINT -> "Vale 1 punto y nadie más la ve. No hace falta jugarla."
         view.activePlayer != me || view.phase != Phase.Turn -> "Se juega en tu turno."
         card !in view.devCards -> "La compraste recién: se puede jugar desde tu próximo turno."
+        card == DevCard.KNIGHT && !view.robberActive -> "Se juega cuando todos tengan 3 puntos: el ladrón todavía no actúa."
         view.hasPlayedDevCard -> "Ya jugaste una carta en este turno."
         else -> null
     }
@@ -186,7 +261,8 @@ private fun PlayersTrade(view: PlayerGameView, names: List<String>, play: (GameC
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("Para:", Modifier.weight(1f), color = Ui.Faded, fontWeight = FontWeight.Bold)
-        for (rival in rivals) {
+        if (rivals.size == 1) Text(names[rivals.single()], color = Color.White, fontWeight = FontWeight.Black)
+        else for (rival in rivals) {
             Choice(names[rival], rival in to, { to = if (rival in to) to - rival else to + rival }, color = Ui.Blue)
         }
     }
@@ -360,7 +436,8 @@ internal fun GameOverDialog(match: Match, names: List<String>, onLeave: () -> Un
     GameDialog(if (winner == match.human) "¡Ganaste!" else "¡Ganó ${names[winner]}!") {
         match.said?.let { Quote(it, names) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
-            for (player in listOf(order[1], order[0], order[2])) {
+            // El primero en el medio. De a dos no hay tercero.
+            for (player in listOfNotNull(order[1], order[0], order.getOrNull(2))) {
                 PodiumStep(player, names[player], place(player), points[player])
             }
         }

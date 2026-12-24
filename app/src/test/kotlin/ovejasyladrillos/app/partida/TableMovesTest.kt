@@ -104,4 +104,17 @@ class TableMovesTest {
         assertEquals(0f, cards.progressOf(4, 0.2f))
         assertTrue(cards.progressOf(0, 0.4f) > cards.progressOf(1, 0.4f))
     }
+
+    @Test
+    fun `un numero repetido rueda, se avisa y rueda el siguiente`() {
+        val steps = listOf(GameEvent.RollRepeated(0, DiceRoll(2, 2)), GameEvent.DiceRolled(0, DiceRoll(1, 4))).tableSteps(0)
+        assertEquals(listOf(TableStep.Roll(DiceRoll(2, 2)), TableStep.Roll(DiceRoll(1, 4))), steps.filterIsInstance<TableStep.Roll>())
+        assertEquals(1, steps.indexOfFirst { it is TableStep.Tell })
+    }
+
+    @Test
+    fun `avisa si el ladron todavia no actua y cuando empieza`() {
+        val steps = listOf(GameEvent.SevenIgnored(1), GameEvent.RobberActivated).tableSteps(0)
+        assertEquals(2, steps.filterIsInstance<TableStep.Tell>().size)
+    }
 }

@@ -29,7 +29,9 @@ class MatchTest {
                 assertTrue(target in view.spots(building = true), "La pantalla no ofrece $command")
                 assertEquals(piece, view.pieceAt(target))
                 val victim = (command as? GameCommand.MoveRobber)?.victim
-                assertEquals(command, view.commandAt(target, victim))
+                val neutral = command.neutral()
+                assertEquals(command, view.commandAt(target, victim, neutral))
+                if (neutral != null) assertTrue(neutral in view.neutralsAt(target)) else assertTrue(view.neutralsAt(target).isEmpty())
                 if (victim != null) assertTrue(victim in view.victimsAt(target))
             }
             assertNull(play(command), "$command")
@@ -43,19 +45,53 @@ class MatchTest {
         is GameCommand.BuildCity -> BoardTarget.OnVertex(vertex) to Piece.CITY
         is GameCommand.BuildRoad -> BoardTarget.OnEdge(edge) to Piece.ROAD
         is GameCommand.MoveRobber -> BoardTarget.OnHex(hex) to null
+        is GameCommand.PlaceNeutralSettlement -> BoardTarget.OnVertex(vertex) to Piece.SETTLEMENT
+        is GameCommand.PlaceNeutralRoad -> BoardTarget.OnEdge(edge) to Piece.ROAD
+        else -> null
+    }
+
+    private fun GameCommand.neutral(): Int? = when (this) {
+        is GameCommand.PlaceNeutralSettlement -> neutral
+        is GameCommand.PlaceNeutralRoad -> neutral
         else -> null
     }
 
     @Test
     fun `una partida se juega entera y la pantalla ofrece cada lugar valido`() {
         for (seed in 0L until 20L) {
-            val names = if (seed % 2 == 0L) rivals else rivals.take(2)
-            val match = Match.start(GameConfig(), names, seed)
+            val names = rivals.take(3 - (seed % 3).toInt())
+            val config = GameConfig(friendlyRobber = seed / 2 % 2 == 1L, delayedRobber = seed / 4 % 2 == 1L)
+            val match = Match.start(config, names, seed)
             assertEquals(names.toSet(), match.rivals.toSet())
             assertNull(match.finalPoints)
             match.playOut()
             assertTrue(assertNotNull(match.finalPoints)[assertNotNull(match.view.winner)] >= 10)
         }
+    }
+
+    @Test
+    fun `en Duelo en la isla se guardan las dos tiradas del turno y lo que saco la persona`() {
+        var twoRolls = 0
+        var forced = 0
+        for (seed in 0L until 20L) Match.start(GameConfig(), rivals.take(1), seed).playOut { match ->
+            val view = match.view
+            if (view.hasRolled) {
+                assertEquals(2, match.rolls.size)
+                assertTrue(match.rolls[0].sum != match.rolls[1].sum)
+                twoRolls++
+            } else {
+                assertEquals(listOfNotNull(view.firstRoll), match.rolls.map { it.sum })
+            }
+            if (view.phase == Phase.ForcedTrade && view.activePlayer == match.human) {
+                assertTrue(view.hand.covers(assertNotNull(match.forcedCards)))
+                forced++
+            }
+            view.spots(building = false).takeIf { view.phase is Phase.PlaceNeutral && view.activePlayer == match.human }?.let { spots ->
+                assertTrue(spots.isNotEmpty() && spots.all { view.neutralsAt(it).isNotEmpty() })
+                assertTrue(view.placeNotice(spots, null)!!.text.endsWith("para un neutral"))
+            }
+        }
+        assertTrue(twoRolls > 100 && forced > 5, "$twoRolls y $forced")
     }
 
     @Test

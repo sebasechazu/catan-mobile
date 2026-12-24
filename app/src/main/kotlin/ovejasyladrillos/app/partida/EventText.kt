@@ -30,10 +30,17 @@ val DevCard.label: String
 fun ResourceCounts.describe(): String =
     Resource.entries.filter { this[it] > 0 }.joinToString(", ") { "${this[it]} ${it.label}" }
 
+private val Int.tokens: String
+    get() = if (this == 1) "1 ficha" else "$this fichas"
+
 /** El evento contado para [human], sin nada que no pueda saber. [active] es el dueño del turno en que pasó. */
 fun GameEvent.describe(names: List<String>, human: Int, active: Int): LogLine? {
     fun line(player: Int, you: String, other: String) =
         LogLine(player, if (player == human) you else "${names[player]} $other")
+
+    // Los neutrales de Duelo en la isla van después de los jugadores y no tienen nombre.
+    fun holder(owner: Int, prize: String) =
+        if (owner in names.indices) line(owner, "Tenés $prize", "tiene $prize") else LogLine(owner, "Un neutral tiene $prize")
 
     return when (this) {
         is GameEvent.TurnStarted -> line(player, "Es tu turno", "empieza su turno")
@@ -95,9 +102,24 @@ fun GameEvent.describe(names: List<String>, human: Int, active: Int): LogLine? {
         is GameEvent.TradeRejected ->
             if (by != human && (human == active || human == rival)) line(by, "", "no quiso el cambio") else null
         is GameEvent.LongestRoadChanged ->
-            to?.let { line(it, "Tenés la Gran Ruta", "tiene la Gran Ruta") } ?: LogLine(null, "Nadie tiene la Gran Ruta")
+            to?.let { holder(it, "la Gran Ruta") } ?: LogLine(null, "Nadie tiene la Gran Ruta")
         is GameEvent.LargestArmyChanged ->
-            to?.let { line(it, "Tenés el Gran Ejército", "tiene el Gran Ejército") }
+            to?.let { holder(it, "el Gran Ejército") } ?: LogLine(null, "Nadie tiene el Gran Ejército")
+        is GameEvent.SevenIgnored -> LogLine(null, "El ladrón todavía no actúa")
+        is GameEvent.RobberActivated -> LogLine(null, "Todos tienen 3 puntos: el ladrón ya actúa")
+        is GameEvent.RollRepeated -> line(player, "Repetiste el ${roll.sum}: se tira de nuevo", "repitió el ${roll.sum}: tira de nuevo")
+        is GameEvent.NeutralSettlementPlaced -> line(player, "Le pusiste un poblado a un neutral", "le puso un poblado a un neutral")
+        is GameEvent.NeutralRoadPlaced -> line(player, "Le pusiste un camino a un neutral", "le puso un camino a un neutral")
+        is GameEvent.TokensGained -> line(player, "Ganaste ${count.tokens}", "ganó ${count.tokens}")
+        is GameEvent.TokensPaid -> line(player, "Pagaste ${count.tokens}", "pagó ${count.tokens}")
+        // De a dos, los dos participan y saben qué cartas son.
+        is GameEvent.ForcedTradeTaken -> line(
+            player,
+            "Le sacaste ${cards.describe().ifEmpty { "0 cartas" }} a ${names[rival]}",
+            "te sacó ${cards.describe().ifEmpty { "0 cartas" }}",
+        )
+        is GameEvent.ForcedTradeGiven -> line(player, "Le diste ${cards.describe()} a ${names[rival]}", "te dio ${cards.describe()}")
+        is GameEvent.KnightDiscarded -> line(player, "Descartaste un Caballero", "descartó un Caballero")
         is GameEvent.GameWon -> line(winner, "¡Ganaste la partida!", "ganó la partida")
     }
 }

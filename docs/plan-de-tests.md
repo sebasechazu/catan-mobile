@@ -135,28 +135,28 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
 
 ### De a dos
 
-- [ ] **M33. Los neutrales reciben su pieza y nunca cartas.** (dos, RF-11)
+- [x] **M33. Los neutrales reciben su pieza y nunca cartas.** (dos, RF-11)
     - **Éxito:** Un camino propio da un camino neutral (conectado a piezas de ese mismo neutral) y un poblado propio, un poblado neutral (en cualquier vértice legal por distancia, sin requerir camino neutral). Los caminos de *Construcción de carreteras* también dan uno cada uno. Pueden tener la Gran Ruta. Al empezar, la app pone sus dos poblados en los lugares fijos del reglamento, antes que los de los jugadores.
     - **Fallo:** Si no hay lugar o piezas para el poblado neutral, va un camino. Si tampoco hay, no se pone nada y el turno sigue. Se rechaza un poblado inicial de un jugador a un camino de un poblado neutral, y conectar un camino neutral a piezas del otro neutral.
-- [ ] **M34. La tirada doble da dos números distintos.** (dos, RF-14)
+- [x] **M34. La tirada doble da dos números distintos.** (dos, RF-14)
     - **Éxito:** Cada tirada produce. Un 7 en la primera se resuelve antes de la segunda.
     - **Fallo:** Si el segundo número repite el primero, se tira de nuevo y el repetido no produce. Con mazo de dados, la carta repetida se aparta como usada, se saca otra y el "quedan 5" se cuenta igual.
-- [ ] **M35. Las fichas de comercio se cobran y se ganan bien.** (dos)
+- [x] **M35. Las fichas de comercio se cobran y se ganan bien.** (dos)
     - **Éxito:** Hay 20 y se arranca con 5. La acción cuesta 1, o 2 si vas ganando en puntos visibles. Un poblado pegado al desierto da 2, uno en la costa da 1 y uno en ambos da 3, también en la colocación inicial. La acción se puede hacer antes de tirar, entre las tiradas o después; con el ladrón en el desierto antes de tirar, el hexágono que bloqueaba ya produce.
     - **Fallo:** Se rechaza usar fichas en el turno ajeno o mientras se resuelve un 7, una segunda acción en el turno, una acción sin fichas suficientes, un comercio forzado si no te quedan 2 cartas para dar, o pagar por mover el ladrón al desierto si ya está ahí. Si se acaban las 20, se cobran las que queden.
-- [ ] **M36. Descartar un Caballero puede costar el Gran Ejército.** (dos, base §12)
+- [x] **M36. Descartar un Caballero puede costar el Gran Ejército.** (dos, base §12)
     - **Éxito:** Da 2 fichas, también antes de tirar, y se recalcula en el momento. Si el rival queda con más y tiene 3 o más, pasa al rival. Si empatan, o nadie llega a 3, la carta queda afuera hasta que uno supere al otro.
     - **Fallo:** Se rechaza descartar en el turno ajeno o mientras se resuelve un 7, descartar un segundo en el mismo turno, o descartar uno que no está jugado.
 
 ### Reglas caseras y tiempo vencido
 
-- [ ] **M37. El ladrón amigable cuida a quien tiene 2 puntos visibles o menos.** (RF-15, mercaderes-y-barbaros.md §4)
+- [x] **M37. El ladrón amigable cuida a quien tiene 2 puntos visibles o menos.** (RF-15, mercaderes-y-barbaros.md §4)
     - **Éxito:** El ladrón se mueve y roba normal donde no hay nadie protegido. El descarte por el 7 sigue igual. De a dos, los neutrales no están protegidos.
     - **Fallo:** Se rechaza ponerlo al lado de un poblado protegido, aunque ese jugador tenga cartas de punto ocultas. Si no hay otro lugar, va al desierto o se queda ahí.
-- [ ] **M38. Sin ladrón al principio, un 7 no hace nada.** (RF-15)
+- [x] **M38. Sin ladrón al principio, un 7 no hace nada.** (RF-15)
     - **Éxito:** Cuando todos tienen 3 puntos visibles, el 7 y los Caballeros funcionan normal, y siguen así aunque después alguien baje de 3 (por ejemplo, al perder la Gran Ruta). De a dos, los neutrales no cuentan.
     - **Fallo:** Antes de eso, con un 7 no hay descarte ni robo. Los Caballeros se compran, pero se rechaza jugarlos.
-- [ ] **M39. Las dos reglas caseras funcionan juntas.** (RF-15)
+- [x] **M39. Las dos reglas caseras funcionan juntas.** (RF-15)
     - **Éxito:** Cuando todos llegan a 3 puntos visibles, el ladrón empieza a actuar, y desde ahí protege a quien vuelva a tener 2 o menos.
     - **Fallo:** Si falta uno solo para llegar a 3, un 7 no hace nada.
 - [ ] **M40. Si vence el turno, la compu tira y nada más.** (RF-08)
@@ -175,10 +175,9 @@ El caso 16, las alianzas, no necesita prueba porque el juego no las controla.
 
 La compu juega partidas enteras sola, muy rápido y sin pantalla. Sirve para encontrar errores que nadie pensó en probar. Si algo falla, la prueba guarda la partida para poder repetirla igual.
 
-- [ ] **C01. Toda partida termina.** (RF-01, RF-11, RF-13, RF-14, RF-15)
+- [x] **C01. Toda partida termina.** (RF-01, RF-11, RF-13, RF-14, RF-15)
     - **Éxito:** Se juegan 1.000 partidas mezclando 2, 3 y 4 jugadores, los dos tableros, los dos tipos de dados y las reglas caseras.
     - **Fallo:** Se rechaza crear una partida con 1 o con 5 jugadores. Un tope de turnos avisa si alguna partida se traba.
-    - **Falta:** Ya pasa con 3 y 4 jugadores. Falta con 2 y con las reglas caseras.
 - [x] **C02. No aparecen ni desaparecen cartas.** (base §1)
     - **Éxito:** Después de cada jugada, manos y banca suman 19 de cada recurso, y las cartas de desarrollo suman 25.
     - **Fallo:** No tiene uno propio. La cuenta también se hace después de cada jugada rechazada y de cada turno vencido.

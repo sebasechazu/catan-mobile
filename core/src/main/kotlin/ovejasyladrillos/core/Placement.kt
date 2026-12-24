@@ -6,7 +6,8 @@ package ovejasyladrillos.core
 public fun PublicState.canPlaceSettlement(player: Int, vertex: VertexId): Boolean {
     if (vertex !in board.vertices || vertex in buildings) return false
     if (board.neighborsOf(vertex).any { it in buildings }) return false
-    return phase is Phase.SetupSettlement || board.edgesAt(vertex).any { roads[it] == player }
+    // Un poblado neutral no necesita un camino.
+    return phase is Phase.SetupSettlement || player in neutrals || board.edgesAt(vertex).any { roads[it] == player }
 }
 
 public fun PublicState.canPlaceCity(player: Int, vertex: VertexId): Boolean =
@@ -34,11 +35,23 @@ public fun PublicState.citySpots(player: Int): List<VertexId> =
 public fun PublicState.roadSpots(player: Int): List<EdgeId> =
     board.edges.filter { canPlaceRoad(player, it) }
 
-public fun PublicState.robberSpots(): List<Hex> = board.tiles.map { it.hex }.filter { it != robber }
+/** Los lugares para el poblado que le toca a [neutral]. Ninguno si no le quedan. */
+public fun PublicState.neutralSettlementSpots(neutral: Int): List<VertexId> =
+    if (settlementsLeft(neutral) > 0) settlementSpots(neutral) else emptyList()
 
-/** Rivales de [player] con algún edificio pegado a [hex], tengan cartas o no. */
+/** Los lugares para el camino que le toca a [neutral]. Ninguno si no le quedan. */
+public fun PublicState.neutralRoadSpots(neutral: Int): List<EdgeId> =
+    if (roadsLeft(neutral) > 0) roadSpots(neutral) else emptyList()
+
+/** A dónde puede ir el ladrón. Si el amigable no tiene lugar, va al desierto o se queda ahí. */
+public fun PublicState.robberSpots(): List<Hex> = board.tiles.map { it.hex }
+    .filter { hex -> hex != robber && hex.vertices.none { v -> buildings[v]?.let { isProtectedFromRobber(it.owner) } == true } }
+    .ifEmpty { listOf(board.desert) }
+
+/** Rivales de [player] a los que se les puede robar desde [hex], tengan cartas o no. */
 public fun PublicState.robberVictims(player: Int, hex: Hex): Set<Int> =
-    hex.vertices.mapNotNullTo(LinkedHashSet()) { buildings[it]?.owner }.apply { remove(player) }
+    hex.vertices.mapNotNullTo(LinkedHashSet()) { buildings[it]?.owner }
+        .apply { removeAll { it == player || it in neutrals || isProtectedFromRobber(it) } }
 
 /** Cuántas cartas iguales de [resource] pide la banca por una, según los puertos de [player]. */
 public fun PublicState.bankRate(player: Int, resource: Resource): Int =
@@ -48,7 +61,7 @@ public fun PublicState.bankRate(player: Int, resource: Resource): Int =
         .minOfOrNull { it.rate }
         ?: Rules.BANK_RATE
 
-/** Largo del camino continuo más largo: no repite aristas ni atraviesa edificios rivales. */
+/** Largo del camino continuo más largo: no repite aristas ni atraviesa edificios de otros. */
 public fun PublicState.longestRoad(player: Int): Int {
     // La compu la calcula miles de veces por partida: primero se arma la red propia y después se recorre.
     val exits = HashMap<VertexId, MutableList<Pair<Int, VertexId>>>()
