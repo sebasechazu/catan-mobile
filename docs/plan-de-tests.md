@@ -320,12 +320,12 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
     - **Éxito:** En modo avión, entrar como invitado y terminar una partida contra la compu.
     - **Fallo:** Un invitado no puede entrar a partidas online.
 - [ ] **A02. Se entiende qué se puede hacer.** (RF-22, RF-26)
-    - **Éxito:** Se marca dónde construir y qué alcanza. Los turnos de la compu se siguen paso a paso.
+    - **Éxito:** Se marca dónde construir y qué alcanza, y un cartel dice qué pieza toca poner. Los turnos de la compu se siguen paso a paso: se ve qué salió en los dados, quién cobró, qué se construyó y a quién le robaron.
     - **Fallo:** Si no alcanzan las cartas o no hay lugar, no se marca nada.
     - **Falta:** Ya se marca dónde construir y qué alcanza. Los turnos de la compu van paso a paso, con una pausa entre jugadas, pero falta animarlos (RF-22).
 - [ ] **A03. El tablero y los paneles son cómodos en horizontal.** (RF-28, RF-29, RNF-02)
-    - **Éxito:** Doble toque acerca y vuelve. Pellizcar acerca y aleja de a poco, sin pasarse de los límites. El chat y las cartas se esconden.
-    - **Fallo:** Al arrastrar, el tablero no se sale de sus límites. La cámara no gira.
+    - **Éxito:** Doble toque acerca y vuelve. Pellizcar acerca y aleja de a poco, sin pasarse de los límites. El chat y las cartas se esconden. Los jugadores se ven en las esquinas y el detalle se abre al tocarlos.
+    - **Fallo:** Al arrastrar, el tablero no se sale de sus límites. La cámara no gira. Con un panel abierto, no quedan tapados ni el tablero ni las fichas.
 - [ ] **A04. Se puede jugar con la paleta daltónica y la letra grande.** (RNF-07)
     - **Éxito:** Los símbolos distinguen a los jugadores sin mirar el color.
     - **Fallo:** Con un diseño de piezas especial, el color y el símbolo se siguen viendo. Con la letra grande, ningún texto ni botón queda cortado o tapado.
