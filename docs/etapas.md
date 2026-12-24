@@ -63,6 +63,11 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 - De la lista de [assets/README.md](../assets/README.md): las cartas, incluidas Gran Ruta y Gran Ejército, los recursos y las piezas que hay que rehacer, y el icono de la app. El tablero y las piezas en 3D se arman por código ([decisión 0002](decisiones/0002-motor-3d.md)).
 - El flujo de GitHub Actions que compila, corre las pruebas del motor, firma con el keystore guardado en los secretos de GitHub y publica el APK en Releases (RF-41). Desde la etapa 2 necesita también `google-services.json`, que no está en el repositorio ([arquitectura](arquitectura.md#secretos-de-github-actions)). En esta etapa sale como **versión de prueba** (*pre-release*) y no se les pasa a los amigos: todavía no avisa de versiones nuevas ni asegura conservar los datos.
 
+**Estado (2026-12-24):** se juega entera, con M01 a M32, C02 a C05, C07 y A13 cumplidas. Queda pendiente:
+- Animar los turnos de la compu (RF-22, A02), junto con los dados y las demás animaciones.
+- Medir en un celular cuánto tarda cada decisión de la compu (C08).
+- Crear la clave de firma y publicar el primer APK (RF-41).
+
 ## Etapa 2. Juego completo sin internet
 
 **Al terminarla:** está todo lo que se puede jugar sin internet: *Duelo en la isla*, reglas caseras, tutorial, reglamento, estadísticas, niveles y logros. Es una buena versión para pasarles a los amigos, porque la app ya avisa cuando hay una más nueva.

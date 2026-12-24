@@ -322,6 +322,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A02. Se entiende qué se puede hacer.** (RF-22, RF-26)
     - **Éxito:** Se marca dónde construir y qué alcanza. Los turnos de la compu se siguen paso a paso.
     - **Fallo:** Si no alcanzan las cartas o no hay lugar, no se marca nada.
+    - **Falta:** Ya se marca dónde construir y qué alcanza. Los turnos de la compu van paso a paso, con una pausa entre jugadas, pero falta animarlos (RF-22).
 - [ ] **A03. El tablero y los paneles son cómodos en horizontal.** (RF-28, RF-29, RNF-02)
     - **Éxito:** Doble toque acerca y vuelve. Pellizcar acerca y aleja de a poco, sin pasarse de los límites. El chat y las cartas se esconden.
     - **Fallo:** Al arrastrar, el tablero no se sale de sus límites. La cámara no gira.
@@ -352,7 +353,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A12. Vincular Google no pierde el progreso del invitado.** (RF-30, RF-40)
     - **Éxito:** Después de vincular siguen toda la experiencia, sin tope diario, los logros, las estadísticas y las partidas. Si esa cuenta ya tenía perfil, se le suma todo lo del invitado.
     - **Fallo:** Vincular dos veces no suma dos veces. Si se cancela o se corta, sigue como invitado con todo lo que tenía y puede probar de nuevo.
-- [ ] **A13. Cerrar la app de golpe no pierde la partida contra la compu.** (RF-01, RF-23, arquitectura)
+- [x] **A13. Cerrar la app de golpe no pierde la partida contra la compu.** (RF-01, RF-23, arquitectura)
     - **Éxito:** Al abrirla de nuevo, la partida está en la pantalla principal y se puede seguir.
     - **Fallo:** Si se cerró en medio de una jugada, esa jugada quedó entera o no quedó. Empezar otra partida contra la compu pide confirmar que se descarta la guardada.
 - [ ] **A14. Anda fluido en un celular modesto y los cierres se informan.** (RNF-11)
