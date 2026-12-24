@@ -1,0 +1,103 @@
+package ovejasyladrillos.app.partida
+
+import ovejasyladrillos.core.DevCard
+import ovejasyladrillos.core.GameEvent
+import ovejasyladrillos.core.Resource
+import ovejasyladrillos.core.ResourceCounts
+import ovejasyladrillos.core.TradeCloseReason
+
+/** Un renglón de lo que fue pasando. [player] da el color. */
+data class LogLine(val player: Int?, val text: String)
+
+val Resource.label: String
+    get() = when (this) {
+        Resource.WOOD -> "madera"
+        Resource.BRICK -> "arcilla"
+        Resource.WOOL -> "lana"
+        Resource.GRAIN -> "cereal"
+        Resource.ORE -> "mineral"
+    }
+
+val DevCard.label: String
+    get() = when (this) {
+        DevCard.KNIGHT -> "Caballero"
+        DevCard.ROAD_BUILDING -> "Construcción de carreteras"
+        DevCard.YEAR_OF_PLENTY -> "Abundancia"
+        DevCard.MONOPOLY -> "Monopolio"
+        DevCard.VICTORY_POINT -> "Punto de victoria"
+    }
+
+fun ResourceCounts.describe(): String =
+    Resource.entries.filter { this[it] > 0 }.joinToString(", ") { "${this[it]} ${it.label}" }
+
+/** El evento contado para [human], sin nada que no pueda saber. [active] es el dueño del turno en que pasó. */
+fun GameEvent.describe(names: List<String>, human: Int, active: Int): LogLine? {
+    fun line(player: Int, you: String, other: String) =
+        LogLine(player, if (player == human) you else "${names[player]} $other")
+
+    return when (this) {
+        is GameEvent.TurnStarted -> line(player, "Es tu turno", "empieza su turno")
+        is GameEvent.DiceRolled -> line(player, "Sacaste ${roll.sum}", "sacó ${roll.sum}")
+        is GameEvent.ResourcesProduced -> when {
+            gains.isNotEmpty() -> LogLine(
+                null,
+                gains.entries.joinToString(". ") { (player, cards) ->
+                    if (player == human) "Cobraste ${cards.describe()}" else "${names[player]} cobró ${cards.describe()}"
+                },
+            )
+            unpaid.isNotEmpty() -> LogLine(null, "La banca no tiene ${unpaid.joinToString(" ni ") { it.label }} para todos")
+            else -> LogLine(null, "Nadie cobró")
+        }
+        is GameEvent.DiscardRequired -> LogLine(null, "Tienen que descartar: ${pending.keys.joinToString(", ") { names[it] }}")
+        is GameEvent.CardsDiscarded -> line(player, "Descartaste ${cards.describe()}", "descartó ${cards.total} cartas")
+        is GameEvent.RobberMoved -> line(player, "Moviste al ladrón", "movió al ladrón")
+        is GameEvent.CardStolen -> when (human) {
+            thief -> LogLine(thief, "Le robaste 1 ${resource.label} a ${names[victim]}")
+            victim -> LogLine(thief, "${names[thief]} te robó 1 ${resource.label}")
+            else -> LogLine(thief, "${names[thief]} le robó una carta a ${names[victim]}")
+        }
+        is GameEvent.SettlementBuilt -> line(player, "Pusiste un poblado", "puso un poblado")
+        is GameEvent.CityBuilt -> line(player, "Hiciste una ciudad", "hizo una ciudad")
+        is GameEvent.RoadBuilt -> line(player, "Pusiste un camino", "puso un camino")
+        is GameEvent.DevCardBought ->
+            line(player, "Compraste una carta: ${card.label}", "compró una carta de desarrollo")
+        is GameEvent.DevCardPlayed -> line(player, "Jugaste ${card.label}", "jugó ${card.label}")
+        is GameEvent.YearOfPlentyTaken -> line(player, "Tomaste ${cards.describe()}", "tomó ${cards.describe()}")
+        is GameEvent.MonopolyTaken -> {
+            val total = taken.values.sum()
+            line(player, "Te llevaste $total ${resource.label}", "se llevó $total ${resource.label}")
+        }
+        is GameEvent.BankTraded -> line(
+            player,
+            "Cambiaste ${gave.describe()} por ${got.describe()} con la banca",
+            "cambió ${gave.describe()} por ${got.describe()} con la banca",
+        )
+        is GameEvent.TradeCompleted -> {
+            val gives = terms.activeGives.describe()
+            val gets = terms.activeGets.describe()
+            line(
+                this.active,
+                "Le diste $gives a ${names[rival]} por $gets",
+                if (rival == human) "te dio $gives por $gets" else "le dio $gives a ${names[rival]} por $gets",
+            )
+        }
+        is GameEvent.TradeOffered -> line(
+            active,
+            "Ofreciste ${terms.activeGives.describe()} por ${terms.activeGets.describe()}",
+            "ofrece ${terms.activeGives.describe()} por ${terms.activeGets.describe()}",
+        )
+        is GameEvent.TradeClosed -> when (reason) {
+            TradeCloseReason.ALL_REJECTED -> LogLine(null, "Nadie aceptó el cambio")
+            TradeCloseReason.NOT_ENOUGH_CARDS -> LogLine(null, "El cambio se canceló: ya no alcanzan las cartas")
+            TradeCloseReason.WITHDRAWN, TradeCloseReason.REPLACED, TradeCloseReason.TURN_ENDED -> null
+        }
+        is GameEvent.TradeCountered -> line(by, "Hiciste una contraoferta", "hizo una contraoferta")
+        is GameEvent.TradeRejected ->
+            if (by != human && (human == active || human == rival)) line(by, "", "no quiso el cambio") else null
+        is GameEvent.LongestRoadChanged ->
+            to?.let { line(it, "Tenés la Gran Ruta", "tiene la Gran Ruta") } ?: LogLine(null, "Nadie tiene la Gran Ruta")
+        is GameEvent.LargestArmyChanged ->
+            to?.let { line(it, "Tenés el Gran Ejército", "tiene el Gran Ejército") }
+        is GameEvent.GameWon -> line(winner, "¡Ganaste la partida!", "ganó la partida")
+    }
+}

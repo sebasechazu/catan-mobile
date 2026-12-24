@@ -40,22 +40,25 @@ Inicio / Login (Google o Invitado local)
 3. **Crear partida**
    - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Duelo en la isla*, el modo de a dos).
    - Modo: **Contra compu** (siempre en el celular, sin internet), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**. Al elegir por turnos, aviso breve de que la partida puede durar semanas.
+   - Rivales, si es contra la compu: un lugar por cada rival que falta. Al tocarlo se elige entre **Yorch**, **Turco** y **Gushtavo**; el que ya está en otro lugar no aparece. Se puede empezar cuando están todos los lugares ocupados.
    - Tablero: **Al azar** o **Principiantes**.
    - Números: **Dados al azar** o **Mazo de dados (36)**.
    - Reglas caseras (switches combinables): **Ladrón amigable** y **Sin ladrón al principio**.
 
 4. **Lobby / invitar amigos**
-   - Ranuras para cada asiento (humano o bot). Muestra **color asignado + símbolo** (`● ▲ ■ ◆`); si dos amigos chocan en color preferido, permite cambiarlo ahí.
+   - Ranuras para cada asiento (humano o bot). Para sumar un bot se elige entre los de la compu que quedan libres, igual que al crear partida. Muestra **color asignado + símbolo** (`● ▲ ■ ◆`); si dos amigos chocan en color preferido, permite cambiarlo ahí.
    - Botón **Invitar amigo** (notificación en app o push) y **Compartir link** (WhatsApp).
    - Solo el creador ve **Empezar** y **Sacar** a un jugador. Se muestra cuánto falta para que el lobby se cierre (24 h).
    - Botón **Empezar** (cuando todos los humanos aceptaron o se llenó con bots, con al menos 2 humanos). Si nadie aceptó, botón **Jugar contra la compu**, que pasa la partida al celular con la misma configuración.
 
 5. **Tablero y turno**
-   - **Centro:** tablero 3D con cámara fija. Doble toque acerca ~2×; arrastrar mueve la cámara dentro de límites; doble toque o botón "Ver todo" vuelve atrás.
+   - **Centro:** tablero 3D con cámara fija. Doble toque acerca ~2×; pellizcar con dos dedos acerca de a poco, hasta 3×; arrastrar mueve la cámara dentro de límites; doble toque o botón "Ver todo" vuelve atrás.
    - **Arriba (barra fina):** jugador activo, reloj de turno, botón de **Pausa** (en vivo), **Reglas**, **Sonido**, **Abandonar** (pide confirmación) y menú.
    - **Izquierda (panel retráctil):** mano propia (recursos + cartas de desarrollo) y resumen de rivales (cantidad de cartas, puntos visibles, caballeros jugados, caminos).
-   - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre).
+   - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre). Contra la compu no hay con quién chatear: muestra las últimas jugadas y empieza escondido.
+   - **Sin scroll:** todo entra en la pantalla. Al abrir un panel, el tablero se corre al lugar que queda, sin que nada lo tape.
    - **Abajo (acciones rápidas):** Tirar dados, Construir (resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
+   - **Poner una pieza o mover al ladrón:** los lugares válidos quedan marcados. Al tocar uno se ve la pieza puesta, y recién se juega con **Poner acá** (o **Mover acá**); **Cancelar** la saca.
    - **Descarte por un 7:** modal para elegir qué cartas descartar, con la cuenta regresiva y el reloj de quien juega marcado como frenado.
    - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir. El chat sigue disponible para leer y escribir.
    - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto), disponible también antes de tirar.

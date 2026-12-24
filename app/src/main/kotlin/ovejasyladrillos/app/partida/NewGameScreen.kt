@@ -1,0 +1,242 @@
+package ovejasyladrillos.app.partida
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ovejasyladrillos.app.PixelifySans
+import ovejasyladrillos.app.R
+import ovejasyladrillos.core.BoardType
+import ovejasyladrillos.core.Bot
+import ovejasyladrillos.core.DiceMode
+import ovejasyladrillos.core.GameConfig
+
+/** Armar una partida contra la compu, eligiendo quién ocupa cada lugar. */
+@Composable
+fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onStart: (GameConfig, List<String>) -> Unit) {
+    var players by remember { mutableIntStateOf(4) }
+    // Un lugar por rival. Al pasar de 4 a 3 se recuerda el tercero, por si vuelve.
+    var seats by remember { mutableStateOf(List<String?>(3) { null }) }
+    var config by remember { mutableStateOf(GameConfig()) }
+    var choosing by remember { mutableStateOf<Int?>(null) }
+    var confirming by remember { mutableStateOf(false) }
+    val rivals = seats.take(players - 1)
+    val start = { onStart(config, rivals.filterNotNull()) }
+
+    Column(Modifier.fillMaxSize().background(Ui.Bar)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                .padding(horizontal = 16.dp)
+                .height(58.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(painterResource(R.drawable.recurso_lana), null, Modifier.size(40.dp))
+            Image(painterResource(R.drawable.recurso_arcilla), null, Modifier.size(36.dp))
+            Text(
+                "Ovejas y Ladrillos",
+                Modifier.weight(1f),
+                color = Ui.Accent,
+                fontFamily = PixelifySans,
+                fontWeight = FontWeight.Bold,
+                fontSize = 30.sp,
+            )
+            if (hasSaved) MainButton("Seguir la partida", onContinue, color = Ui.Blue)
+            SoundButton()
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .hexagons()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Section("Cantidad de jugadores") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Choice("3 jugadores", players == 3, { players = 3 }, Modifier.weight(1f), R.drawable.icono_jugadores_3)
+                            Choice("4 jugadores", players == 4, { players = 4 }, Modifier.weight(1f), R.drawable.icono_jugadores_4)
+                        }
+                    }
+                    Section("Lugares") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Seat(Match.HUMAN, R.drawable.avatar_oveja, onClick = null, Modifier.weight(1f))
+                            rivals.forEachIndexed { i, name ->
+                                Seat(name, R.drawable.avatar_compu, { choosing = i }, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Section("Tablero") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Choice("Principiantes", config.boardType == BoardType.BEGINNER, {
+                                config = config.copy(boardType = BoardType.BEGINNER)
+                            }, Modifier.weight(1f), R.drawable.icono_principiantes)
+                            Choice("Al azar", config.boardType == BoardType.RANDOM, {
+                                config = config.copy(boardType = BoardType.RANDOM)
+                            }, Modifier.weight(1f), R.drawable.icono_azar)
+                        }
+                    }
+                    Section("Números") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Choice("Dados al azar", config.diceMode == DiceMode.RANDOM, {
+                                config = config.copy(diceMode = DiceMode.RANDOM)
+                            }, Modifier.weight(1f), R.drawable.icono_dados)
+                            Choice("Mazo de 36", config.diceMode == DiceMode.DECK, {
+                                config = config.copy(diceMode = DiceMode.DECK)
+                            }, Modifier.weight(1f), R.drawable.icono_mazo)
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val missing = rivals.count { it == null }
+                Text(
+                    when (missing) {
+                        0 -> ""
+                        1 -> "Falta elegir un rival"
+                        else -> "Falta elegir $missing rivales"
+                    },
+                    Modifier.weight(1f),
+                    color = Color.White,
+                    fontSize = 16.sp,
+                )
+                MainButton(
+                    "Crear partida",
+                    { if (hasSaved) confirming = true else start() },
+                    Modifier.width(190.dp),
+                    enabled = missing == 0,
+                )
+            }
+        }
+    }
+
+    choosing?.let { seat ->
+        fun choose(name: String?) {
+            seats = seats.mapIndexed { i, current ->
+                // Uno guardado en el lugar que no se usa se puede volver a elegir.
+                if (i == seat) name else current.takeIf { it != name }
+            }
+            choosing = null
+        }
+        GameDialog("¿Quién se sienta acá?", onDismiss = { choosing = null }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (name in Bot.NAMES.filter { it == seats[seat] || it !in rivals }) {
+                    Seat(name, R.drawable.avatar_compu, { choose(name) }, Modifier.width(96.dp))
+                }
+            }
+            if (seats[seat] != null) MainButton("Dejar libre", { choose(null) }, primary = false)
+        }
+    }
+    if (confirming) {
+        GameDialog("¿Empezar otra partida?", onDismiss = { confirming = false }) {
+            Body("La que tenés guardada se pierde.")
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MainButton("Volver", { confirming = false }, primary = false)
+                MainButton("Empezar otra", start)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(Ui.Panel, Ui.Shape).border(1.dp, Ui.Line, Ui.Shape).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Label(title)
+        content()
+    }
+}
+
+/** El fondo azul con hexágonos apenas marcados. */
+private fun Modifier.hexagons() = drawWithCache {
+    val radius = 34.dp.toPx()
+    val halfWidth = radius * 0.866f
+    val path = Path()
+    var row = 0
+    while (row * radius * 1.5f < size.height + radius) {
+        var x = if (row % 2 == 0) 0f else halfWidth
+        val y = row * radius * 1.5f
+        while (x < size.width + halfWidth) {
+            path.moveTo(x, y - radius)
+            path.lineTo(x + halfWidth, y - radius / 2)
+            path.lineTo(x + halfWidth, y + radius / 2)
+            path.lineTo(x, y + radius)
+            path.lineTo(x - halfWidth, y + radius / 2)
+            path.lineTo(x - halfWidth, y - radius / 2)
+            path.close()
+            x += halfWidth * 2
+        }
+        row++
+    }
+    val background = Brush.linearGradient(listOf(Color(0xFF1E293B), Color(0xFF0C4A6E), Color(0xFF0F172A)))
+    onDrawBehind {
+        drawRect(background)
+        clipRect { drawPath(path, Color(0x12FFFFFF), style = Stroke(1.5.dp.toPx())) }
+    }
+}
+
+@Composable
+private fun Seat(name: String?, avatar: Int, onClick: (() -> Unit)?, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(Ui.Shape)
+            .background(Ui.PanelLight)
+            .clickable(enabled = onClick != null, onClick = withClick { onClick?.invoke() })
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(painterResource(avatar), null, Modifier.size(52.dp).clip(CircleShape).alpha(if (name == null) 0.35f else 1f))
+        Text(
+            name ?: "Elegir",
+            color = if (name == null) Ui.Accent else Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+        )
+    }
+}

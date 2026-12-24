@@ -18,118 +18,118 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
 
 ### Tablero y colocación inicial
 
-- [ ] **M01. El tablero está completo.** (base §1 y §2, RF-13)
+- [x] **M01. El tablero está completo.** (base §1 y §2, RF-13)
     - **Éxito:** Tiene 19 hexágonos, 54 vértices, 72 aristas, 18 números y 9 puertos, sea fijo o al azar.
     - **Fallo:** No tiene uno propio: solo comprueba cantidades.
-- [ ] **M02. El tablero de principiantes es siempre el mismo.** (base §3, RF-13)
+- [x] **M02. El tablero de principiantes es siempre el mismo.** (base §3, RF-13)
     - **Éxito:** Coincide con `beginner_board.json` y empieza sin piezas: cada jugador coloca las suyas.
     - **Fallo:** No tiene uno propio: el tablero viene dentro de la app y no cambia.
-- [ ] **M03. El tablero al azar es justo y siempre termina de armarse.** (base §3, caso 20)
+- [x] **M03. El tablero al azar es justo y siempre termina de armarse.** (base §3, caso 20)
     - **Éxito:** En 1.000 tableros, con los números en la espiral oficial, no hay ningún 6 u 8 al lado de otro 6 u 8.
     - **Fallo:** No tiene uno propio: la espiral siempre completa el tablero, caiga donde caiga el desierto.
-- [ ] **M04. Se coloca en serpiente.** (base §4)
+- [x] **M04. Se coloca en serpiente.** (base §4)
     - **Éxito:** El sistema sortea el orden de los jugadores. Con 4, se coloca 1-2-3-4-4-3-2-1 y empieza a jugar el 1.
     - **Fallo:** Se rechaza que coloque alguien a quien no le toca.
-- [ ] **M05. Solo el segundo poblado da cartas.** (base §4)
+- [x] **M05. Solo el segundo poblado da cartas.** (base §4)
     - **Éxito:** Da 1 por cada hexágono que toca.
     - **Fallo:** El primer poblado no da nada, y el desierto tampoco.
-- [ ] **M06. No se puede colocar en un lugar inválido.** (base §4 y §9)
+- [x] **M06. No se puede colocar en un lugar inválido.** (base §4 y §9)
     - **Éxito:** Se acepta un poblado con los vértices vecinos vacíos y un camino pegado a ese poblado.
     - **Fallo:** Se rechaza un poblado a un camino de otro, o un camino que no toca el poblado recién puesto.
 
 ### Producción y dados
 
-- [ ] **M07. Todos cobran lo que les toca.** (base §6, caso 1)
+- [x] **M07. Todos cobran lo que les toca.** (base §6, caso 1)
     - **Éxito:** Un poblado cobra 1 y una ciudad 2, aunque no sea su turno. Dos edificios en el mismo hexágono suman.
     - **Fallo:** Quien no tiene edificios en un hexágono de ese número no cobra. Nadie puede renunciar a lo que le toca.
-- [ ] **M08. El ladrón frena su hexágono y ningún otro.** (base §6)
+- [x] **M08. El ladrón frena su hexágono y ningún otro.** (base §6)
     - **Éxito:** Otro hexágono con el mismo número paga igual.
     - **Fallo:** El hexágono del ladrón no le paga a nadie.
-- [ ] **M09. La banca corta se reparte bien.** (base §6, casos 3 y 4)
+- [x] **M09. La banca corta se reparte bien.** (base §6, casos 3 y 4)
     - **Éxito:** Si cobra un solo jugador, se lleva lo que queda. Los otros recursos se pagan normal.
     - **Fallo:** Si no alcanza para dos o más jugadores, ninguno cobra ese recurso.
-- [ ] **M10. El mazo de dados respeta las probabilidades.** (RF-14)
+- [x] **M10. El mazo de dados respeta las probabilidades.** (RF-14)
     - **Éxito:** Son 36 cartas, con seis 7 y un solo 2.
     - **Fallo:** Nunca se queda sin cartas: se vuelve a mezclar cuando quedan 5.
 
 ### El 7 y el ladrón
 
-- [ ] **M11. El descarte se calcula bien.** (base §7)
+- [x] **M11. El descarte se calcula bien.** (base §7)
     - **Éxito:** Con 8 o 9 cartas se descartan 4 y con 11 se descartan 5. Vale para todos los jugadores.
     - **Fallo:** Con 7 cartas no se descarta, y las de desarrollo no cuentan. Se rechaza descartar de más, de menos o cartas que no tenés.
-- [ ] **M12. El ladrón siempre se mueve.** (base §7, caso 7)
+- [x] **M12. El ladrón siempre se mueve.** (base §7, caso 7)
     - **Éxito:** Puede ir a cualquier otro hexágono, incluido el desierto.
     - **Fallo:** Se rechaza dejarlo donde está.
-- [ ] **M13. El robo es válido.** (base §7, caso 6)
+- [x] **M13. El robo es válido.** (base §7, caso 6)
     - **Éxito:** Saca 1 carta al azar a un rival pegado al hexágono. Si hay varios, elige quien movió el ladrón.
     - **Fallo:** Se rechaza robar a quien no está pegado, o a uno mismo. Si el rival no tiene cartas, no pasa nada y el turno sigue.
-- [ ] **M14. El 7 frena el comercio y nada más.** (base §7, caso 8)
+- [x] **M14. El 7 frena el comercio y nada más.** (base §7, caso 8)
     - **Éxito:** Una vez resuelto, se comercia y se construye normal, también al lado del ladrón o con un puerto de ese hexágono.
     - **Fallo:** Se rechaza comerciar antes de terminar de resolverlo.
 
 ### Comercio
 
-- [ ] **M15. Cada puerto da su tasa, solo a su dueño.** (base §8, caso 10)
+- [x] **M15. Cada puerto da su tasa, solo a su dueño.** (base §8, caso 10)
     - **Éxito:** 4:1 sin puerto, 3:1 con uno genérico y 2:1 con el recurso de ese puerto.
     - **Fallo:** Se rechaza usar un puerto ajeno, o un 2:1 con otro recurso.
-- [ ] **M16. La banca no entrega lo que no tiene.** (caso 17)
+- [x] **M16. La banca no entrega lo que no tiene.** (caso 17)
     - **Éxito:** Si queda el recurso, el cambio o el Año de abundancia se cumplen.
     - **Fallo:** Si no queda, se rechaza el pedido y no se gastan ni las cartas ni el Año de abundancia.
-- [ ] **M17. Se rechazan los intercambios inválidos.** (base §8, caso 9)
+- [x] **M17. Se rechazan los intercambios inválidos.** (base §8, caso 9)
     - **Éxito:** Un cambio aceptado entre el jugador activo y otro se hace en el momento.
     - **Fallo:** Se rechazan regalos, un recurso por el mismo recurso, cartas que no tenés, cartas de desarrollo, y cambios entre dos jugadores que no son el activo.
-- [ ] **M18. Las ofertas no quedan abiertas para siempre.** (RF-19, diseño §3)
+- [x] **M18. Las ofertas no quedan abiertas para siempre.** (RF-19, diseño §3)
     - **Éxito:** Se acepta una oferta, o su primera o segunda contraoferta. Si va a varios, se la lleva el primero que acepta. Quien ofreció la puede retirar, y mandar otra retira la anterior.
     - **Fallo:** La tercera contraoferta se rechaza, y también una oferta iniciada por quien no es el activo o aceptar una ya cerrada. Si al aceptar a uno no le alcanzan las cartas, se cancela sin mover nada. Lo que quedó sin responder vence al terminar el turno.
-- [ ] **M19. Se puede comerciar y construir en cualquier orden.** (base §5, RF-15)
+- [x] **M19. Se puede comerciar y construir en cualquier orden.** (base §5, RF-15)
     - **Éxito:** Un puerto sirve en el mismo turno en que se construye.
     - **Fallo:** Se rechaza comerciar o construir antes de tirar los dados.
 
 ### Construcción
 
-- [ ] **M20. Se cobra el costo exacto.** (base §9)
+- [x] **M20. Se cobra el costo exacto.** (base §9)
     - **Éxito:** Al construir o comprar, se descuentan justo las cartas del costo y vuelven a la banca.
     - **Fallo:** Si falta una carta, no se construye y no se descuenta nada.
-- [ ] **M21. Los caminos se conectan bien.** (base §9, caso 13)
+- [x] **M21. Los caminos se conectan bien.** (base §9, caso 13)
     - **Éxito:** Se acepta un camino que toca algo propio. Un camino cortado se puede seguir.
     - **Fallo:** Se rechaza si está suelto, si la arista ya está ocupada o si pasa a través de un edificio rival.
-- [ ] **M22. Los poblados respetan la distancia.** (base §9)
+- [x] **M22. Los poblados respetan la distancia.** (base §9)
     - **Éxito:** Se acepta con un camino propio y los vértices vecinos vacíos.
     - **Fallo:** Se rechaza si falta el camino, o si hay cualquier edificio a un camino de distancia.
-- [ ] **M23. Las piezas tienen límite.** (base §1 y §9, casos 11 y 12)
+- [x] **M23. Las piezas tienen límite.** (base §1 y §9, casos 11 y 12)
     - **Éxito:** Hay 5 poblados, 4 ciudades y 15 caminos. Al hacer una ciudad, el poblado vuelve a la reserva y se puede usar de nuevo.
     - **Fallo:** Se rechaza construir sin piezas en la reserva, hacer una ciudad donde no hay un poblado propio, o sacar algo del tablero.
 
 ### Cartas de desarrollo
 
-- [ ] **M24. Se juega una por turno, y nunca la recién comprada.** (base §10)
+- [x] **M24. Se juega una por turno, y nunca la recién comprada.** (base §10)
     - **Éxito:** Se puede jugar una comprada en un turno anterior, incluso antes de tirar. Los puntos de victoria no cuentan para el límite.
     - **Fallo:** Se rechaza una segunda carta en el turno, aunque la primera haya sido antes de tirar, y una comprada en ese turno.
-- [ ] **M25. El Caballero mueve y roba, sin descarte.** (base §7 y §10)
+- [x] **M25. El Caballero mueve y roba, sin descarte.** (base §7 y §10)
     - **Éxito:** Se puede usar en el mismo turno en que salió un 7.
     - **Fallo:** Nadie descarta, aunque tenga más de 7 cartas. Se rechaza dejar el ladrón donde está.
-- [ ] **M26. Construcción de carreteras funciona con pocos caminos.** (base §10, caso 18)
+- [x] **M26. Construcción de carreteras funciona con pocos caminos.** (base §10, caso 18)
     - **Éxito:** Pone 2 caminos gratis en lugares válidos.
     - **Fallo:** Con 1 en la reserva pone 1. Con 0 no pone ninguno, y la carta se gasta igual.
-- [ ] **M27. Monopolio se lleva todo.** (casos 5 y 19)
+- [x] **M27. Monopolio se lleva todo.** (casos 5 y 19)
     - **Éxito:** Junta todas las cartas de ese recurso que tienen los demás.
     - **Fallo:** Si nadie tiene, no recibe nada y la carta se gasta igual.
-- [ ] **M28. El mazo tiene las cartas justas.** (base §1 y §9)
+- [x] **M28. El mazo tiene las cartas justas.** (base §1 y §9)
     - **Éxito:** Son 25, y las usadas no vuelven.
     - **Fallo:** Con el mazo vacío se rechaza la compra y no se descuenta nada.
 
 ### Gran Ruta, Gran Ejército y final
 
-- [ ] **M29. La Gran Ruta se mide bien.** (base §11, caso 14)
+- [x] **M29. La Gran Ruta se mide bien.** (base §11, caso 14)
     - **Éxito:** Se gana con 5 tramos. Un circuito cerrado de 6 vale 6, y con una rama de 1 vale 7. Los edificios propios no cortan.
     - **Fallo:** Con 4 tramos no alcanza, las ramas no suman, y empatar no alcanza para sacarla.
-- [ ] **M30. Una ruta cortada cambia de dueño como corresponde.** (base §11)
+- [x] **M30. Una ruta cortada cambia de dueño como corresponde.** (base §11)
     - **Éxito:** El dueño la conserva si sigue primero o empatado. Si no, pasa al único que tenga la más larga.
     - **Fallo:** Queda afuera si dos o más empatan sin el dueño, o si nadie llega a 5.
-- [ ] **M31. El Gran Ejército se gana superando.** (base §12)
+- [x] **M31. El Gran Ejército se gana superando.** (base §12)
     - **Éxito:** Se consigue con 3 Caballeros jugados, y pasa a quien juegue más que el dueño.
     - **Fallo:** Con 2 no alcanza, empatar no alcanza para sacarlo, y los que están en la mano no cuentan.
-- [ ] **M32. Se gana con 10 puntos y en el turno propio.** (base §13, caso 15, RF-16)
+- [x] **M32. Se gana con 10 puntos y en el turno propio.** (base §13, caso 15, RF-16)
     - **Éxito:** Empezar el turno con 10 gana sin tirar. Comprar el punto que falta gana en el momento. La app lo detecta sola.
     - **Fallo:** Llegar a 10 en turno ajeno no termina la partida: hay que esperar al turno propio. Después del final se rechaza cualquier jugada.
 
@@ -178,27 +178,30 @@ La compu juega partidas enteras sola, muy rápido y sin pantalla. Sirve para enc
 - [ ] **C01. Toda partida termina.** (RF-01, RF-11, RF-13, RF-14, RF-15)
     - **Éxito:** Se juegan 1.000 partidas mezclando 2, 3 y 4 jugadores, los dos tableros, los dos tipos de dados y las reglas caseras.
     - **Fallo:** Se rechaza crear una partida con 1 o con 5 jugadores. Un tope de turnos avisa si alguna partida se traba.
-- [ ] **C02. No aparecen ni desaparecen cartas.** (base §1)
+    - **Falta:** Ya pasa con 3 y 4 jugadores. Falta con 2 y con las reglas caseras.
+- [x] **C02. No aparecen ni desaparecen cartas.** (base §1)
     - **Éxito:** Después de cada jugada, manos y banca suman 19 de cada recurso, y las cartas de desarrollo suman 25.
     - **Fallo:** No tiene uno propio. La cuenta también se hace después de cada jugada rechazada y de cada turno vencido.
-- [ ] **C03. La compu nunca hace una jugada inválida.** (RF-17)
+- [x] **C03. La compu nunca hace una jugada inválida.** (RF-17)
     - **Éxito:** El motor no le rechaza ninguna en las 1.000 partidas.
     - **Fallo:** No tiene uno propio: un solo rechazo ya es un error a corregir.
-- [ ] **C04. La compu juega limpio.** (diseño §6)
+- [x] **C04. La compu juega limpio.** (diseño §6)
     - **Éxito:** Si solo cambian las cartas ocultas del rival, decide lo mismo.
     - **Fallo:** No tiene uno propio: si decide distinto, está viendo cartas que no debería.
-- [ ] **C05. Una partida se puede repetir y retomar.** (arquitectura, RF-01)
+- [x] **C05. Una partida se puede repetir y retomar.** (arquitectura, RF-01)
     - **Éxito:** Con el mismo azar y las mismas jugadas, el final es igual. Guardarla a la mitad y seguirla no cambia nada.
     - **Fallo:** No tiene uno propio: el cierre de golpe se prueba en A13.
 - [ ] **C06. La compu comercia sin trabarse.** (RF-19, RF-20)
     - **Éxito:** Ofrece, acepta, contraoferta y usa la banca. En partidas por turnos responde al instante. En vivo, a una oferta que también va a humanos contesta a los 10 segundos.
     - **Fallo:** Si le rechazan una oferta, o en vivo nadie contesta en 30 segundos, sigue su turno. No hace más de 2 ofertas por turno en vivo. En partidas por turnos no manda ofertas que lo frenen.
-- [ ] **C07. La compu también responde fuera de su turno.** (modos de juego §5)
+    - **Falta:** Ya pasa sin relojes, como se juega en el celular. Faltan las esperas en vivo y las partidas por turnos.
+- [x] **C07. La compu también responde fuera de su turno.** (modos de juego §5)
     - **Éxito:** Descarta cuando sale un 7 y contesta ofertas.
     - **Fallo:** Si no tiene las cartas que le piden, rechaza la oferta y la partida sigue.
 - [ ] **C08. La compu juega bien y rápido.** (RF-21, diseño §6)
     - **Éxito:** En 1.000 partidas de 4, una compu contra tres jugadores que eligen jugadas válidas al azar gana al menos el 80 %. En otras 1.000 contra tres con la estrategia simple del diseño, gana al menos el 35 %.
     - **Fallo:** Si una decisión tarda más de 2 s en el celular de referencia, la prueba falla. El tiempo en el servidor se prueba en O29.
+    - **Falta:** Ya gana lo que se pide. Falta medir cuánto tarda en un celular.
 
 ## 3. Online
 
@@ -319,8 +322,9 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A02. Se entiende qué se puede hacer.** (RF-22, RF-26)
     - **Éxito:** Se marca dónde construir y qué alcanza. Los turnos de la compu se siguen paso a paso.
     - **Fallo:** Si no alcanzan las cartas o no hay lugar, no se marca nada.
+    - **Falta:** Ya se marca dónde construir y qué alcanza. Los turnos de la compu van paso a paso, con una pausa entre jugadas, pero falta animarlos (RF-22).
 - [ ] **A03. El tablero y los paneles son cómodos en horizontal.** (RF-28, RF-29, RNF-02)
-    - **Éxito:** Doble toque acerca y vuelve. El chat y las cartas se esconden.
+    - **Éxito:** Doble toque acerca y vuelve. Pellizcar acerca y aleja de a poco, sin pasarse de los límites. El chat y las cartas se esconden.
     - **Fallo:** Al arrastrar, el tablero no se sale de sus límites. La cámara no gira.
 - [ ] **A04. Se puede jugar con la paleta daltónica y la letra grande.** (RNF-07)
     - **Éxito:** Los símbolos distinguen a los jugadores sin mirar el color.
@@ -349,7 +353,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A12. Vincular Google no pierde el progreso del invitado.** (RF-30, RF-40)
     - **Éxito:** Después de vincular siguen toda la experiencia, sin tope diario, los logros, las estadísticas y las partidas. Si esa cuenta ya tenía perfil, se le suma todo lo del invitado.
     - **Fallo:** Vincular dos veces no suma dos veces. Si se cancela o se corta, sigue como invitado con todo lo que tenía y puede probar de nuevo.
-- [ ] **A13. Cerrar la app de golpe no pierde la partida contra la compu.** (RF-01, RF-23, arquitectura)
+- [x] **A13. Cerrar la app de golpe no pierde la partida contra la compu.** (RF-01, RF-23, arquitectura)
     - **Éxito:** Al abrirla de nuevo, la partida está en la pantalla principal y se puede seguir.
     - **Fallo:** Si se cerró en medio de una jugada, esa jugada quedó entera o no quedó. Empezar otra partida contra la compu pide confirmar que se descarta la guardada.
 - [ ] **A14. Anda fluido en un celular modesto y los cierres se informan.** (RNF-11)

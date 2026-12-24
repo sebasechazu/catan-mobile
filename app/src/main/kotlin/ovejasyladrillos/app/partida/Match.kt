@@ -1,0 +1,102 @@
+package ovejasyladrillos.app.partida
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import ovejasyladrillos.core.Bot
+import ovejasyladrillos.core.CommandResult
+import ovejasyladrillos.core.DiceRoll
+import ovejasyladrillos.core.GameCommand
+import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.GameEngine
+import ovejasyladrillos.core.GameEvent
+import ovejasyladrillos.core.GameState
+import ovejasyladrillos.core.PlayerGameView
+import ovejasyladrillos.core.RejectReason
+import ovejasyladrillos.core.SavedGame
+import ovejasyladrillos.core.SeededRng
+import ovejasyladrillos.core.viewFor
+import kotlin.random.Random
+
+/** Una partida de una persona contra la compu, en el celular. */
+class Match(start: GameState, private val rng: SeededRng) {
+    /** Trae las cartas de todos: la pantalla solo tiene que mirar [view]. */
+    private var state by mutableStateOf(start)
+
+    val human: Int = start.players.indexOfFirst { it.id == HUMAN }
+
+    /** La partida como la ve la persona. */
+    var view: PlayerGameView by mutableStateOf(start.viewFor(human))
+        private set
+
+    var lastRoll by mutableStateOf<DiceRoll?>(null)
+        private set
+
+    /** Lo que suena con la última jugada. */
+    var lastSounds: List<Sound> = emptyList()
+        private set
+
+    /** Lo que fue pasando, de lo más viejo a lo más nuevo. */
+    val log = mutableStateListOf<LogLine>()
+
+    /** Los puntos de cada uno con las cartas ocultas. Solo se muestran al terminar. */
+    val finalPoints: List<Int>?
+        get() = if (state.winner == null) null else state.players.indices.map(state::totalPoints)
+
+    val rivals: List<String>
+        get() = state.players.map { it.id }.filter { it != HUMAN }
+
+    val config: GameConfig
+        get() = state.config
+
+    /** Aplica la jugada, o devuelve por qué no se puede. */
+    fun play(command: GameCommand): RejectReason? {
+        val result = GameEngine.apply(state, command, rng)
+        if (result is CommandResult.Rejected) return result.reason
+        result as CommandResult.Accepted
+        val active = state.activePlayer
+        state = result.state
+        view = state.viewFor(human)
+        val names = state.players.map { it.id }
+        for (event in result.events) {
+            if (event is GameEvent.DiceRolled) lastRoll = event.roll
+            event.describe(names, human, active)?.let(log::add)
+        }
+        lastSounds = result.events.flatMap { it.sounds }.distinct()
+        if (log.size > MAX_LOG) log.removeRange(0, log.size - MAX_LOG)
+        return null
+    }
+
+    /**
+     * La próxima jugada de la compu, o nada si hay que esperar a la persona. Si la oferta de un rival
+     * también es para la persona, contesta ella primero, así la compu no le gana de mano.
+     * Si a la persona le piden cartas que no tiene, se rechaza solo: no hay nada que pueda aceptar.
+     */
+    fun nextCommand(): GameCommand? {
+        val waiting = state.waitingFor
+        askedForMore()?.let { return it }
+        if (state.tradeOffer != null && state.activePlayer != human && human in waiting) return null
+        return (waiting - human).firstNotNullOfOrNull { Bot.nextCommand(state.viewFor(it)) }
+    }
+
+    private fun askedForMore(): GameCommand? {
+        val offer = view.tradeOffer?.takeIf { view.activePlayer != human } ?: return null
+        val thread = offer.threads[human]?.takeIf { !it.waitingForActive } ?: return null
+        return if (view.hand.covers(thread.terms.activeGets)) null else GameCommand.RejectTrade(human, offer.id, human)
+    }
+
+    fun toJson(): String = SavedGame(state, rng.state).toJson()
+
+    companion object {
+        const val HUMAN = "Vos"
+        private const val MAX_LOG = 60
+
+        fun start(config: GameConfig, rivals: List<String>, seed: Long = Random.nextLong()): Match {
+            val rng = SeededRng(seed)
+            return Match(GameEngine.newGame(config, listOf(HUMAN) + rivals, rng), rng)
+        }
+
+        fun fromJson(text: String): Match = SavedGame.fromJson(text).let { Match(it.state, SeededRng(it.rngState)) }
+    }
+}

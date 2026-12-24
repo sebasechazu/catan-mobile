@@ -1,0 +1,417 @@
+package ovejasyladrillos.app.partida
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.PLAYER_COLORS
+import ovejasyladrillos.core.DevCard
+import ovejasyladrillos.core.GameCommand
+import ovejasyladrillos.core.Phase
+import ovejasyladrillos.core.PlayerGameView
+import ovejasyladrillos.core.Resource
+import ovejasyladrillos.core.ResourceCounts
+import ovejasyladrillos.core.Rules
+import ovejasyladrillos.core.TradeOffer
+import ovejasyladrillos.core.TradeThread
+import ovejasyladrillos.core.bankRate
+
+/** Las cartas de desarrollo propias, y comprar otra. */
+@Composable
+internal fun CardsDialog(view: PlayerGameView, onDismiss: () -> Unit, onCard: (DevCard) -> Unit, play: (GameCommand) -> Unit) {
+    val cards = (view.devCards + view.newDevCards).groupingBy { it }.eachCount()
+    GameDialog("Cartas de desarrollo", onDismiss, border = Ui.Purple) {
+        if (cards.isEmpty()) {
+            Body("Todavía no tenés ninguna.", Ui.Faded)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for ((card, count) in cards) {
+                    Column(
+                        Modifier.width(104.dp).clip(Ui.Shape).clickable(onClick = withClick { onCard(card) }),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box {
+                            Image(painterResource(card.image), null, Modifier.height(130.dp))
+                            if (count > 1) CountBadge(count, Modifier.align(Alignment.TopEnd))
+                        }
+                        Text(
+                            card.label, color = Color.White, fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+        val whyNot = when {
+            view.devCardsLeft == 0 -> "No quedan cartas para comprar."
+            view.activePlayer != view.player || view.phase != Phase.Turn || !view.hasRolled -> "Se compran en tu turno, después de tirar."
+            !view.hand.covers(Rules.DEV_CARD_COST) -> "No te alcanza para comprar otra."
+            else -> null
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            CardsRow(Rules.DEV_CARD_COST)
+            MainButton("Comprar", { play(GameCommand.BuyDevCard(view.player)) }, enabled = whyNot == null, color = Ui.Purple)
+        }
+        if (whyNot != null) Body(whyNot, Ui.Faded)
+    }
+}
+
+@Composable
+internal fun DiscardDialog(view: PlayerGameView, names: List<String>, amount: Int, play: (GameCommand) -> Unit) {
+    var cards by remember { mutableStateOf(ResourceCounts.NONE) }
+    val chosen = cards.total.toInt()
+    val who = if (view.activePlayer == view.player) "Sacaste" else "${names[view.activePlayer]} sacó"
+    GameDialog("$who un 7", border = Ui.Red) {
+        Body("Tenés ${view.hand.total} cartas: elegí $amount para descartar.")
+        ResourcePicker(cards, max = { if (chosen < amount) view.hand[it] else cards[it] }, hand = view.hand) { cards = it }
+        MainButton(
+            "Descartar $chosen / $amount",
+            { play(GameCommand.Discard(view.player, cards)) },
+            Modifier.fillMaxWidth(),
+            enabled = chosen == amount,
+            color = Ui.Red,
+        )
+    }
+}
+
+@Composable
+internal fun CardDialog(view: PlayerGameView, card: DevCard, onDismiss: () -> Unit, play: (GameCommand) -> Unit) {
+    val me = view.player
+    var cards by remember { mutableStateOf(ResourceCounts.NONE) }
+    val whyNot = when {
+        card == DevCard.VICTORY_POINT -> "Vale 1 punto y nadie más la ve. No hace falta jugarla."
+        view.activePlayer != me || view.phase != Phase.Turn -> "Se juega en tu turno."
+        card !in view.devCards -> "La compraste recién: se puede jugar desde tu próximo turno."
+        view.hasPlayedDevCard -> "Ya jugaste una carta en este turno."
+        else -> null
+    }
+    GameDialog(card.label, onDismiss) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(card.image), null, Modifier.height(150.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Body(
+                    when (card) {
+                        DevCard.KNIGHT -> "Mové al ladrón y robale una carta a alguien."
+                        DevCard.ROAD_BUILDING -> "Poné 2 caminos gratis."
+                        DevCard.YEAR_OF_PLENTY -> "Tomá 2 cartas de la banca."
+                        DevCard.MONOPOLY -> "Elegí un recurso: todos te dan lo que tengan."
+                        DevCard.VICTORY_POINT -> "Suma 1 punto."
+                    },
+                )
+                if (whyNot != null) {
+                    Body(whyNot, Ui.Faded)
+                } else {
+                    when (card) {
+                        DevCard.KNIGHT -> MainButton("Jugar", { play(GameCommand.PlayKnight(me)) })
+                        DevCard.ROAD_BUILDING -> MainButton("Jugar", { play(GameCommand.PlayRoadBuilding(me)) })
+                        DevCard.YEAR_OF_PLENTY -> {
+                            ResourcePicker(cards, max = { if (cards.total < 2) view.bank[it] else cards[it] }) { cards = it }
+                            MainButton("Tomar", { play(GameCommand.PlayYearOfPlenty(me, cards)) }, enabled = cards.total == 2L)
+                        }
+                        DevCard.MONOPOLY -> {
+                            ResourceChoice(cards.toCards().firstOrNull()) { cards = ResourceCounts.of(it) }
+                            MainButton(
+                                "Jugar",
+                                { play(GameCommand.PlayMonopoly(me, cards.toCards().first())) },
+                                enabled = !cards.isEmpty,
+                            )
+                        }
+                        DevCard.VICTORY_POINT -> Unit
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResourceChoice(selected: Resource?, onSelect: (Resource) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (resource in Resource.entries) {
+            Choice(resource.label.replaceFirstChar(Char::uppercase), resource == selected, { onSelect(resource) })
+        }
+    }
+}
+
+@Composable
+internal fun TradeDialog(view: PlayerGameView, names: List<String>, onDismiss: () -> Unit, play: (GameCommand) -> Unit) {
+    var withBank by remember { mutableStateOf(false) }
+    GameDialog("Comerciar", onDismiss, header = {
+        Choice("Con jugadores", !withBank, { withBank = false }, color = Ui.Blue)
+        Spacer(Modifier.width(6.dp))
+        Choice("Con la banca", withBank, { withBank = true }, color = Ui.Blue)
+    }) {
+        if (withBank) BankTrade(view, play) else PlayersTrade(view, names, play)
+    }
+}
+
+@Composable
+private fun PlayersTrade(view: PlayerGameView, names: List<String>, play: (GameCommand) -> Unit) {
+    val rivals = view.players.indices - view.player
+    var to by remember { mutableStateOf(rivals.toSet()) }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Para:", Modifier.weight(1f), color = Ui.Faded, fontWeight = FontWeight.Bold)
+        for (rival in rivals) {
+            Choice(names[rival], rival in to, { to = if (rival in to) to - rival else to + rival }, color = Ui.Blue)
+        }
+    }
+    TermsPicker(view, ResourceCounts.NONE, ResourceCounts.NONE) { give, get, valid ->
+        MainButton(
+            "Enviar oferta",
+            { play(GameCommand.OfferTrade(view.player, give, get, to)) },
+            Modifier.weight(1f),
+            enabled = valid && to.isNotEmpty(),
+            color = Ui.Blue,
+        )
+    }
+}
+
+/** Lo que das y lo que pedís. Un mismo recurso no puede estar de los dos lados. */
+@Composable
+private fun TermsPicker(
+    view: PlayerGameView,
+    startGive: ResourceCounts,
+    startGet: ResourceCounts,
+    actions: @Composable RowScope.(ResourceCounts, ResourceCounts, Boolean) -> Unit,
+) {
+    var give by remember { mutableStateOf(startGive) }
+    var get by remember { mutableStateOf(startGet) }
+    TermsSide("Doy", Ui.Red) {
+        ResourcePicker(give, max = { if (get[it] > 0) 0 else view.hand[it] }, hand = view.hand) { give = it }
+    }
+    TermsSide("Pido", Ui.Green) {
+        ResourcePicker(get, max = { if (give[it] > 0) 0 else Rules.CARDS_PER_RESOURCE }) { get = it }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        actions(give, get, !give.isEmpty && !get.isEmpty)
+    }
+}
+
+@Composable
+private fun TermsSide(title: String, color: Color, content: @Composable () -> Unit) {
+    Row(
+        Modifier.background(color.copy(alpha = 0.2f), Ui.Shape).border(1.dp, color.copy(alpha = 0.6f), Ui.Shape).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title.uppercase(), Modifier.width(48.dp), color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp)
+        content()
+    }
+}
+
+@Composable
+private fun BankTrade(view: PlayerGameView, play: (GameCommand) -> Unit) {
+    val me = view.player
+    var give by remember { mutableStateOf<Resource?>(null) }
+    var get by remember { mutableStateOf<Resource?>(null) }
+    val payable = Resource.entries.filter { view.hand[it] >= view.bankRate(me, it) }
+    if (!view.hand.isEmpty) Body("Tenés ${view.hand.describe()}", Ui.Accent)
+    if (payable.isEmpty()) {
+        Body("No te alcanza para cambiar. Necesitás:")
+        Body(Resource.entries.joinToString("   ") { "${view.bankRate(me, it)} ${it.label}" }, Ui.Faded)
+        return
+    }
+    Body("Das", Ui.Faded)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (resource in payable) {
+            Choice("${view.bankRate(me, resource)} ${resource.label}", give == resource, {
+                give = resource
+                if (get == resource) get = null
+            })
+        }
+    }
+    Body("Recibís", Ui.Faded)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (resource in Resource.entries) {
+            if (resource != give && view.bank[resource] > 0) {
+                Choice("1 ${resource.label}", get == resource, { get = resource })
+            }
+        }
+    }
+    MainButton("Cambiar", {
+        val from = give
+        val to = get
+        if (from != null && to != null) play(GameCommand.TradeWithBank(me, from, view.bankRate(me, from), to))
+    }, enabled = give != null && get != null)
+}
+
+/** Una propuesta que espera la respuesta de la persona. [rival] es el hilo de la negociación. */
+@Composable
+internal fun AnswerDialog(
+    view: PlayerGameView,
+    names: List<String>,
+    offerId: Int,
+    rival: Int,
+    thread: TradeThread,
+    play: (GameCommand) -> Unit,
+) {
+    val me = view.player
+    val iAmActive = view.activePlayer == me
+    val other = if (iAmActive) rival else view.activePlayer
+    val gives = if (iAmActive) thread.terms.activeGives else thread.terms.activeGets
+    val gets = if (iAmActive) thread.terms.activeGets else thread.terms.activeGives
+    var countering by remember(thread) { mutableStateOf(false) }
+    GameDialog(if (countering) "Tu contraoferta para ${names[other]}" else "${names[other]} te propone un cambio") {
+        if (countering) {
+            // Lo que ya no tengo no puede quedar puesto.
+            val start = ResourceCounts.build { minOf(gives[it], view.hand[it]) }
+            TermsPicker(view, start, gets) { give, get, valid ->
+                MainButton("Volver", { countering = false }, primary = false)
+                MainButton(
+                    "Proponer",
+                    { play(GameCommand.CounterTrade(me, offerId, rival, give, get)) },
+                    enabled = valid,
+                )
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TradeSide("Te da", gets, Ui.Green)
+                TradeSide("Te pide", gives, Ui.Red)
+            }
+            val canPay = view.hand.covers(gives)
+            Body(if (canPay) "Tenés ${view.hand.describe()}" else "No tenés lo que te pide", Ui.Faded)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MainButton("Rechazar", { play(GameCommand.RejectTrade(me, offerId, rival)) }, color = Ui.Red)
+                if (thread.counterOffers < Rules.MAX_COUNTER_OFFERS && !view.hand.isEmpty) {
+                    MainButton("Contraofertar", { countering = true }, primary = false)
+                }
+                MainButton("Aceptar", { play(GameCommand.AcceptTrade(me, offerId, rival)) }, enabled = canPay, color = Ui.Green)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TradeSide(title: String, cards: ResourceCounts, color: Color) {
+    Column(
+        Modifier
+            .widthIn(min = 170.dp)
+            .background(color.copy(alpha = 0.2f), Ui.Shape)
+            .border(1.dp, color.copy(alpha = 0.6f), Ui.Shape)
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Body(title, Ui.Faded)
+        CardsRow(cards, 40.dp)
+    }
+}
+
+/** La oferta propia mientras contestan, o la contraoferta de alguno. */
+@Composable
+internal fun OwnOfferDialog(view: PlayerGameView, names: List<String>, offer: TradeOffer, play: (GameCommand) -> Unit) {
+    // Primero contestan todos: alguno puede aceptar la oferta como está.
+    val countered = offer.threads.entries.firstOrNull { it.value.waitingForActive }
+    if (countered != null && offer.threads.values.all { it.waitingForActive }) {
+        AnswerDialog(view, names, offer.id, countered.key, countered.value, play)
+        return
+    }
+    GameDialog("Esperando respuesta") {
+        val thinking = offer.threads.filterValues { !it.waitingForActive }.keys
+        Body(thinking.joinToString(", ") { names[it] } + if (thinking.size == 1) " está pensando" else " están pensando")
+        MainButton("Retirar la oferta", { play(GameCommand.WithdrawTrade(view.player, offer.id)) }, primary = false)
+    }
+}
+
+@Composable
+internal fun GameOverDialog(match: Match, names: List<String>, onLeave: () -> Unit, onRematch: () -> Unit) {
+    val points = match.finalPoints ?: return
+    val winner = checkNotNull(match.view.winner)
+    val order = points.indices.sortedWith(compareByDescending<Int> { it == winner }.thenByDescending { points[it] })
+    // Dos con los mismos puntos comparten el puesto.
+    fun place(player: Int) = if (player == winner) 1 else 2 + points.indices.count { it != winner && points[it] > points[player] }
+
+    GameDialog(if (winner == match.human) "¡Ganaste!" else "¡Ganó ${names[winner]}!") {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+            for (player in listOf(order[1], order[0], order[2])) {
+                PodiumStep(player, names[player], place(player), points[player], isHuman = player == match.human)
+            }
+        }
+        order.getOrNull(3)?.let { player ->
+            Row(
+                Modifier.width(470.dp).background(Ui.PanelLight, Ui.Shape).padding(horizontal = 14.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("${place(player)}.º", color = Ui.Faded, fontWeight = FontWeight.Black)
+                PlayerBadge(player, 20.dp)
+                Text(names[player], Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold)
+                Text("${points[player]} PV", color = Color.White, fontWeight = FontWeight.Black)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MainButton("Volver al inicio", onLeave, primary = false)
+            MainButton("Revancha", onRematch)
+        }
+    }
+}
+
+@Composable
+private fun PodiumStep(player: Int, name: String, place: Int, points: Int, isHuman: Boolean) {
+    val (height, color) = when (place) {
+        1 -> 110.dp to Ui.Accent
+        2 -> 82.dp to Ui.Faded
+        else -> 66.dp to Color(0xFFC2410C)
+    }
+    Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        PlayerAvatar(player, isHuman, if (place == 1) 60.dp else 48.dp)
+        Text(name, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 18.sp)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .background(color.copy(alpha = 0.2f), Ui.Shape)
+                .border(2.dp, color, Ui.Shape),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("$place.º", color = Ui.Faded, fontWeight = FontWeight.Black, fontSize = 14.sp, lineHeight = 17.sp)
+            Text("$points PV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+        }
+    }
+}
+
+@Composable
+private fun PlayerAvatar(player: Int, isHuman: Boolean, size: Dp) {
+    Box {
+        Image(
+            painterResource(if (isHuman) R.drawable.avatar_oveja else R.drawable.avatar_compu),
+            null,
+            Modifier.size(size).clip(CircleShape).border(3.dp, PLAYER_COLORS[player], CircleShape),
+        )
+        PlayerBadge(player, 20.dp, Modifier.align(Alignment.BottomEnd))
+    }
+}

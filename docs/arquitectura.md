@@ -53,9 +53,11 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
 
 ## Secretos de GitHub Actions
 El repositorio es público, así que esto no se sube (lo frena `.gitignore`) y se guarda en los secretos de GitHub:
-- **El keystore** y sus contraseñas, para firmar el APK.
+- **El keystore** y sus contraseñas, para firmar el APK: `KEYSTORE_BASE64` (el archivo en base64), `KEYSTORE_PASSWORD`, `KEY_ALIAS` y `KEY_PASSWORD`.
 - **`google-services.json`**, que la app necesita para compilar con Firebase. El flujo lo escribe en la carpeta de la app antes de compilar.
 - **La credencial para publicar en Firebase Hosting**, para actualizar `latest.json`.
+
+**Publicar una versión:** subir `versionCode` y `versionName` en `app/build.gradle.kts` y, con eso en `main`, subir la etiqueta `v` + `versionName` (por ejemplo `v0.1.0`). El flujo corre las pruebas, firma el APK y lo publica como versión de prueba. Sin los cuatro secretos se detiene antes de publicar.
 
 ## latest.json
 Existe desde la primera versión que se reparte, con todos sus campos:

@@ -26,6 +26,17 @@
 - Barrido por minuto con señal de vida del servidor, para que un vencimiento perdido no congele la partida y para detectar caídas.
 - Eventos filtrados por jugador, región del servidor y pasos para volver después de un corte de gasto.
 - Requisitos RF-44 y RF-45, y pruebas O26 a O31.
+- Motor de reglas del juego base para 3 y 4 jugadores (`catan-core`), con las pruebas M01 a M32 y 1.000 partidas simuladas con jugadores al azar.
+- La compu, para 3 y 4 jugadores: decide solo con lo que ve su jugador (`PlayerGameView`), comercia con todos y con la banca, y contesta fuera de su turno. En 1.000 partidas de cada tipo ganó todas contra tres jugadores al azar y el 50,5 % contra tres con la estrategia simple.
+- Prueba técnica del tablero 3D con SceneView (módulo `app`): hexágonos y piezas por código con relieve, sombras y el símbolo de cada jugador, caminos que se unen con lo propio, qué se toca, doble toque o pellizco para acercar.
+- Partida completa contra la compu en el celular: elegir a los rivales, tablero, mano, construir, comerciar, cartas de desarrollo, descarte, ladrón, final y revancha. Se guarda sola y se puede seguir después.
+- Efectos de sonido para cada jugada y para los botones, con un botón para apagarlos que queda recordado.
+- Tipografías Pixelify Sans y Nunito dentro de la app, con sus licencias en `app/src/main/assets/licencias/`.
+- El juego se ve igual aunque el celular tenga la letra o la pantalla agrandadas.
+- Pantallas como la maqueta: cartas y jugadas en paneles que se esconden, barra de arriba, botones de colores y **Construir** marcando los lugares en el tablero. Nada necesita scroll.
+- El tablero se arma en segundo plano: abrir una partida ya no congela la pantalla varios segundos.
+- Icono de la app.
+- Pruebas automáticas en GitHub con cada pull request, y publicación del APK firmado como versión de prueba al subir una etiqueta `v*`.
 - Identificador de la app (`com.ovejasyladrillos`), secretos de GitHub Actions y lo que necesita la etapa 0 (Firebase en el plan pago y un celular modesto).
 
 ### Cambiado
@@ -56,6 +67,9 @@
 - *Duelo en la isla* según el reglamento oficial: neutrales primero y en lugares fijos, fichas también por los poblados iniciales y en cualquier momento del turno propio, y Gran Ejército que queda afuera si hay empate al descartar un Caballero.
 - Desde cuándo cuentan las 48 h para seguir sin quien no vuelve de una pausa, y recién con notificaciones push (`RF-07` y `O11` cierran en la etapa 5).
 - `RF-36` y `RF-39` cierran en la etapa 3, junto con su prueba `O20`.
+- Al tocar una esquina para construir un poblado o una ciudad ya no se elige el camino de al lado.
+- La compu acepta también los cambios que le dan igual, si le emparejan la mano y quien ofrece no le va ganando.
+- Las ventanas de comercio y de descarte muestran cuántas cartas tenés de cada recurso.
 - La revancha online se prueba en la etapa 3, donde se construye, y no recién en la 5.
 
 ### Quitado

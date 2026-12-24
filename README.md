@@ -5,7 +5,7 @@ Juego de colonizar una isla, comerciar y construir, basado en las reglas de Cat�
 **[Ver la maqueta online](https://sebasechazu.github.io/ovejas-y-ladrillos/maqueta-ovejas-y-ladrillos.html)**
 
 ## Estado
-En planificación. Por ahora solo hay documentación: todavía no hay código.
+En desarrollo. Ya se puede jugar una partida entera de 3 o 4 jugadores contra la compu, sin internet: el motor de reglas y la compu están en `catan-core`, y las pantallas, en `app`. Faltan el modo de a dos, las reglas caseras, las cuentas y lo online. Las pruebas se corren con `./gradlew :catan-core:test` (hace falta Java 17 o más nuevo).
 
 ## Primera versión
 - **Contenido:** solo el juego base, de 2 a 4 jugadores (de a 2 con la variante oficial "Catán para dos"). Las expansiones y el juego para 5 y 6 vienen después.
