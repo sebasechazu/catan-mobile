@@ -1,11 +1,6 @@
 package ovejasyladrillos.app.partida
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -36,6 +31,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,8 +48,8 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -66,8 +63,9 @@ import androidx.compose.ui.unit.sp
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.tablero.GLOW
-import ovejasyladrillos.app.tablero.GLOW_PERIOD
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
+import ovejasyladrillos.app.tablero.calmFrames
+import ovejasyladrillos.app.tablero.glowAlpha
 import ovejasyladrillos.app.tablero.playerSymbol
 import ovejasyladrillos.app.tablero.symbolColor
 import ovejasyladrillos.core.DevCard
@@ -202,15 +200,14 @@ internal fun MainButton(
 /** Un borde dorado que late como las marcas del tablero, pero más leve. [description] lo cuenta a quien no lo ve. */
 @Composable
 internal fun Modifier.glowing(description: String): Modifier {
-    val pulse = rememberInfiniteTransition(label = "resplandor").animateFloat(
-        0.15f, 0.6f, infiniteRepeatable(tween((GLOW_PERIOD * 500).toInt()), RepeatMode.Reverse), label = "resplandor",
-    )
+    val pulse = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) { calmFrames { pulse.floatValue = glowAlpha(it) * 0.7f } }
     return semantics { stateDescription = description }.drawWithContent {
         drawContent()
         // Se lee acá para redibujar solo el borde, sin rearmar el botón.
         val width = 3.dp.toPx()
         inset(width / 2) {
-            drawOutline(Ui.Shape.createOutline(size, layoutDirection, this), GLOW, pulse.value, Stroke(width))
+            drawOutline(Ui.Shape.createOutline(size, layoutDirection, this), GLOW, pulse.floatValue, Stroke(width))
         }
     }
 }

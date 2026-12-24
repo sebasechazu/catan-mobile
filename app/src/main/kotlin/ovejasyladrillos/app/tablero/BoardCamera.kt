@@ -53,12 +53,15 @@ data class BoardCamera(val target: Point = HOME, val zoom: Float = 1f) {
         private val TILT = Math.toRadians(58.0)
         private val SIN = sin(TILT).toFloat()
         private val COS = cos(TILT).toFloat()
-        private const val FIT_DEPTH = 17f
+        private const val FIT_DEPTH = 18.3f
         private const val FIT_WIDTH = 20f
         private const val MAX_X = 4f
         private const val MAX_Z = 3.2f
 
-        val HOME = Point(0f, 0.2f)
+        val HOME = Point(0f, -0.25f)
+
+        /** Cuánto agrandar algo que está en [p] para que en la vista completa se vea igual de grande en todos lados. */
+        fun sizeAt(p: Point): Float = 1f - (p.z - HOME.z) * COS / FIT_DEPTH
 
         /** Cuanto más cerca, más lejos del centro se puede mirar. Así, al alejar, vuelve al centro sin saltos. */
         private fun limit(p: Point, zoom: Float): Point {

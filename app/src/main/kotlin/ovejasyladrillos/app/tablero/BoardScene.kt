@@ -1,5 +1,6 @@
 package ovejasyladrillos.app.tablero
 
+import android.graphics.BitmapFactory
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -39,12 +40,15 @@ import io.github.sceneview.rememberMaterialLoader
 import io.github.sceneview.rememberView
 import io.github.sceneview.texture.ImageTexture
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.partida.image
 import ovejasyladrillos.core.Board
 import ovejasyladrillos.core.Building
 import ovejasyladrillos.core.EdgeId
 import ovejasyladrillos.core.Hex
+import ovejasyladrillos.core.Resource
 import ovejasyladrillos.core.VertexId
 import kotlin.coroutines.coroutineContext
 import kotlin.math.PI
@@ -82,6 +86,10 @@ fun BoardScene(
     val labels = remember(engine) {
         ImageTexture.Builder().bitmap(labelAtlas(resources.getFont(R.font.nunito))).build(engine)
     }
+    val portLabels = remember(engine) {
+        val image = { resource: Resource -> BitmapFactory.decodeResource(resources, resource.image) }
+        ImageTexture.Builder().bitmap(portAtlas(resources.getFont(R.font.nunito), image)).build(engine)
+    }
     // Mientras se calcula lo nuevo se sigue viendo lo anterior.
     val ground by produceState<ReadyBoard?>(null, board) { value = withContext(Dispatchers.Default) { readyBoard(board) } }
     // Las piezas y la vista previa cambian juntas: al confirmar, la pieza no parpadea.
@@ -100,6 +108,13 @@ fun BoardScene(
     }
     val view = rememberView(engine)
     val invalidator = remember { RenderInvalidator() }
+    // Los barcos se mecen todo el tiempo. Solo se dibuja a pleno cuando se mueve la cámara o el ladrón.
+    var isLively by remember { mutableStateOf(false) }
+    LaunchedEffect(camera, pieces.robber) {
+        isLively = true
+        delay(LIVELY_TIME)
+        isLively = false
+    }
     val robberFigure = remember { RobberFigure(pieces.robber) }
     LaunchedEffect(pieces.robber) {
         val from = robberFigure.at
@@ -128,11 +143,19 @@ fun BoardScene(
         autoCenterContent = false,
         renderInvalidator = invalidator,
         renderQuality = RenderQuality.Default,
-        frameRatePolicy = FrameRatePolicy.OnDemand(),
+        frameRatePolicy = FrameRatePolicy.OnDemand(if (isLively) null else CALM_FPS),
     ) {
         MeshGroup(ground) { root, ready ->
             root.add(engine, materials, ready.meshes)
             root.addChildNode(ready.labels.upload(engine, materials.createImageInstance(labels)))
+            root.addChildNode(ready.ports.upload(engine, materials.createImageInstance(portLabels)))
+        }
+        MeshGroup(ground?.boats, onFrame = { meshes, time ->
+            ground?.let { rock(it.boats.map(ReadyBoat::boat), meshes, time) }
+            invalidator.requestRender()
+        }) { root, ready ->
+            for (boat in ready) root.add(engine, materials, boat.meshes)
+            rock(ready.map(ReadyBoat::boat), root.childNodes, 0f)
         }
         MeshGroup(standing?.placed) { root, ready -> root.add(engine, materials, ready) }
         MeshGroup(standing?.preview) { root, ready -> root.add(engine, materials, ready, PREVIEW_ALPHA) }
@@ -146,7 +169,7 @@ fun BoardScene(
         }
         MeshGroup(marks?.spots) { root, ready -> root.add(engine, materials, ready) }
         MeshGroup(marks?.glow, onFrame = { glow, time ->
-            glow.materialInstance.setSeeThrough(GLOW.copy(alpha = glowAlpha(time)))
+            glow.single().materialInstance.setSeeThrough(GLOW.copy(alpha = glowAlpha(time)))
             invalidator.requestRender()
         }) { root, ready ->
             val color = GLOW.copy(alpha = glowAlpha(0f))
@@ -187,6 +210,9 @@ fun BoardScene(
 
 private const val MAIN_LIGHT = 20_000f
 private const val FRAMES_TO_SHOW = 4
+private const val CALM_FPS = 30
+private const val FRAME_REST = 20L
+private const val LIVELY_TIME = ROBBER_TIME + 200L
 private val OPEN_SEA = Color(0xFF0585CC)
 private val CHOSEN = Color(0xFFFFFF3D)
 
@@ -216,14 +242,39 @@ private fun MaterialInstance.setSeeThrough(color: Color) {
 /** Qué tan fuerte brillan las marcas a los [time] segundos: late suave, sin apagarse nunca. */
 internal fun glowAlpha(time: Float): Float = 0.5f - 0.35f * cos(2 * PI.toFloat() * time / GLOW_PERIOD)
 
+/**
+ * Llama a [onFrame] con los segundos que pasaron, para movimientos lentos que no terminan: unas 30 veces por segundo
+ * alcanzan y gastan menos batería. Con las animaciones apagadas en el celular queda quieto, en el punto más visible.
+ */
+internal suspend fun calmFrames(onFrame: (Float) -> Unit) {
+    if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return onFrame(GLOW_PERIOD / 2)
+    val start = withFrameNanos { it }
+    while (true) {
+        withFrameNanos { now -> onFrame((now - start) / 1e9f) }
+        delay(FRAME_REST)
+    }
+}
+
 /** El resplandor alrededor de cada marca, todo en una sola malla. */
 private fun glowMesh(spots: List<BoardTarget>): MeshBuilder? =
     if (spots.isEmpty()) null
     else MeshBuilder().apply { for (spot in spots) addHighlight(spot, if (spot is BoardTarget.OnVertex) 1.05f else 1.7f, top = 0.03f) }
 
-private class ReadyBoard(val meshes: Map<Color, ReadyMesh>, val labels: ReadyMesh)
+private class ReadyBoard(
+    val meshes: Map<Color, ReadyMesh>,
+    val labels: ReadyMesh,
+    val ports: ReadyMesh,
+    val boats: List<ReadyBoat>,
+)
 
-private suspend fun readyBoard(board: Board) = ReadyBoard(boardMeshes(board).ready(), labelMesh(board).ready())
+private class ReadyBoat(val boat: Boat, val meshes: Map<Color, ReadyMesh>)
+
+private suspend fun readyBoard(board: Board) = ReadyBoard(
+    boardMeshes(board).ready(),
+    labelMesh(board).ready(),
+    portSignMesh(board).ready(),
+    boats(board).map { ReadyBoat(it, it.meshes().ready()) },
+)
 
 /** Las marcas de los lugares que se pueden tocar. */
 private fun spotMeshes(spots: List<BoardTarget>, chosen: BoardTarget?) = ColoredMeshes().apply {
@@ -239,12 +290,12 @@ private fun spotMeshes(spots: List<BoardTarget>, chosen: BoardTarget?) = Colored
 
 /**
  * Nodo que se vuelve a armar entero cuando cambia [content], y libera lo que ocupaba en la placa. Con [onFrame] se
- * mueve sin rearmarse: recibe cada malla y los segundos que pasaron. Con la app en segundo plano no hay cuadros.
+ * mueve sin rearmarse: recibe sus mallas y los segundos que pasaron. Con la app en segundo plano no hay cuadros.
  */
 @Composable
 private fun <T : Any> SceneScope.MeshGroup(
     content: T?,
-    onFrame: ((MeshNode, Float) -> Unit)? = null,
+    onFrame: ((List<MeshNode>, Float) -> Unit)? = null,
     fill: (Node, T) -> Unit,
 ) {
     if (content == null) return
@@ -260,15 +311,7 @@ private fun <T : Any> SceneScope.MeshGroup(
             }
         }
         if (onFrame != null) LaunchedEffect(Unit) {
-            // Con las animaciones apagadas en el celular queda quieto, en el punto más visible.
-            if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
-                meshes.forEach { onFrame(it, GLOW_PERIOD / 2) }
-                return@LaunchedEffect
-            }
-            val start = withFrameNanos { it }
-            while (true) withFrameNanos { now ->
-                meshes.forEach { onFrame(it, (now - start) / 1e9f) }
-            }
+            calmFrames { time -> onFrame(meshes, time) }
         }
     }
 }

@@ -62,6 +62,37 @@ class MeshBuilder {
         face(shape.map { at + right * it.x + up * it.z }, at - cross(right, up))
     }
 
+    /** Tabla con la forma [outline], centrada en [at] y con los ejes [right] y [up]. */
+    fun slab(outline: List<Point>, at: Float3, right: Float3, up: Float3, thickness: Float) = apply {
+        val half = cross(right, up) * (thickness / 2)
+        val (back, front) = listOf(at - half, at + half).map { middle -> outline.map { middle + right * it.x + up * it.z } }
+        face(front, at)
+        face(back, at)
+        for (i in outline.indices) {
+            val j = (i + 1) % outline.size
+            face(listOf(back[i], back[j], front[j], front[i]), at)
+        }
+    }
+
+    /**
+     * La imagen de la celda [cell] de una grilla de [columns] por [rows], recortada con la forma [outline]. La celda
+     * entera mide [width] por [height].
+     */
+    fun picture(
+        outline: List<Point>, at: Float3, right: Float3, up: Float3,
+        width: Float, height: Float, cell: Int, columns: Int, rows: Int,
+    ) = apply {
+        val first = vertices.size
+        for (p in outline) {
+            val uv = Float2(
+                (cell % columns + 0.5f + p.x / width) / columns,
+                1f - (cell / columns + 0.5f - p.z / height) / rows,
+            )
+            vertices += Geometry.Vertex(at + right * p.x + up * p.z, cross(right, up), uvCoordinate = uv)
+        }
+        for (i in 1 until outline.lastIndex) indices += listOf(first, first + i, first + i + 1)
+    }
+
     fun append(other: MeshBuilder) = apply {
         val first = vertices.size
         vertices += other.vertices
@@ -178,6 +209,19 @@ class MeshBuilder {
             return listOf(along + across, along - across, Point(0f, 0f) - along - across, across - along)
                 .map { center + it }
         }
+
+        /** Rectángulo de [width] por [height] con las esquinas redondeadas, centrado en el origen. */
+        fun roundedRectangle(width: Float, height: Float, radius: Float): List<Point> {
+            val (x, z) = width / 2 - radius to height / 2 - radius
+            return listOf(Point(x, z), Point(-x, z), Point(-x, -z), Point(x, -z)).flatMapIndexed { corner, center ->
+                List(CORNER_STEPS + 1) {
+                    val a = PI / 2 * (corner + it.toDouble() / CORNER_STEPS)
+                    center + Point(cos(a).toFloat(), sin(a).toFloat()) * radius
+                }
+            }
+        }
+
+        private const val CORNER_STEPS = 5
 
         /** Hexágono con la punta hacia arriba. */
         fun hexagon(center: Point, radius: Float): List<Point> = circle(center, radius, 6, (PI / 6).toFloat())

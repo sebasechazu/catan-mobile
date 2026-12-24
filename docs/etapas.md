@@ -171,8 +171,8 @@ Secuencia continua, ágil y corta (se repite en todos los turnos, así que no de
 
 ### 7. Puertos con vida
 
-- **Diseño 3D por código:** muelle corto de madera con un **botecito 3D** que se balancea suavemente en el agua (en línea con [assets/README.md](../assets/README.md#tablero-y-piezas-3d), sin necesidad de generar imágenes de un comerciante).
-- **Cartel claro:** junto al puerto, un cartel bien legible con `3:1` o `2:1` y el ícono del recurso (usando los `recurso_*.webp` ya en la app desde `assets/recursos/`).
+- **Diseño 3D por código:** muelle corto de madera con un **botecito 3D** amarrado contra la costa, que se balancea suavemente en el agua (en línea con [assets/README.md](../assets/README.md#tablero-y-piezas-3d), sin necesidad de generar imágenes de un comerciante).
+- **Cartel claro:** del lado del mar, más afuera que el barco, un cartel bien legible con `3:1` o `2:1` y el ícono del recurso (usando los `recurso_*.webp` ya en la app desde `assets/recursos/`).
 
 ### 8. Más animaciones y sensación de juego de mesa
 
