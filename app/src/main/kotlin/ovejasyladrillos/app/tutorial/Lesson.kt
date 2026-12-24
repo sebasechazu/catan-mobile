@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import ovejasyladrillos.app.partida.Match
 import ovejasyladrillos.app.partida.describe
+import ovejasyladrillos.app.partida.label
 import ovejasyladrillos.app.tablero.BoardTarget
 import ovejasyladrillos.core.BoardType
 import ovejasyladrillos.core.CommandResult
@@ -24,13 +25,23 @@ import ovejasyladrillos.core.VertexId
 /** El botón de la barra que hay que tocar en un paso. */
 enum class LessonButton { ROLL, BUILD, TRADE, END }
 
+/** El cambio que hay que ofrecer: una carta de [give] por una de [get]. */
+data class LessonOffer(val give: Resource, val get: Resource) {
+    val text: String get() = "Doy 1 ${give.label} y pido 1 ${get.label}"
+}
+
 /** Un paso del tutorial, con lo que explica. */
 sealed interface LessonStep {
     val title: String
     val text: String
 
     /** Solo se lee: la partida espera a que la persona siga. */
-    data class Read(override val title: String, override val text: String) : LessonStep
+    data class Read(
+        override val title: String,
+        override val text: String,
+        /** Si habla de las cartas propias, para señalar su pestaña. */
+        val showsCards: Boolean = false,
+    ) : LessonStep
 
     /** La persona tiene que hacer una jugada, y solo esa. */
     data class Do(
@@ -39,8 +50,8 @@ sealed interface LessonStep {
         val button: LessonButton? = null,
         /** El único lugar del tablero que se puede tocar. */
         val target: BoardTarget? = null,
-        /** Lo que hay que armar en la ventana que abre el botón. */
-        val hint: String? = null,
+        /** El cambio que hay que armar en la ventana que abre el botón. */
+        val offer: LessonOffer? = null,
         val isDone: (GameCommand) -> Boolean,
     ) : LessonStep {
         constructor(title: String, text: String, command: GameCommand, button: LessonButton? = null, target: BoardTarget? = null) :
@@ -155,17 +166,18 @@ private val STEPS: List<LessonStep> = listOf(
     ),
     LessonStep.Do(
         "Tu segundo poblado",
-        "Va en un cruce y cobra de los terrenos que toca. Este toca arcilla, madera y mineral. Tocá la marca y después “Poner acá”.",
+        "Va en un cruce y cobra de los terrenos que toca. Este toca arcilla, madera y mineral. Tocá donde señala la flecha y después “Poner acá”.",
         GameCommand.BuildSettlement(ME, MY_SECOND), target = BoardTarget.OnVertex(MY_SECOND),
     ),
     LessonStep.Do(
         "Su camino",
-        "Al empezar, cada poblado lleva un camino pegado. Sirve para llegar a otros cruces. Tocá la marca y confirmá.",
+        "Al empezar, cada poblado lleva un camino pegado. Sirve para llegar a otros cruces. Tocá donde señala la flecha y confirmá.",
         GameCommand.BuildRoad(ME, START_ROAD), target = BoardTarget.OnEdge(START_ROAD),
     ),
     LessonStep.Read(
         "Tus primeras cartas",
-        "Cobraste una carta por cada terreno que toca tu segundo poblado. Las ves en la pestaña de la izquierda.",
+        "Cobraste una carta por cada terreno que toca tu segundo poblado. Las ves en la pestaña que señala la flecha.",
+        showsCards = true,
     ),
     LessonStep.Do(
         "Empieza tu turno",
@@ -174,7 +186,7 @@ private val STEPS: List<LessonStep> = listOf(
     ),
     LessonStep.Do(
         "Construí un camino",
-        "Salió 11: tu otro poblado cobró 1 lana. Un camino cuesta ${Rules.ROAD_COST.inWords()}. Tocá “Construir” y elegí la marca.",
+        "Salió 11: tu otro poblado cobró 1 lana. Un camino cuesta ${Rules.ROAD_COST.inWords()}. Tocá “Construir” y después donde señala la flecha.",
         GameCommand.BuildRoad(ME, NEXT_ROAD), LessonButton.BUILD, BoardTarget.OnEdge(NEXT_ROAD),
     ),
     LessonStep.Do(
@@ -195,14 +207,14 @@ private val STEPS: List<LessonStep> = listOf(
     LessonStep.Do(
         "Salió un 7",
         "Nadie cobra, y quien tiene más de ${Rules.HAND_LIMIT} cartas descarta la mitad. Vos movés al ladrón: " +
-            "el terreno donde está no da cartas. Llevalo a la marca, donde está Turco.",
+            "el terreno donde está no da cartas. Llevalo por las flechas hasta la marca, al lado de Turco.",
         GameCommand.MoveRobber(ME, ROBBER, TURCO), target = BoardTarget.OnHex(ROBBER),
     ),
     LessonStep.Do(
         "Comerciá",
         "El ladrón te dio 1 madera de Turco. Para otro poblado te falta arcilla, y tenés mineral para cambiar. " +
             "Tocá “Comerciar” y ofrecé 1 mineral por 1 arcilla.",
-        LessonButton.TRADE, hint = "Doy 1 mineral y pido 1 arcilla",
+        LessonButton.TRADE, offer = LessonOffer(give = Resource.ORE, get = Resource.BRICK),
         isDone = {
             it is GameCommand.OfferTrade && it.give == ResourceCounts.of(Resource.ORE) &&
                 it.get == ResourceCounts.of(Resource.BRICK) && YORCH in it.to
@@ -210,7 +222,7 @@ private val STEPS: List<LessonStep> = listOf(
     ),
     LessonStep.Do(
         "Construí un poblado",
-        "Yorch aceptó. Un poblado cuesta ${Rules.SETTLEMENT_COST.inWords()}: ya tenés todo. Tocá “Construir” y elegí la marca.",
+        "Yorch aceptó. Un poblado cuesta ${Rules.SETTLEMENT_COST.inWords()}: ya tenés todo. Tocá “Construir” y después donde señala la flecha.",
         GameCommand.BuildSettlement(ME, MY_THIRD), LessonButton.BUILD, BoardTarget.OnVertex(MY_THIRD),
     ),
     LessonStep.Read(

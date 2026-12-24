@@ -67,7 +67,10 @@ data class BoardPieces(val buildings: Map<VertexId, Building>, val roads: Map<Ed
  */
 class BoardAction(val roll: DiceRoll? = null, val lit: List<Hex> = emptyList(), val progress: () -> Float = { 1f })
 
-/** El tablero en 3D. Lo que [preview] cambia de [pieces] se ve translúcido. No atiende toques: de eso se ocupa quien lo usa, con [BoardCamera.groundAt]. */
+/**
+ * El tablero en 3D. Lo que [preview] cambia de [pieces] se ve translúcido. Con [isGuided] las marcas son todavía más
+ * grandes y brillan más. No atiende toques: de eso se ocupa quien lo usa, con [BoardCamera.groundAt].
+ */
 @Composable
 fun BoardScene(
     board: Board,
@@ -79,6 +82,7 @@ fun BoardScene(
     camera: BoardCamera,
     aspect: Float,
     modifier: Modifier = Modifier,
+    isGuided: Boolean = false,
 ) {
     val engine = rememberEngine()
     val materials = rememberMaterialLoader(engine)
@@ -105,7 +109,9 @@ fun BoardScene(
     val ground by produceState<ReadyBoard?>(null, board) { value = withContext(Dispatchers.Default) { readyBoard(board) } }
     // Las piezas y la vista previa cambian juntas: al confirmar, la pieza no parpadea.
     var settled by remember(board) { mutableStateOf(pieces) }
-    val standing by produceState<ReadyPieces?>(null, pieces, settled, preview) {
+    // Los colores se pueden cambiar en medio de la partida.
+    val colors = PLAYER_COLORS
+    val standing by produceState<ReadyPieces?>(null, pieces, settled, preview, colors) {
         value = withContext(Dispatchers.Default) {
             ReadyPieces(
                 pieces.standingMeshes(preview, settled).ready(),
@@ -119,7 +125,7 @@ fun BoardScene(
     }
     val marks by produceState<ReadyMarks?>(null, spots, chosen) {
         value = withContext(Dispatchers.Default) {
-            ReadyMarks(spotMeshes(spots, chosen).ready(), glowMesh(spots - setOfNotNull(chosen))?.ready())
+            ReadyMarks(spotMeshes(spots, chosen, isGuided).ready(), glowMesh(spots - setOfNotNull(chosen), isGuided)?.ready())
         }
     }
     val view = rememberView(engine)
@@ -276,10 +282,10 @@ fun BoardScene(
         }
         MeshGroup(marks?.spots) { root, ready -> root.add(engine, materials, ready) }
         MeshGroup(marks?.glow, onFrame = { glow, time ->
-            glow.single().materialInstance.setSeeThrough(GLOW.copy(alpha = glowAlpha(time)))
+            glow.single().materialInstance.setSeeThrough(GLOW.copy(alpha = glowAlpha(time, isGuided)))
             invalidator.requestRender()
         }) { root, ready ->
-            val color = GLOW.copy(alpha = glowAlpha(0f))
+            val color = GLOW.copy(alpha = glowAlpha(0f, isGuided))
             root.addChildNode(ready.upload(engine, materials.createUnlitColorInstance(color).apply { setSeeThrough(color) }))
         }
     }
@@ -354,7 +360,10 @@ private fun MaterialInstance.setSeeThrough(color: Color) {
 }
 
 /** Qué tan fuerte brillan las marcas a los [time] segundos: late suave, sin apagarse nunca. */
-internal fun glowAlpha(time: Float): Float = 0.5f - 0.35f * cos(2 * PI.toFloat() * time / GLOW_PERIOD)
+internal fun glowAlpha(time: Float, isGuided: Boolean = false): Float {
+    val alpha = 0.5f - 0.35f * cos(2 * PI.toFloat() * time / GLOW_PERIOD)
+    return if (isGuided) 0.4f + 0.6f * alpha else alpha
+}
 
 /**
  * Llama a [onFrame] con los segundos que pasaron, para movimientos lentos que no terminan: unas 30 veces por segundo
@@ -370,9 +379,12 @@ internal suspend fun calmFrames(onFrame: (Float) -> Unit) {
 }
 
 /** El resplandor alrededor de cada marca, todo en una sola malla. */
-private fun glowMesh(spots: List<BoardTarget>): MeshBuilder? =
+private fun glowMesh(spots: List<BoardTarget>, isGuided: Boolean): MeshBuilder? =
     if (spots.isEmpty()) null
-    else MeshBuilder().apply { for (spot in spots) addHighlight(spot, if (spot is BoardTarget.OnVertex) 1.05f else 1.7f, top = 0.03f) }
+    else MeshBuilder().apply { for (spot in spots) addHighlight(spot, (if (spot is BoardTarget.OnVertex) 1.05f else 1.7f) * markScale(isGuided), top = 0.03f) }
+
+/** Cuánto agrandar las marcas para que se noten: en el tutorial, más. */
+private fun markScale(isGuided: Boolean) = if (isGuided) 1.4f else 1.2f
 
 private class ReadyBoard(
     val meshes: Map<Color, ReadyMesh>,
@@ -416,13 +428,14 @@ private suspend fun readyBoard(board: Board) = ReadyBoard(
 )
 
 /** Las marcas de los lugares que se pueden tocar. */
-private fun spotMeshes(spots: List<BoardTarget>, chosen: BoardTarget?) = ColoredMeshes().apply {
+private fun spotMeshes(spots: List<BoardTarget>, chosen: BoardTarget?, isGuided: Boolean) = ColoredMeshes().apply {
     for (spot in spots) {
         if (spot == chosen) continue
         // El borde oscuro la despega de la arena y de la nieve.
         val size = if (spot is BoardTarget.OnVertex) 0.62f else 0.8f
-        this[Palette.DARK].addHighlight(spot, size, top = 0.045f)
-        this[Palette.WHITE].addHighlight(spot, size - 0.25f, top = 0.07f)
+        val scale = markScale(isGuided)
+        this[Palette.DARK].addHighlight(spot, size * scale, top = 0.045f)
+        this[GLOW].addHighlight(spot, (size - 0.25f) * scale, top = 0.07f)
     }
     if (chosen != null) this[CHOSEN].addHighlight(chosen, size = 1f, top = 0.03f)
 }

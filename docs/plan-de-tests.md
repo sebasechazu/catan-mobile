@@ -325,10 +325,10 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A03. El tablero y los paneles son cómodos en horizontal.** (RF-28, RF-29, RNF-02)
     - **Éxito:** Doble toque acerca y vuelve. Pellizcar acerca y aleja de a poco, sin pasarse de los límites. El chat y las cartas se esconden. Los jugadores se ven en las esquinas y el detalle se abre al tocarlos.
     - **Fallo:** Al arrastrar, el tablero no se sale de sus límites. La cámara no gira. Al abrir un panel, el tablero, las fichas y las barras no se mueven.
-- [ ] **A04. Se puede jugar con la paleta daltónica y la letra grande.** (RNF-07)
+- [x] **A04. Se puede jugar con la paleta daltónica y la letra grande.** (RNF-07)
     - **Éxito:** Los símbolos distinguen a los jugadores sin mirar el color.
     - **Fallo:** Con un diseño de piezas especial, el color y el símbolo se siguen viendo. Con la letra grande, ningún texto ni botón queda cortado o tapado.
-- [ ] **A05. Todo está en español y usa solo el nombre propio del juego.** (RNF-03, RNF-09)
+- [x] **A05. Todo está en español y usa solo el nombre propio del juego.** (RNF-03, RNF-09)
     - **Éxito:** El modo de a dos aparece como “Duelo en la isla”.
     - **Fallo:** No tiene uno propio. Conviene mirar también los mensajes de error.
 - [ ] **A06. Alguien que nunca jugó termina el tutorial sin ayuda.** (RF-24, RF-25, RNF-06)
@@ -340,10 +340,10 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27)
     - **Éxito:** Primero las partidas que te toca jugar, el resumen al entrar, los datos curiosos y la revancha. En online, la revancha abre un lobby con la misma configuración e invita a los mismos jugadores.
     - **Fallo:** Sin partidas abiertas, igual se puede crear una o jugar rápido contra la compu.
-- [ ] **A09. La app se actualiza sin perder datos.** (RF-41, RF-42)
+- [x] **A09. La app se actualiza sin perder datos.** (RF-41, RF-42)
     - **Éxito:** Avisa que hay versión nueva, abre el navegador, y el APK se instala encima del anterior con todos los datos locales migrados (perfil, partida guardada, cola de sincronización). Se prueba desde la primera versión repartida.
     - **Fallo:** Si no se puede consultar la versión, la app abre igual. Si la descarga se corta, sigue funcionando la versión anterior con sus datos. Con distinta `protocolVersion` en `latest.json`, se bloquea solo lo online.
-- [ ] **A10. Se ve y suena como querés.** (RNF-05)
+- [x] **A10. Se ve y suena como querés.** (RNF-05)
     - **Éxito:** 3D tipo juguete, efectos retro y sin música.
     - **Fallo:** No tiene uno propio: es cuestión de gusto.
 - [ ] **A11. Se entra con Google.** (RF-30)

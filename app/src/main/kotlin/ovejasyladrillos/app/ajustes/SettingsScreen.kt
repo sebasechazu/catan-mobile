@@ -2,6 +2,8 @@ package ovejasyladrillos.app.ajustes
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,7 +54,13 @@ internal fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
     val sounds = LocalSounds.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     BackHandler(onBack = onClose)
-    Column(Modifier.fillMaxSize().background(Ui.Bar)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Ui.Bar)
+            // Lo que se toca acá no llega a la partida.
+            .clickable(remember { MutableInteractionSource() }, indication = null) {},
+    ) {
         ScreenBar("Configuración", "Cerrar la configuración", onClose)
         Row(
             Modifier

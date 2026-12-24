@@ -19,8 +19,8 @@ android {
         applicationId = "com.ovejasyladrillos"
         minSdk = 28
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
         // x86_64 es solo para el emulador.
         // Dónde está latest.json. Vacía, la app no busca versiones nuevas.
         val latestUrl = providers.gradleProperty("latestUrl").getOrElse("")

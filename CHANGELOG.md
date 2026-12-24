@@ -60,6 +60,10 @@
 - El tope diario de XP vale para toda partida contra la compu, y el pase sin tope del invitado es una sola vez por cuenta.
 - Las ofertas de comercio vencen al terminar el turno también en vivo, y en vivo hay push de turno y descarte con la app en segundo plano.
 - Una sola partida contra la compu guardada a la vez.
+- El tutorial señala con flechas lo que hay que tocar: el lugar del tablero, los botones, tus cartas, cada paso del comercio y a dónde llevar al ladrón. Si tocás otro lado, te avisa.
+- Las marcas de los lugares para construir son más grandes y amarillas.
+- El botón de zoom es solo un icono, que cambia entre acercar y alejar.
+- Configuración se abre también desde la partida, y los colores cambian al momento.
 
 ### Corregido
 - Al cobrar, las cartas ya no parpadean y salen de a un jugador por vez.

@@ -62,9 +62,7 @@ fun App(settings: Settings, profile: Profile) {
     CompositionLocalProvider(LocalSounds provides sounds, LocalOpenRules provides { rulesOpen = true }) {
         if (learning != null) {
             // No toca la partida guardada.
-            GameScreen(learning.match, saved = null, isPaused = rulesOpen, onLeave = { lesson = null }, lesson = learning)
-        } else if (settingsOpen) {
-            SettingsScreen(settings) { settingsOpen = false }
+            GameScreen(learning.match, saved = null, isPaused = rulesOpen || settingsOpen, onLeave = { lesson = null }, onSettings = { settingsOpen = true }, lesson = learning)
         } else if (profileOpen) {
             ProfileScreen(profile, history.history) { profileOpen = false }
         } else if (match == null) {
@@ -83,7 +81,8 @@ fun App(settings: Settings, profile: Profile) {
                 GameScreen(
                     match = match,
                     saved = saved,
-                    isPaused = rulesOpen,
+                    isPaused = rulesOpen || settingsOpen,
+                    onSettings = { settingsOpen = true },
                     onLeave = {
                         pending = match.takeIf { it.view.winner == null }
                         playing = null
@@ -94,7 +93,8 @@ fun App(settings: Settings, profile: Profile) {
                 )
             }
         }
-        // Se abre por encima de todo: la partida queda como estaba.
+        // Se abren por encima de todo: la partida queda como estaba.
+        if (settingsOpen) SettingsScreen(settings) { settingsOpen = false }
         if (rulesOpen) RulebookScreen { rulesOpen = false }
     }
 }

@@ -38,6 +38,7 @@ import ovejasyladrillos.app.R
 import ovejasyladrillos.app.perfil.News
 import ovejasyladrillos.app.perfil.PrizePicture
 import ovejasyladrillos.app.perfil.label
+import ovejasyladrillos.app.tutorial.LessonOffer
 import ovejasyladrillos.core.xp
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.core.DevCard
@@ -250,17 +251,19 @@ internal fun TradeDialog(
     names: List<String>,
     onDismiss: () -> Unit,
     play: (GameCommand) -> Unit,
-    /** En el tutorial, lo que hay que ofrecer. */
-    hint: String? = null,
+    /** En el tutorial, lo que hay que ofrecer: lo demás no se puede tocar. */
+    guide: LessonOffer? = null,
     allows: (GameCommand) -> Boolean = { true },
 ) {
     var withBank by remember { mutableStateOf(false) }
     GameDialog("Comerciar", onDismiss, header = {
         Choice("Con jugadores", !withBank, { withBank = false }, color = Ui.Blue)
-        Spacer(Modifier.width(6.dp))
-        Choice("Con la banca", withBank, { withBank = true }, color = Ui.Blue)
+        if (guide == null) {
+            Spacer(Modifier.width(6.dp))
+            Choice("Con la banca", withBank, { withBank = true }, color = Ui.Blue)
+        }
     }) {
-        if (withBank) BankTrade(view, play, allows) else PlayersTrade(view, names, play, hint, allows)
+        if (withBank) BankTrade(view, play, allows) else PlayersTrade(view, names, play, guide, allows)
     }
 }
 
@@ -269,7 +272,7 @@ private fun PlayersTrade(
     view: PlayerGameView,
     names: List<String>,
     play: (GameCommand) -> Unit,
-    hint: String?,
+    guide: LessonOffer?,
     allows: (GameCommand) -> Boolean,
 ) {
     val rivals = view.players.indices - view.player
@@ -279,19 +282,20 @@ private fun PlayersTrade(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(hint ?: "Para:", Modifier.weight(1f), color = if (hint != null) Ui.Accent else Ui.Faded, fontWeight = FontWeight.Bold)
-        if (rivals.size == 1) Text(names[rivals.single()], color = Color.White, fontWeight = FontWeight.Black)
+        Text(guide?.text ?: "Para:", Modifier.weight(1f), color = if (guide != null) Ui.Accent else Ui.Faded, fontWeight = FontWeight.Bold)
+        if (rivals.size == 1 || guide != null) Text(rivals.joinToString(" y ", if (guide != null) "Para " else "") { names[it] }, color = Color.White, fontWeight = FontWeight.Black)
         else for (rival in rivals) {
             Choice(names[rival], rival in to, { to = if (rival in to) to - rival else to + rival }, color = Ui.Blue)
         }
     }
-    TermsPicker(view, ResourceCounts.NONE, ResourceCounts.NONE) { give, get, valid ->
+    TermsPicker(view, ResourceCounts.NONE, ResourceCounts.NONE, guide) { give, get, valid ->
         val command = GameCommand.OfferTrade(view.player, give, get, to)
+        val canSend = valid && to.isNotEmpty() && allows(command)
         MainButton(
             "Enviar oferta",
             { play(command) },
-            Modifier.weight(1f),
-            enabled = valid && to.isNotEmpty() && allows(command),
+            Modifier.weight(1f).next(guide != null && canSend),
+            enabled = canSend,
             color = Ui.Blue,
         )
     }
@@ -303,15 +307,25 @@ private fun TermsPicker(
     view: PlayerGameView,
     startGive: ResourceCounts,
     startGet: ResourceCounts,
+    guide: LessonOffer? = null,
     actions: @Composable RowScope.(ResourceCounts, ResourceCounts, Boolean) -> Unit,
 ) {
     var give by remember { mutableStateOf(startGive) }
     var get by remember { mutableStateOf(startGet) }
     TermsSide("Doy", Ui.Red) {
-        ResourcePicker(give, max = { if (get[it] > 0) 0 else view.hand[it] }, hand = view.hand) { give = it }
+        ResourcePicker(
+            give,
+            max = { if (guide != null) (if (it == guide.give) 1 else 0) else if (get[it] > 0) 0 else view.hand[it] },
+            hand = view.hand,
+            pointed = guide?.give?.takeIf { give.isEmpty },
+        ) { give = it }
     }
     TermsSide("Pido", Ui.Green) {
-        ResourcePicker(get, max = { if (give[it] > 0) 0 else Rules.CARDS_PER_RESOURCE }) { get = it }
+        ResourcePicker(
+            get,
+            max = { if (guide != null) (if (it == guide.get) 1 else 0) else if (give[it] > 0) 0 else Rules.CARDS_PER_RESOURCE },
+            pointed = guide?.get?.takeIf { !give.isEmpty && get.isEmpty },
+        ) { get = it }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         actions(give, get, !give.isEmpty && !get.isEmpty)

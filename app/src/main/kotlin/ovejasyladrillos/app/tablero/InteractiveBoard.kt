@@ -69,13 +69,14 @@ fun InteractiveBoard(
     onChoose: (BoardTarget?) -> Unit,
     modifier: Modifier = Modifier,
     action: BoardAction? = null,
+    isGuided: Boolean = false,
 ) {
     val currentSpots by rememberUpdatedState(spots)
     val currentOnChoose by rememberUpdatedState(onChoose)
     BoxWithConstraints(modifier) {
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        BoardScene(board, pieces, preview, spots, chosen, action, cameraState.camera, aspect = width.toFloat() / height)
+        BoardScene(board, pieces, preview, spots, chosen, action, cameraState.camera, aspect = width.toFloat() / height, isGuided = isGuided)
         Box(
             Modifier
                 .fillMaxSize()
