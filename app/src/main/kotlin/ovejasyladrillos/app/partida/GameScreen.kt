@@ -100,6 +100,7 @@ import ovejasyladrillos.app.tablero.ROLL_TIME
 import ovejasyladrillos.app.tablero.rememberBoardCameraState
 import ovejasyladrillos.app.tablero.humanSeat
 import ovejasyladrillos.core.DevCard
+import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.Hex
@@ -148,6 +149,7 @@ fun GameScreen(
     isPaused: Boolean,
     onLeave: () -> Unit,
     onRematch: () -> Unit = {},
+    onFinish: (FinishedGame) -> Unit = {},
     lesson: Lesson? = null,
 ) {
     // Antes de dibujar nada: los colores se reparten según dónde se sienta la persona.
@@ -262,7 +264,15 @@ fun GameScreen(
     LaunchedEffect(view.stateVersion) {
         if (saved == null) return@LaunchedEffect
         val json = if (view.winner == null) match.toJson() else null
-        withContext(NonCancellable + Dispatchers.IO) { if (json == null) saved.delete() else saved.save(json) }
+        withContext(NonCancellable + Dispatchers.IO) {
+            if (json != null) {
+                saved.save(json)
+            } else {
+                // Primero se anota: si se corta en el medio, no se pierde.
+                match.result?.let(onFinish)
+                saved.delete()
+            }
+        }
     }
     LaunchedEffect(view.stateVersion) {
         val command = withContext(Dispatchers.Default) { match.nextCommand() } ?: return@LaunchedEffect

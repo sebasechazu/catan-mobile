@@ -24,6 +24,7 @@ import ovejasyladrillos.app.partida.SavedMatch
 import ovejasyladrillos.app.partida.Sounds
 import ovejasyladrillos.app.perfil.Profile
 import ovejasyladrillos.app.perfil.ProfileScreen
+import ovejasyladrillos.app.perfil.SavedHistory
 import ovejasyladrillos.app.reglamento.LocalOpenRules
 import ovejasyladrillos.app.reglamento.RulebookScreen
 import ovejasyladrillos.app.tutorial.Lesson
@@ -36,9 +37,13 @@ fun App(settings: Settings, profile: Profile) {
     val sounds = remember { Sounds(context.applicationContext, settings, scope) }
     DisposableEffect(sounds) { onDispose(sounds::release) }
     val saved = remember { SavedMatch(folder) }
+    val history = remember { SavedHistory(folder) }
     var pending by remember { mutableStateOf<Match?>(null) }
     var playing by remember { mutableStateOf<Match?>(null) }
-    LaunchedEffect(Unit) { pending = withContext(Dispatchers.IO) { saved.load() } }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { history.load() }
+        pending = withContext(Dispatchers.IO) { saved.load() }
+    }
 
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -55,7 +60,7 @@ fun App(settings: Settings, profile: Profile) {
         } else if (settingsOpen) {
             SettingsScreen(settings) { settingsOpen = false }
         } else if (profileOpen) {
-            ProfileScreen(profile) { profileOpen = false }
+            ProfileScreen(profile, history.history) { profileOpen = false }
         } else if (match == null) {
             NewGameScreen(
                 hasSaved = pending != null,
@@ -75,6 +80,7 @@ fun App(settings: Settings, profile: Profile) {
                         pending = match.takeIf { it.view.winner == null }
                         playing = null
                     },
+                    onFinish = history::add,
                     onRematch = { playing = Match.start(match.config, match.rivals) },
                 )
             }

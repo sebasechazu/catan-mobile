@@ -53,7 +53,7 @@ sealed interface LessonStep {
 
 /** El tutorial: una partida corta ya armada, con los dados arreglados, que se juega de a un paso. */
 class Lesson {
-    val match = Match(startState(), FixedRng(ROLLS), ::rivalCommand)
+    val match = Match(startState(), FixedRng(ROLLS), script = ::rivalCommand)
 
     private var index by mutableIntStateOf(0)
 

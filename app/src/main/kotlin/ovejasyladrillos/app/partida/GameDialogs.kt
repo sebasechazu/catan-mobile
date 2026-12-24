@@ -488,9 +488,9 @@ private fun Quote(said: Said, names: List<String>) {
 @Composable
 private fun PodiumStep(player: Int, name: String, place: Int, points: Int) {
     val (height, color) = when (place) {
-        1 -> 110.dp to Ui.Accent
-        2 -> 82.dp to Ui.Faded
-        else -> 66.dp to Color(0xFFC2410C)
+        1 -> 86.dp to Ui.Accent
+        2 -> 64.dp to Ui.Faded
+        else -> 52.dp to Color(0xFFC2410C)
     }
     Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PlayerAvatar(player, name, if (place == 1) 60.dp else 48.dp)

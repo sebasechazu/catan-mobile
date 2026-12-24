@@ -4,25 +4,36 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.UUID
 import kotlin.random.Random
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.CommandResult
+import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.DiceRoll
+import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.GameEngine
 import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.PlayerGameView
+import ovejasyladrillos.core.PlayerStats
 import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.ResourceCounts
 import ovejasyladrillos.core.Rng
 import ovejasyladrillos.core.SavedGame
 import ovejasyladrillos.core.SeededRng
+import ovejasyladrillos.core.after
 import ovejasyladrillos.core.viewFor
 
 /** Una partida de una persona contra la compu, en el celular. Con [script], los rivales hacen lo que dice y no piensan. */
-class Match(start: GameState, private val rng: Rng, private val script: ((GameState) -> GameCommand?)? = null) {
+class Match(
+    start: GameState,
+    private val rng: Rng,
+    private val id: String = UUID.randomUUID().toString(),
+    private var stats: List<PlayerStats> = start.players.map { PlayerStats() },
+    private val script: ((GameState) -> GameCommand?)? = null,
+) {
     /** Trae las cartas de todos: la pantalla solo tiene que mirar [view]. */
     private var state by mutableStateOf(start)
 
@@ -69,6 +80,19 @@ class Match(start: GameState, private val rng: Rng, private val script: ((GameSt
     val finalPoints: List<Int>?
         get() = if (state.winner == null) null else state.players.indices.map(state::totalPoints)
 
+    /** Cómo le fue a la persona, cuando la partida ya terminó. */
+    val result: FinishedGame?
+        get() = finalPoints?.let { points ->
+            FinishedGame(
+                id = id,
+                playerCount = state.playerCount,
+                won = state.winner == human,
+                points = points[human],
+                victoryCards = state.players[human].allDevCards.count { it == DevCard.VICTORY_POINT },
+                stats = stats[human],
+            )
+        }
+
     val rivals: List<String>
         get() = state.players.map { it.id }.filter { it != HUMAN }
 
@@ -83,6 +107,7 @@ class Match(start: GameState, private val rng: Rng, private val script: ((GameSt
         val active = state.activePlayer
         state = result.state
         view = state.viewFor(human)
+        stats = stats.after(result.events)
         val names = state.players.map { it.id }
         for (event in result.events) {
             if (event is GameEvent.TurnStarted) rolls = emptyList()
@@ -120,7 +145,7 @@ class Match(start: GameState, private val rng: Rng, private val script: ((GameSt
     }
 
     /** Solo para las partidas que se pueden retomar: las del tutorial no se guardan. */
-    fun toJson(): String = SavedGame(state, (rng as SeededRng).state).toJson()
+    fun toJson(): String = SavedGame(state, (rng as SeededRng).state, id, stats).toJson()
 
     companion object {
         const val HUMAN = "Vos"
@@ -131,6 +156,13 @@ class Match(start: GameState, private val rng: Rng, private val script: ((GameSt
             return Match(GameEngine.newGame(config, listOf(HUMAN) + rivals, rng), rng)
         }
 
-        fun fromJson(text: String): Match = SavedGame.fromJson(text).let { Match(it.state, SeededRng(it.rngState)) }
+        fun fromJson(text: String): Match = SavedGame.fromJson(text).let { saved ->
+            Match(
+                saved.state,
+                SeededRng(saved.rngState),
+                saved.id ?: UUID.randomUUID().toString(),
+                saved.stats ?: saved.state.players.map { PlayerStats() },
+            )
+        }
     }
 }

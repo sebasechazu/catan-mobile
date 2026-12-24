@@ -10,6 +10,7 @@ import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.Resource
 import ovejasyladrillos.core.ResourceCounts
+import ovejasyladrillos.core.SavedGame
 import ovejasyladrillos.core.TradeTerms
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,7 +98,8 @@ class MatchTest {
     @Test
     fun `guardada y retomada sigue igual`() {
         val whole = Match.start(GameConfig(), rivals, 7)
-        var resumed = Match.start(GameConfig(), rivals, 7)
+        // La misma partida: cada una nueva tiene su propio identificador.
+        var resumed = Match.fromJson(whole.toJson())
         whole.playOut {
             resumed = Match.fromJson(resumed.toJson())
             assertNull(resumed.play(resumed.nextCommand() ?: assertNotNull(Bot.nextCommand(resumed.view))))
@@ -156,5 +158,31 @@ class MatchTest {
         // El clic es de los botones, no de las jugadas.
         assertEquals(Sound.entries.toSet() - Sound.CLICK, heard)
         assertEquals(listOf(Sound.DICE, Sound.SEVEN), GameEvent.DiceRolled(0, DiceRoll(3, 4)).sounds)
+    }
+
+    @Test
+    fun `el resultado cuenta lo mismo aunque la partida se corte y se retome`() {
+        var match = Match.start(GameConfig(), rivals, 5)
+        val whole = Match.fromJson(match.toJson())
+        whole.playOut()
+        repeat(20_000) {
+            if (match.view.winner != null) return@repeat
+            assertNull(match.result)
+            match = Match.fromJson(match.toJson())
+            assertNull(match.play(match.nextCommand() ?: assertNotNull(Bot.nextCommand(match.view))))
+        }
+        val result = assertNotNull(match.result)
+        assertEquals(whole.result, result)
+        assertEquals(4, result.playerCount)
+        assertEquals(match.view.winner == match.human, result.won)
+        assertEquals(assertNotNull(match.finalPoints)[match.human], result.points)
+    }
+
+    @Test
+    fun `una partida guardada antes de las estadisticas se puede seguir`() {
+        val old = SavedGame.fromJson(Match.start(GameConfig(), rivals, 1).toJson()).copy(id = null, stats = null)
+        val match = Match.fromJson(old.toJson())
+        match.playOut()
+        assertNotNull(match.result)
     }
 }
