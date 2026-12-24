@@ -2,8 +2,13 @@ package ovejasyladrillos.app.partida
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -305,7 +310,7 @@ private fun TopBar(match: Match, text: String, cameraState: BoardCameraState, on
         MainButton(
             if (close) "Ver todo" else "Zoom",
             { if (close) cameraState.showAll() else cameraState.zoomIn() },
-            primary = false, icon = R.drawable.icono_zoom,
+            Modifier.height(ICON_BUTTON), primary = false, icon = R.drawable.icono_zoom,
         )
         SoundButton()
     }
@@ -367,13 +372,13 @@ private fun BoxScope.SidePanel(
         Modifier.align(if (atStart) Alignment.CenterStart else Alignment.CenterEnd).fillMaxHeight(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!atStart && (open || showTab)) DrawerTab(open, atStart, name, onToggle)
+        if (!atStart) SlidingTab(open || showTab, open, atStart, name, onToggle)
         AnimatedVisibility(
             open,
             enter = expandHorizontally(expandFrom = if (atStart) Alignment.End else Alignment.Start),
             exit = shrinkHorizontally(shrinkTowards = if (atStart) Alignment.End else Alignment.Start),
         ) { Drawer(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End, content) }
-        if (atStart && (open || showTab)) DrawerTab(open, atStart, name, onToggle)
+        if (atStart) SlidingTab(open || showTab, open, atStart, name, onToggle)
     }
 }
 
@@ -391,6 +396,17 @@ private fun Drawer(side: WindowInsetsSides, content: @Composable ColumnScope.() 
         verticalArrangement = Arrangement.spacedBy(7.dp),
         content = content,
     )
+}
+
+/** La pestaña, que entra y sale deslizándose por el borde de la pantalla. */
+@Composable
+private fun SlidingTab(visible: Boolean, open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit) {
+    val side = if (atStart) -1 else 1
+    AnimatedVisibility(
+        visible,
+        enter = slideInHorizontally(tween(220)) { it * side } + fadeIn(tween(220)),
+        exit = slideOutHorizontally(tween(180)) { it * side } + fadeOut(tween(180)),
+    ) { DrawerTab(open, atStart, name, onToggle) }
 }
 
 /** La pestaña que muestra y esconde un panel. */

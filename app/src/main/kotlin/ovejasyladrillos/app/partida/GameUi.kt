@@ -131,11 +131,14 @@ internal fun withClick(action: () -> Unit): () -> Unit {
 internal fun Icon(@DrawableRes icon: Int, size: Dp, tint: Color = Color.White, description: String? = null) =
     Image(painterResource(icon), description, Modifier.size(size), colorFilter = ColorFilter.tint(tint))
 
+/** El alto de los botones de la barra de arriba. */
+internal val ICON_BUTTON = 42.dp
+
 /** Botón chico, solo con un icono. */
 @Composable
 internal fun IconButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(42.dp).clip(Ui.Shape).background(Ui.PanelLight).border(1.dp, Ui.Line, Ui.Shape).clickable(onClick = onClick),
+        Modifier.size(ICON_BUTTON).clip(Ui.Shape).background(Ui.PanelLight).border(1.dp, Ui.Line, Ui.Shape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, 22.dp, description = description) }
 }

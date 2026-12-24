@@ -1,5 +1,11 @@
 package ovejasyladrillos.app.partida
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,11 +26,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -79,14 +89,42 @@ internal fun BoxScope.Seats(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalAlignment = if (corner.isStart) Alignment.Start else Alignment.End,
             ) {
-                if (isOpen && !corner.isTop) SeatDetail(view, player) { onSelect(null) }
-                if (phrase != null && !corner.isTop) SpeechBubble(phrase)
+                if (!corner.isTop) SeatPopups(view, player, corner, isOpen, phrase) { onSelect(null) }
                 PlayerSeat(view, player, corner, isOpen) { onSelect(if (isOpen) null else player) }
-                if (phrase != null && corner.isTop) SpeechBubble(phrase)
-                if (isOpen && corner.isTop) SeatDetail(view, player) { onSelect(null) }
+                if (corner.isTop) SeatPopups(view, player, corner, isOpen, phrase) { onSelect(null) }
             }
         }
     }
+}
+
+/** Lo que se abre al lado de una ficha: su detalle o lo que dice. Comparten el lugar para que ninguno empuje al otro. */
+@Composable
+private fun SeatPopups(view: PlayerGameView, player: Int, corner: Corner, isOpen: Boolean, phrase: String?, onClose: () -> Unit) {
+    // Mientras el globito se va, sigue mostrando lo último que dijo.
+    var lastPhrase by remember { mutableStateOf("") }
+    if (phrase != null) lastPhrase = phrase
+    Box(
+        contentAlignment = when (corner) {
+            Corner.TOP_START -> Alignment.TopStart
+            Corner.TOP_END -> Alignment.TopEnd
+            Corner.BOTTOM_START -> Alignment.BottomStart
+            Corner.BOTTOM_END -> Alignment.BottomEnd
+        },
+    ) {
+        GrowFromSeat(phrase != null, corner) { SpeechBubble(lastPhrase) }
+        GrowFromSeat(isOpen, corner) { SeatDetail(view, player, onClose) }
+    }
+}
+
+/** Aparece creciendo desde la ficha y se va achicándose hacia ella. */
+@Composable
+private fun GrowFromSeat(visible: Boolean, corner: Corner, content: @Composable () -> Unit) {
+    val origin = TransformOrigin(if (corner.isStart) 0.1f else 0.9f, if (corner.isTop) 0f else 1f)
+    AnimatedVisibility(
+        visible,
+        enter = fadeIn(tween(160)) + scaleIn(tween(220), initialScale = 0.4f, transformOrigin = origin),
+        exit = fadeOut(tween(160)) + scaleOut(tween(180), targetScale = 0.4f, transformOrigin = origin),
+    ) { content() }
 }
 
 /** Lo esencial de un jugador: quién es, sus puntos visibles y cuántas cartas tiene. */
