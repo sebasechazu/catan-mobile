@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +54,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -81,6 +83,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.reglamento.RulesButton
+import ovejasyladrillos.app.tutorial.Lesson
+import ovejasyladrillos.app.tutorial.LessonButton
+import ovejasyladrillos.app.tutorial.LessonEnd
+import ovejasyladrillos.app.tutorial.LessonPanel
+import ovejasyladrillos.app.tutorial.LessonStep
 import ovejasyladrillos.app.tablero.BoardAction
 import ovejasyladrillos.app.tablero.BoardCameraState
 import ovejasyladrillos.app.tablero.BoardTarget
@@ -90,10 +98,14 @@ import ovejasyladrillos.app.tablero.LIGHT_TIME
 import ovejasyladrillos.app.tablero.ROBBER_TIME
 import ovejasyladrillos.app.tablero.ROLL_TIME
 import ovejasyladrillos.app.tablero.rememberBoardCameraState
+import ovejasyladrillos.app.perfil.News
+import ovejasyladrillos.app.tablero.humanSeat
 import ovejasyladrillos.core.DevCard
+import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.Hex
+import ovejasyladrillos.core.NeutralPiece
 import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.Resource
@@ -118,6 +130,7 @@ private const val END_PAUSE = 1_200L
 private sealed interface Panel {
     data object Trade : Panel
     data object Cards : Panel
+    data object Tokens : Panel
     data object Leave : Panel
     data class Card(val card: DevCard) : Panel
     data class Victim(val target: BoardTarget, val victims: List<Int>) : Panel
@@ -129,8 +142,20 @@ private data class BarState(val building: Boolean, val chosen: BoardTarget?) {
     val kind: Int get() = if (chosen != null) 2 else if (building) 1 else 0
 }
 
+/** La partida. Con [lesson] es la del tutorial, que no se guarda y solo deja hacer lo que pide cada paso. */
 @Composable
-fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: () -> Unit) {
+fun GameScreen(
+    match: Match,
+    saved: SavedMatch?,
+    isPaused: Boolean,
+    onLeave: () -> Unit,
+    onRematch: () -> Unit = {},
+    onFinish: (FinishedGame) -> Unit = {},
+    news: News? = null,
+    lesson: Lesson? = null,
+) {
+    // Antes de dibujar nada: los colores se reparten según dónde se sienta la persona.
+    remember(match) { humanSeat = match.human }
     val view = match.view
     val me = view.player
     val names = view.players.map { it.id }
@@ -138,14 +163,21 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     var cardsOpen by rememberSaveable { mutableStateOf(false) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<BoardTarget?>(null) }
+    // De quién es la pieza neutral que se está por poner, cuando puede ser de los dos.
+    var neutral by remember { mutableStateOf<Int?>(null) }
     var panel by remember { mutableStateOf<Panel?>(null) }
     var detail by remember { mutableStateOf<Int?>(null) }
     val cameraState = rememberBoardCameraState()
     val sounds = LocalSounds.current
+    val paused by rememberUpdatedState(isPaused)
 
     fun play(command: GameCommand) {
+        if (lesson != null && !lesson.allows(command)) return
         // La pantalla solo ofrece jugadas válidas; un rechazo es un toque que llegó tarde.
-        if (match.play(command) == null) sounds?.play(match.lastSounds)
+        if (match.play(command) == null) {
+            sounds?.play(match.lastSounds)
+            lesson?.played(command)
+        }
         building = false
         chosen = null
         panel = null
@@ -201,9 +233,14 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                         cardNotice = text?.let { PlaceNotice(emptyList(), it.text) }
                         SHOW_TIME
                     }
+                    is TableStep.Tell -> {
+                        cardNotice = PlaceNotice(listOf(next.image), next.text)
+                        NOTICE_TIME.toInt()
+                    }
                 }
                 progress.animateTo(1f, tween(time, easing = LinearEasing))
-                if (next is TableStep.Roll) rolled = moves.id
+                // Si se repitió un número hay otra tirada más adelante.
+                if (next === moves.steps.lastOrNull { it is TableStep.Roll }) rolled = moves.id
             }
             step = null
             lit = emptyList()
@@ -227,19 +264,35 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     }
 
     LaunchedEffect(view.stateVersion) {
+        if (saved == null) return@LaunchedEffect
         val json = if (view.winner == null) match.toJson() else null
-        withContext(NonCancellable + Dispatchers.IO) { if (json == null) saved.delete() else saved.save(json) }
+        withContext(NonCancellable + Dispatchers.IO) {
+            if (json != null) {
+                saved.save(json)
+            } else {
+                // Primero se anota: si se corta en el medio, no se pierde.
+                match.result?.let(onFinish)
+                saved.delete()
+            }
+        }
     }
     LaunchedEffect(view.stateVersion) {
         val command = withContext(Dispatchers.Default) { match.nextCommand() } ?: return@LaunchedEffect
         delay(if (view.tradeOffer != null) ANSWER_PAUSE else MOVE_PAUSE)
-        // Que se vea el robo entero, y que lleguen todas las cartas, antes de seguir.
-        snapshotFlow { match.theft?.id == arrived && match.moves?.id == movesDone }.first { it }
+        // Que se vea el robo entero, y que lleguen todas las cartas, antes de seguir. En pausa la compu espera.
+        snapshotFlow { !paused && lesson?.isReading != true && match.theft?.id == arrived && match.moves?.id == movesDone }.first { it }
         check(match.play(command) == null) { "La compu hizo una jugada inválida: $command" }
         sounds?.play(match.lastSounds)
+        lesson?.played(command)
     }
+
+    // El texto del tutorial cambia recién cuando ya se vio la jugada.
+    var shownStep by remember { mutableStateOf(lesson?.step) }
+    val settled = match.theft?.id == arrived && pending == null
+    LaunchedEffect(lesson?.step, settled) { if (settled) shownStep = lesson?.step }
     BackHandler {
         when {
+            lesson != null && lesson.step == null -> onLeave()
             panel != null -> panel = null
             detail != null -> detail = null
             cardsOpen || logOpen -> { cardsOpen = false; logOpen = false }
@@ -267,9 +320,14 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         }
     }
 
-    val spots = remember(view, building, isRolling) { if (isRolling) emptyList() else view.spots(building) }
+    val asked = lesson?.step as? LessonStep.Do
+    val spots = remember(view, building, isRolling, asked) {
+        if (isRolling) emptyList() else view.spots(building).filter { lesson == null || it == asked?.target }
+    }
     val pieces = remember(view.buildings, view.roads, view.robber) { view.pieces() }
-    val preview = remember(pieces, chosen) { chosen?.let(view::piecesWith) }
+    val neutralOptions = remember(view, chosen) { chosen?.let(view::neutralsAt).orEmpty() }
+    val pieceOwner = neutral?.takeIf { it in neutralOptions } ?: neutralOptions.firstOrNull()
+    val preview = remember(pieces, chosen, pieceOwner) { chosen?.let { view.piecesWith(it, pieceOwner ?: me) } }
     val notice = remember(view, spots, chosen) { view.placeNotice(spots, chosen) }
 
     Box(Modifier.fillMaxSize().background(Ui.Bar)) {
@@ -293,16 +351,20 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                         else BoardAction(roll, lit) { if (roll != null || isLight) progress.value else 1f }
                     },
                 )
-                PlaceSign(award?.notice() ?: notice ?: theftNotice ?: cardNotice, Modifier.align(Alignment.TopCenter))
-                val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, pending, award, detail, { detail = it }, insets)
+                val sign = award?.notice() ?: notice ?: theftNotice ?: cardNotice
+                // Comparten el lugar para no tapar el tablero.
+                if (view.isDuel) TokenBar(view, names, visible = sign == null, Modifier.align(Alignment.TopCenter))
+                PlaceSign(sign, Modifier.align(Alignment.TopCenter))
+                val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal))
+                if (lesson != null) shownStep?.let { LessonPanel(lesson, it, Modifier.align(Alignment.BottomEnd).then(insets)) }
+                Seats(view, bubble.takeIf { lesson == null }, match.theft?.takeIf { it.id != arrived }, pending, award, detail, { detail = it }, insets)
                 flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { cameraState.camera }, { flight.value }, insets) }
                 val progress = stepProgress
                 when (val current = step) {
                     is TableStep.Fly -> FlyingCards(current.cards, view, { cameraState.camera }, { progress.value }, insets)
                     is TableStep.Show -> ShownCard(current, view, { progress.value }, insets)
-                    // Eso pasa en el tablero mismo.
-                    is TableStep.Roll, is TableStep.Light, null -> Unit
+                    // Eso pasa en el tablero mismo o en el aviso de arriba.
+                    is TableStep.Roll, is TableStep.Light, is TableStep.Tell, null -> Unit
                 }
             }
             // Los botones que se van bajan y los nuevos suben.
@@ -310,7 +372,7 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                 BarState(building, chosen),
                 Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .height(58.dp)
                     .clipToBounds(),
                 transitionSpec = {
@@ -325,7 +387,7 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                 fun ifCurrent(action: () -> Unit): () -> Unit = { if (isCurrent) action() }
                 Row(
                     Modifier.fillMaxSize().padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(if (view.isDuel) 7.dp else 10.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val target = shown.chosen
@@ -334,18 +396,23 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                             // Al confirmar, el lugar ya pasa a ofrecer otra cosa: que no cambie mientras se va.
                             val piece = remember(target) { view.pieceAt(target) }
                             if (shown.building) piece?.let { BuildCost(it, whyNot = null) }
+                            // Lo mismo con de quién puede ser.
+                            val owners = remember(target) { neutralOptions }
+                            if (owners.size > 1) {
+                                for (owner in owners) NeutralChoice(owner, owner == pieceOwner, ifCurrent { neutral = owner })
+                            }
                             MainButton("Cancelar", ifCurrent { chosen = null }, primary = false)
                             MainButton(if (target is BoardTarget.OnHex) "Mover acá" else "Poner acá", ifCurrent {
                                 val victims = view.victimsAt(target)
                                 if (victims.size > 1) panel = Panel.Victim(target, victims)
-                                else play(view.commandAt(target, victims.singleOrNull()))
+                                else play(view.commandAt(target, victims.singleOrNull(), pieceOwner))
                             })
                         }
                         shown.building -> {
                             for (piece in Piece.entries) BuildCost(piece, view.whyNot(piece))
                             MainButton("Cancelar", ifCurrent { building = false }, primary = false)
                         }
-                        else -> Actions(match, isRolling, { play(it) }, ifCurrent { building = true }, { panel = it })
+                        else -> Actions(match, isRolling, { play(it) }, ifCurrent { building = true }, { panel = it }, lesson)
                     }
                 }
             }
@@ -354,9 +421,10 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         // El detalle de un jugador ocupa el lugar de las pestañas.
         val showTabs = detail == null
         SidePanel(cardsOpen, showTabs, atStart = true, name = "tus cartas", { cardsOpen = !cardsOpen }) {
-            MyCards(view, view.shownHand(pending)) { panel = Panel.Cards }
+            MyCards(view, view.shownHand(pending)) { if (lesson == null) panel = Panel.Cards }
         }
-        SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {
+        // En el tutorial ese lado es de la explicación.
+        if (lesson == null) SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {
             Label("Jugadas")
             EventLog(match.log, Modifier.weight(1f))
         }
@@ -364,8 +432,11 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         val offer = view.tradeOffer
         val discard = (view.phase as? Phase.Discard)?.pending?.get(me)?.takeIf { !isRolling }
         when {
-            view.winner != null -> if (showEnd) GameOverDialog(match, names, onLeave, onRematch)
+            lesson != null && lesson.step == null -> LessonEnd(onLeave)
+            view.winner != null -> if (showEnd) GameOverDialog(match, names, news, onLeave, onRematch)
             discard != null -> DiscardDialog(view, names, discard, ::play)
+            // Primero se ve llegar lo que se sacó.
+            view.phase == Phase.ForcedTrade && view.activePlayer == me -> if (pending == null) GiveCardsDialog(match, names, ::play)
             offer != null && view.activePlayer != me -> offer.threads[me]?.let { thread ->
                 if (!thread.waitingForActive && view.hand.covers(thread.terms.activeGets)) AnswerDialog(view, names, offer.id, me, thread, match.said, play = ::play)
             }
@@ -373,7 +444,10 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
             else -> when (val open = panel) {
                 null -> Unit
                 Panel.Cards -> CardsDialog(view, { panel = null }, { panel = Panel.Card(it) }, ::play)
-                Panel.Trade -> TradeDialog(view, names, { panel = null }, ::play)
+                Panel.Tokens -> TokensDialog(view, names, view.isMyTurn && !isRolling, { panel = null }, ::play)
+                Panel.Trade ->
+                    if (lesson == null) TradeDialog(view, names, { panel = null }, ::play)
+                    else TradeDialog(view, names, { panel = null }, ::play, asked?.hint, lesson::allows)
                 is Panel.Card -> CardDialog(view, open.card, { panel = Panel.Cards }, ::play)
                 is Panel.Victim -> GameDialog("¿A quién le robás?", onDismiss = { panel = null }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -385,10 +459,10 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                         }
                     }
                 }
-                Panel.Leave -> GameDialog("¿Salir de la partida?", onDismiss = { panel = null }) {
-                    Body("Queda guardada y la podés seguir después.")
+                Panel.Leave -> GameDialog(if (lesson == null) "¿Salir de la partida?" else "¿Salir del tutorial?", onDismiss = { panel = null }) {
+                    Body(if (lesson == null) "Queda guardada y la podés seguir después." else "Lo podés empezar de nuevo cuando quieras.")
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MainButton("Seguir jugando", { panel = null })
+                        MainButton(if (lesson == null) "Seguir jugando" else "Seguir", { panel = null })
                         MainButton("Salir", onLeave, primary = false)
                     }
                 }
@@ -415,9 +489,14 @@ private fun prompt(view: PlayerGameView, names: List<String>, building: Boolean)
         is Phase.SetupRoad -> "Tocá dónde va el camino"
         is Phase.RoadBuilding -> if (phase.remaining == 1) "Poné un camino gratis" else "Poné ${phase.remaining} caminos gratis"
         Phase.MoveRobber -> "Tocá a dónde va el ladrón"
+        is Phase.PlaceNeutral ->
+            if (phase.piece == NeutralPiece.ROAD) "Tocá dónde va el camino de un neutral" else "Tocá dónde va el poblado de un neutral"
+        Phase.ForcedTrade -> "Elegí 2 cartas para darle a ${names[1 - view.player]}"
         else -> when {
             building -> if (Piece.entries.any { view.whyNot(it) == null }) "Tocá dónde construir" else "Todavía no podés construir"
             view.hasRolled -> "Es tu turno"
+            view.firstRoll != null -> "Sacaste ${view.firstRoll}: tirá los dados otra vez"
+            view.isDuel -> "Es tu turno: tirá los dados, van dos tiradas"
             else -> "Es tu turno: tirá los dados"
         }
     }
@@ -430,7 +509,7 @@ private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: 
     Row(
         Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+            .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
             .padding(horizontal = 10.dp)
             .height(50.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -451,16 +530,20 @@ private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: 
             Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        // Los dados del turno anterior no dicen nada en este.
+        // Los que están rodando se ven recién al llegar.
+        val rolls = if (isRolling) match.rolls.dropLast(1) else match.rolls
         AnimatedVisibility(
-            view.hasRolled && !isRolling && match.lastRoll != null,
+            rolls.isNotEmpty(),
             enter = fadeIn(tween(120)) + scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), initialScale = 0.5f),
             exit = ExitTransition.None,
         ) {
-            val roll = match.lastRoll ?: return@AnimatedVisibility
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Die(roll.first, 28.dp, DICE_COLORS[0])
-                Die(roll.second, 28.dp, DICE_COLORS[1])
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                for (roll in rolls) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(if (view.isDuel) 4.dp else 8.dp)) {
+                        Die(roll.first, 28.dp, DICE_COLORS[0])
+                        Die(roll.second, 28.dp, DICE_COLORS[1])
+                    }
+                }
             }
         }
         val close = cameraState.camera.isClose
@@ -469,27 +552,98 @@ private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: 
             { if (close) cameraState.showAll() else cameraState.zoomIn() },
             Modifier.height(ICON_BUTTON), primary = false, icon = R.drawable.icono_zoom,
         )
+        RulesButton()
         SoundButton()
     }
 }
 
+private val PlayerGameView.isMyTurn: Boolean
+    get() = activePlayer == player && phase == Phase.Turn && tradeOffer == null
+
 /** Las jugadas del turno. Las que ahora no se pueden hacer quedan apagadas. */
 @Composable
-private fun RowScope.Actions(match: Match, isRolling: Boolean, play: (GameCommand) -> Unit, onBuild: () -> Unit, open: (Panel) -> Unit) {
+private fun RowScope.Actions(
+    match: Match,
+    isRolling: Boolean,
+    play: (GameCommand) -> Unit,
+    onBuild: () -> Unit,
+    open: (Panel) -> Unit,
+    lesson: Lesson?,
+) {
     val view = match.view
     val me = view.player
-    val myTurn = view.activePlayer == me && view.phase == Phase.Turn && view.tradeOffer == null
+    val myTurn = view.isMyTurn
     val canAct = myTurn && view.hasRolled && !isRolling
     val canBuild = canAct && Piece.entries.any { view.whyNot(it) == null }
     val size = Modifier.weight(1f).widthIn(max = 142.dp)
-    val roll = match.lastRoll?.takeIf { view.hasRolled && !isRolling }?.sum?.toString()
-    MainButton("Tirar", { play(GameCommand.RollDice(me)) }, size, myTurn && !view.hasRolled, icon = R.drawable.icono_dados, badge = roll)
-    val buildSize = if (canBuild) size.glowing("Te alcanza para construir") else size
-    MainButton("Construir", onBuild, buildSize, canAct, color = Ui.Green, icon = R.drawable.icono_construir)
-    MainButton("Comerciar", { open(Panel.Trade) }, size, canAct, color = Ui.Blue, icon = R.drawable.icono_comerciar)
+    // En el tutorial anda solo el botón que pide el paso, y brilla.
+    val asked = (lesson?.step as? LessonStep.Do)?.button
+    fun isOn(button: LessonButton) = lesson == null || button == asked
+    @Composable
+    fun sizeOf(button: LessonButton, enabled: Boolean) = if (enabled && button == asked) size.glowing("Es lo que sigue") else size
+    val canRoll = myTurn && !view.hasRolled && !isRolling && isOn(LessonButton.ROLL)
+    // De a dos hay un botón más: lo que salió se ve solo en los dados de arriba.
+    val roll = match.rolls.lastOrNull()?.takeIf { view.hasRolled && !isRolling && !view.isDuel }?.sum?.toString()
+    MainButton("Tirar", { play(GameCommand.RollDice(me)) }, sizeOf(LessonButton.ROLL, canRoll), canRoll, icon = R.drawable.icono_dados, badge = roll)
+    val buildSize = if (canBuild && isOn(LessonButton.BUILD)) size.glowing("Te alcanza para construir") else size
+    MainButton("Construir", onBuild, buildSize, canAct && isOn(LessonButton.BUILD), color = Ui.Green, icon = R.drawable.icono_construir)
+    MainButton("Comerciar", { open(Panel.Trade) }, sizeOf(LessonButton.TRADE, canAct), canAct && isOn(LessonButton.TRADE), color = Ui.Blue, icon = R.drawable.icono_comerciar)
     val cards = view.devCards.size + view.newDevCards.size
-    MainButton("Desarrollo", { open(Panel.Cards) }, size, color = Ui.Purple, icon = R.drawable.icono_desarrollo, badge = "$cards".takeIf { cards > 0 })
-    MainButton("Terminar", { play(GameCommand.EndTurn(me)) }, size, canAct, color = Ui.Red, icon = R.drawable.icono_terminar)
+    // El nombre más largo, y con número.
+    val wide = Modifier.weight(1.3f).widthIn(max = 170.dp)
+    MainButton("Desarrollo", { open(Panel.Cards) }, wide, lesson == null, color = Ui.Purple, icon = R.drawable.icono_desarrollo, badge = "$cards".takeIf { cards > 0 })
+    if (view.isDuel) {
+        val tokens = view.players[me].tokens
+        MainButton("Fichas", { open(Panel.Tokens) }, size, color = Ui.Orange, icon = R.drawable.icono_fichas, badge = "$tokens")
+    }
+    MainButton("Terminar", { play(GameCommand.EndTurn(me)) }, sizeOf(LessonButton.END, canAct), canAct && isOn(LessonButton.END), color = Ui.Red, icon = R.drawable.icono_terminar)
+}
+
+/** Las fichas de comercio de cada uno y las que quedan. Se corre mientras hay un cartelito. No recibe toques. */
+@Composable
+private fun TokenBar(view: PlayerGameView, names: List<String>, visible: Boolean, modifier: Modifier) {
+    AnimatedVisibility(visible, modifier, enter = fadeIn(tween(220, delayMillis = 120)), exit = fadeOut(tween(120))) {
+        Row(
+            Modifier
+                .padding(top = 6.dp)
+                .background(Ui.Panel, Ui.Shape)
+                .border(1.dp, Ui.Line, Ui.Shape)
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(R.drawable.icono_fichas, 16.dp, Ui.Accent, "Fichas de comercio")
+            for ((player, _) in corners(view.players.size, view.player)) TokenCount(names[player], view.players[player].tokens)
+            TokenCount("Quedan", Rules.TOKENS - view.players.sumOf { it.tokens }, Ui.Faded)
+        }
+    }
+}
+
+@Composable
+private fun TokenCount(label: String, count: Int, color: Color = Color.White) {
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(label, color = color, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1)
+        Text("$count", color = color, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 17.sp)
+    }
+}
+
+/** Para elegir de cuál de los dos neutrales es la pieza, por su color y su símbolo. */
+@Composable
+private fun NeutralChoice(owner: Int, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .height(46.dp)
+            .clip(Ui.Shape)
+            .background(Ui.PanelLight)
+            .border(if (selected) 3.dp else 1.dp, if (selected) Ui.Accent else Ui.Line, Ui.Shape)
+            .selectable(selected, onClick = withClick(onClick))
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlayerBadge(owner, 22.dp)
+        Text("Neutral", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+    }
 }
 
 /** El cartelito de arriba: qué pieza toca colocar, el último robo, la carta que se jugó o un premio. No recibe toques. */
@@ -574,7 +728,7 @@ private fun Drawer(side: WindowInsetsSides, content: @Composable ColumnScope.() 
             .background(Ui.Panel)
             // Lo que se toca en el panel no llega a lo que tapa.
             .clickable(remember { MutableInteractionSource() }, indication = null) {}
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(side + WindowInsetsSides.Vertical))
+            .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(side + WindowInsetsSides.Vertical))
             .width(256.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -597,7 +751,7 @@ private fun SlidingTab(visible: Boolean, open: Boolean, atStart: Boolean, name: 
 @Composable
 private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit) {
     // Con el panel escondido, que no quede debajo de la cámara del celular.
-    val insets = WindowInsets.safeDrawing.only(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End)
+    val insets = WindowInsets.safeDrawing.symmetricHorizontal().only(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End)
     Box(
         Modifier
             .clip(

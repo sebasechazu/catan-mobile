@@ -8,6 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import ovejasyladrillos.app.ajustes.Settings
+import ovejasyladrillos.app.perfil.Profile
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,9 +21,11 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+        val settings = Settings(getSharedPreferences("ajustes", MODE_PRIVATE))
+        val profile = Profile(getSharedPreferences("perfil", MODE_PRIVATE))
         setContent {
-            GameTheme {
-                App()
+            GameTheme(settings.isTextLarge) {
+                App(settings, profile)
             }
         }
     }

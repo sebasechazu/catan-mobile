@@ -25,7 +25,7 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
     fun command(): GameCommand? {
         val phase = view.phase
         if (phase is Phase.Discard) return phase.pending[me]?.let(::discard)
-        view.tradeOffer?.let { return answer(it) }
+        view.tradeOffer?.takeIf { phase == Phase.Turn }?.let { return answer(it) }
         if (view.activePlayer != me) return null
         return when (phase) {
             is Phase.SetupSettlement -> GameCommand.BuildSettlement(me, bestStart(phase.step))
@@ -33,6 +33,8 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
             is Phase.RoadBuilding -> GameCommand.BuildRoad(me, freeRoad())
             Phase.MoveRobber -> moveRobber()
             Phase.Turn -> turn()
+            is Phase.PlaceNeutral -> placeNeutral(phase.piece)
+            Phase.ForcedTrade -> GameCommand.GiveCards(me, leastUseful(Rules.FORCED_TRADE_CARDS))
             is Phase.Discard, is Phase.GameOver -> null
         }
     }
@@ -59,11 +61,13 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
     // Turno
 
     private fun turn(): GameCommand {
+        if (view.isDuel) freeFromRobber()?.let { return it }
         devCardToPlay()?.let { return it }
         if (!view.hasRolled) return GameCommand.RollDice(me)
         val goal = plans.best(hand) ?: return GameCommand.EndTurn(me)
         build(goal)?.let { return it }
         tradeWithBank(goal)?.let { return it }
+        if (view.isDuel) forceTrade(goal)?.let { return it }
         offer(goal)?.let { return it }
         // Con lo que sobra se puede hacer otra cosa, si no demora lo principal.
         val delayAllowed = if (hand.total > Rules.HAND_LIMIT) 6 else 1
@@ -104,12 +108,72 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
         return GameCommand.TradeWithBank(me, give, view.bankRate(me, give), get)
     }
 
+    // Duelo en la isla
+
+    private val canPayTokens: Boolean
+        get() = !view.hasUsedTokens && view.players[me].tokens >= view.tokenActionCost(me)
+
+    /** Antes de tirar, si el ladrón le bloquea algo, lo manda al desierto. Si no le alcanza, primero cambia un Caballero. */
+    private fun freeFromRobber(): GameCommand? {
+        if (view.hasRolled || view.robber == view.board.desert || !isRobberOnMe()) return null
+        if (canPayTokens) return GameCommand.SendRobberToDesert(me)
+        val wouldPay = !view.hasUsedTokens &&
+            view.players[me].tokens + Rules.TOKENS_FOR_KNIGHT >= view.tokenActionCost(me)
+        return if (wouldPay && !view.hasDiscardedKnight && hasSpareKnight()) GameCommand.DiscardKnight(me) else null
+    }
+
+    private fun isRobberOnMe(): Boolean = view.robber.vertices.any { view.buildings[it]?.owner == me }
+
+    /** Si descartar un Caballero no le cuesta ni le regala el Gran Ejército a nadie. */
+    private fun hasSpareKnight(): Boolean {
+        val own = view.players[me].playedKnights
+        val theirs = view.players[1 - me].playedKnights
+        return own > 0 && when (view.largestArmyHolder) {
+            me -> own - 1 >= Rules.MIN_LARGEST_ARMY && own - 1 > theirs
+            null -> theirs < Rules.MIN_LARGEST_ARMY
+            else -> true
+        }
+    }
+
+    /** Si las dos cartas que menos sirven no hacen falta para [goal], las cambia por dos al azar del rival. */
+    private fun forceTrade(goal: Plan): GameCommand? {
+        val count = Rules.FORCED_TRADE_CARDS
+        if (!canPayTokens || hand.total < count || view.players[1 - me].handSize < count) return null
+        val wait = plans.rollsToAfford(hand, goal.cost)
+        val kept = hand - leastUseful(count)
+        return if (wait > 0 && plans.rollsToAfford(kept, goal.cost) <= wait) GameCommand.ForceTrade(me) else null
+    }
+
+    /** Donde más le saque lugar al rival y menos a ella, sin entregarle a un neutral la Gran Ruta propia. */
+    private fun placeNeutral(piece: NeutralPiece): GameCommand {
+        val rival = 1 - me
+        val holder = view.longestRoadHolder
+        fun score(after: PlayerGameView, neutral: Int): Double {
+            val room = 1.5 * plans.roomToGrow(me, after) - plans.roomToGrow(rival, after)
+            if (holder != me && holder != rival) return room
+            val losesRoad = after.longestRoad(neutral) > maxOf(after.longestRoad(holder), Rules.MIN_LONGEST_ROAD - 1)
+            return room + if (!losesRoad) 0.0 else if (holder == me) -LONGEST_ROAD_WEIGHT else LONGEST_ROAD_WEIGHT
+        }
+        return when (piece) {
+            NeutralPiece.SETTLEMENT -> view.neutrals
+                .flatMap { neutral -> view.neutralSettlementSpots(neutral).map { neutral to it } }
+                .maxBy { (neutral, vertex) ->
+                    score(view.copy(buildings = view.buildings + (vertex to Building(neutral))), neutral)
+                }
+                .let { (neutral, vertex) -> GameCommand.PlaceNeutralSettlement(me, neutral, vertex) }
+            NeutralPiece.ROAD -> view.neutrals
+                .flatMap { neutral -> view.neutralRoadSpots(neutral).map { neutral to it } }
+                .maxBy { (neutral, edge) -> score(view.copy(roads = view.roads + (edge to neutral)), neutral) }
+                .let { (neutral, edge) -> GameCommand.PlaceNeutralRoad(me, neutral, edge) }
+        }
+    }
+
     // Cartas de desarrollo
 
     private fun devCardToPlay(): GameCommand? {
         if (view.hasPlayedDevCard) return null
         val cards = view.devCards.toSet()
-        if (DevCard.KNIGHT in cards && knightHelps()) return GameCommand.PlayKnight(me)
+        if (DevCard.KNIGHT in cards && view.robberActive && knightHelps()) return GameCommand.PlayKnight(me)
         if (!view.hasRolled) return null
         val goal = plans.best(hand) ?: return null
         if (DevCard.ROAD_BUILDING in cards && view.roadsLeft(me) > 0 && usefulRoads().isNotEmpty()) {
@@ -122,7 +186,7 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
 
     /** Antes de tirar, solo para sacarse el ladrón de encima. Después, siempre: roba y suma para el Gran Ejército. */
     private fun knightHelps(): Boolean =
-        view.hasRolled || view.robber.vertices.any { view.buildings[it]?.owner == me }
+        view.hasRolled || isRobberOnMe()
 
     private fun yearOfPlenty(goal: Plan): GameCommand? {
         val missing = ResourceCounts.build { (goal.cost[it] - hand[it]).coerceAtLeast(0) }
@@ -161,7 +225,7 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
         fun damage(hex: Hex): Double {
             val number = pips(view.board.tile(hex)?.number)
             return hex.vertices.sumOf { vertex ->
-                val building = view.buildings[vertex] ?: return@sumOf 0.0
+                val building = view.buildings[vertex]?.takeIf { it.owner !in view.neutrals } ?: return@sumOf 0.0
                 val yields = number * if (building.isCity) 2 else 1
                 if (building.owner == me) -yields * 2.0 else yields * threat(building.owner)
             }
@@ -179,8 +243,10 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
         return 0.5 + points * points / 40
     }
 
+    private fun discard(count: Int): GameCommand = GameCommand.Discard(me, leastUseful(count))
+
     /** De a una, la carta que menos duele perder. */
-    private fun discard(count: Int): GameCommand {
+    private fun leastUseful(count: Int): ResourceCounts {
         var kept = hand
         repeat(count) {
             val drop = Resource.entries.filter { kept[it] > 0 }.maxBy { resource ->
@@ -188,7 +254,7 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
             }
             kept -= ResourceCounts.of(drop)
         }
-        return GameCommand.Discard(me, hand - kept)
+        return hand - kept
     }
 
     // Comercio
@@ -261,5 +327,8 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
     private companion object {
         /** Un cambio tiene que mejorar la mano por lo menos esto. */
         const val MIN_GAIN = 1.03
+
+        /** Lo que pesa la Gran Ruta al ubicar una pieza neutral, comparado con el lugar para crecer. */
+        const val LONGEST_ROAD_WEIGHT = 100.0
     }
 }

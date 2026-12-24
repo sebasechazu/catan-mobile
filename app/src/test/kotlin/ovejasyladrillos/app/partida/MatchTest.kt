@@ -10,6 +10,7 @@ import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.Resource
 import ovejasyladrillos.core.ResourceCounts
+import ovejasyladrillos.core.SavedGame
 import ovejasyladrillos.core.TradeTerms
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +30,9 @@ class MatchTest {
                 assertTrue(target in view.spots(building = true), "La pantalla no ofrece $command")
                 assertEquals(piece, view.pieceAt(target))
                 val victim = (command as? GameCommand.MoveRobber)?.victim
-                assertEquals(command, view.commandAt(target, victim))
+                val neutral = command.neutral()
+                assertEquals(command, view.commandAt(target, victim, neutral))
+                if (neutral != null) assertTrue(neutral in view.neutralsAt(target)) else assertTrue(view.neutralsAt(target).isEmpty())
                 if (victim != null) assertTrue(victim in view.victimsAt(target))
             }
             assertNull(play(command), "$command")
@@ -43,14 +46,23 @@ class MatchTest {
         is GameCommand.BuildCity -> BoardTarget.OnVertex(vertex) to Piece.CITY
         is GameCommand.BuildRoad -> BoardTarget.OnEdge(edge) to Piece.ROAD
         is GameCommand.MoveRobber -> BoardTarget.OnHex(hex) to null
+        is GameCommand.PlaceNeutralSettlement -> BoardTarget.OnVertex(vertex) to Piece.SETTLEMENT
+        is GameCommand.PlaceNeutralRoad -> BoardTarget.OnEdge(edge) to Piece.ROAD
+        else -> null
+    }
+
+    private fun GameCommand.neutral(): Int? = when (this) {
+        is GameCommand.PlaceNeutralSettlement -> neutral
+        is GameCommand.PlaceNeutralRoad -> neutral
         else -> null
     }
 
     @Test
     fun `una partida se juega entera y la pantalla ofrece cada lugar valido`() {
         for (seed in 0L until 20L) {
-            val names = if (seed % 2 == 0L) rivals else rivals.take(2)
-            val match = Match.start(GameConfig(), names, seed)
+            val names = rivals.take(3 - (seed % 3).toInt())
+            val config = GameConfig(friendlyRobber = seed / 2 % 2 == 1L, delayedRobber = seed / 4 % 2 == 1L)
+            val match = Match.start(config, names, seed)
             assertEquals(names.toSet(), match.rivals.toSet())
             assertNull(match.finalPoints)
             match.playOut()
@@ -59,9 +71,35 @@ class MatchTest {
     }
 
     @Test
+    fun `en Duelo en la isla se guardan las dos tiradas del turno y lo que saco la persona`() {
+        var twoRolls = 0
+        var forced = 0
+        for (seed in 0L until 20L) Match.start(GameConfig(), rivals.take(1), seed).playOut { match ->
+            val view = match.view
+            if (view.hasRolled) {
+                assertEquals(2, match.rolls.size)
+                assertTrue(match.rolls[0].sum != match.rolls[1].sum)
+                twoRolls++
+            } else {
+                assertEquals(listOfNotNull(view.firstRoll), match.rolls.map { it.sum })
+            }
+            if (view.phase == Phase.ForcedTrade && view.activePlayer == match.human) {
+                assertTrue(view.hand.covers(assertNotNull(match.forcedCards)))
+                forced++
+            }
+            view.spots(building = false).takeIf { view.phase is Phase.PlaceNeutral && view.activePlayer == match.human }?.let { spots ->
+                assertTrue(spots.isNotEmpty() && spots.all { view.neutralsAt(it).isNotEmpty() })
+                assertTrue(view.placeNotice(spots, null)!!.text.endsWith("para un neutral"))
+            }
+        }
+        assertTrue(twoRolls > 100 && forced > 5, "$twoRolls y $forced")
+    }
+
+    @Test
     fun `guardada y retomada sigue igual`() {
         val whole = Match.start(GameConfig(), rivals, 7)
-        var resumed = Match.start(GameConfig(), rivals, 7)
+        // La misma partida: cada una nueva tiene su propio identificador.
+        var resumed = Match.fromJson(whole.toJson())
         whole.playOut {
             resumed = Match.fromJson(resumed.toJson())
             assertNull(resumed.play(resumed.nextCommand() ?: assertNotNull(Bot.nextCommand(resumed.view))))
@@ -120,5 +158,35 @@ class MatchTest {
         // El clic es de los botones, no de las jugadas.
         assertEquals(Sound.entries.toSet() - Sound.CLICK, heard)
         assertEquals(listOf(Sound.DICE, Sound.SEVEN), GameEvent.DiceRolled(0, DiceRoll(3, 4)).sounds)
+    }
+
+    @Test
+    fun `el resultado cuenta lo mismo aunque la partida se corte y se retome`() {
+        var match = Match.start(GameConfig(), rivals, 5)
+        val whole = Match.fromJson(match.toJson())
+        whole.playOut()
+        repeat(20_000) {
+            if (match.view.winner != null) return@repeat
+            assertNull(match.result)
+            assertNull(match.facts)
+            match = Match.fromJson(match.toJson())
+            assertNull(match.play(match.nextCommand() ?: assertNotNull(Bot.nextCommand(match.view))))
+        }
+        val result = assertNotNull(match.result)
+        assertEquals(whole.result, result)
+        val facts = assertNotNull(match.facts)
+        assertEquals(whole.facts, facts)
+        assertTrue(facts.rolls.values.sum() > 20 && facts.produced.total > 20)
+        assertEquals(4, result.playerCount)
+        assertEquals(match.view.winner == match.human, result.won)
+        assertEquals(assertNotNull(match.finalPoints)[match.human], result.points)
+    }
+
+    @Test
+    fun `una partida guardada antes de las estadisticas se puede seguir`() {
+        val old = SavedGame.fromJson(Match.start(GameConfig(), rivals, 1).toJson()).copy(id = null, stats = null)
+        val match = Match.fromJson(old.toJson())
+        match.playOut()
+        assertNotNull(match.result)
     }
 }

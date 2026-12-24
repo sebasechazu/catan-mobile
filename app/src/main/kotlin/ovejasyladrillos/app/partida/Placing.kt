@@ -6,12 +6,15 @@ import ovejasyladrillos.app.tablero.BoardPieces
 import ovejasyladrillos.app.tablero.BoardTarget
 import ovejasyladrillos.core.Building
 import ovejasyladrillos.core.GameCommand
+import ovejasyladrillos.core.NeutralPiece
 import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.ResourceCounts
 import ovejasyladrillos.core.Rules
 import ovejasyladrillos.core.canPlaceCity
 import ovejasyladrillos.core.citySpots
+import ovejasyladrillos.core.neutralRoadSpots
+import ovejasyladrillos.core.neutralSettlementSpots
 import ovejasyladrillos.core.roadSpots
 import ovejasyladrillos.core.robberSpots
 import ovejasyladrillos.core.robberVictims
@@ -32,6 +35,9 @@ fun PlayerGameView.placeNotice(spots: List<BoardTarget>, chosen: BoardTarget?): 
     val targets = if (chosen != null) listOf(chosen) else spots
     if (targets.isEmpty()) return null
     val pieces = targets.mapNotNull(::pieceAt).distinct().sorted()
+    if (phase is Phase.PlaceNeutral) {
+        return PlaceNotice(listOf(pieces.single().image), "Colocá un ${pieces.single().label.lowercase()} para un neutral")
+    }
     return when (pieces.size) {
         0 -> PlaceNotice(listOf(R.drawable.pieza_ladron), "Mové al ladrón")
         1 -> PlaceNotice(listOf(pieces[0].image), pieces[0].request)
@@ -50,10 +56,21 @@ fun PlayerGameView.spots(building: Boolean): List<BoardTarget> = when {
     activePlayer != player -> emptyList()
     phase is Phase.SetupSettlement -> spotsFor(Piece.SETTLEMENT)
     phase is Phase.SetupRoad || phase is Phase.RoadBuilding -> spotsFor(Piece.ROAD)
+    phase is Phase.PlaceNeutral -> neutrals.flatMap(::neutralSpots).distinct()
     phase == Phase.MoveRobber -> robberSpots().map(BoardTarget::OnHex)
     phase == Phase.Turn && building -> Piece.entries.filter { whyNot(it) == null }.flatMap(::spotsFor)
     else -> emptyList()
 }
+
+/** Dónde puede ir la pieza que le toca a [neutral]. */
+private fun PlayerGameView.neutralSpots(neutral: Int): List<BoardTarget> = when ((phase as? Phase.PlaceNeutral)?.piece) {
+    NeutralPiece.ROAD -> neutralRoadSpots(neutral).map(BoardTarget::OnEdge)
+    NeutralPiece.SETTLEMENT -> neutralSettlementSpots(neutral).map(BoardTarget::OnVertex)
+    null -> emptyList()
+}
+
+/** De qué neutrales puede ser la pieza de [target]. Ninguno si la pieza es propia. */
+fun PlayerGameView.neutralsAt(target: BoardTarget): List<Int> = neutrals.filter { target in neutralSpots(it) }
 
 /** Por qué no se puede construir [piece], o nada si se puede. */
 fun PlayerGameView.whyNot(piece: Piece): String? {
@@ -82,23 +99,27 @@ fun PlayerGameView.victimsAt(target: BoardTarget): List<Int> =
     if (target !is BoardTarget.OnHex) emptyList()
     else robberVictims(player, target.hex).filter { players[it].handSize > 0 }
 
-fun PlayerGameView.commandAt(target: BoardTarget, victim: Int?): GameCommand = when (target) {
+/** La jugada de poner algo en [target]. Con [neutral], la pieza es suya. */
+fun PlayerGameView.commandAt(target: BoardTarget, victim: Int?, neutral: Int? = null): GameCommand = when (target) {
     is BoardTarget.OnHex -> GameCommand.MoveRobber(player, target.hex, victim)
-    is BoardTarget.OnEdge -> GameCommand.BuildRoad(player, target.edge)
+    is BoardTarget.OnEdge ->
+        if (neutral != null) GameCommand.PlaceNeutralRoad(player, neutral, target.edge)
+        else GameCommand.BuildRoad(player, target.edge)
     is BoardTarget.OnVertex ->
-        if (canPlaceCity(player, target.vertex)) GameCommand.BuildCity(player, target.vertex)
+        if (neutral != null) GameCommand.PlaceNeutralSettlement(player, neutral, target.vertex)
+        else if (canPlaceCity(player, target.vertex)) GameCommand.BuildCity(player, target.vertex)
         else GameCommand.BuildSettlement(player, target.vertex)
 }
 
 /** Las piezas que ya están sobre el tablero. */
 fun PlayerGameView.pieces() = BoardPieces(buildings, roads, robber)
 
-/** Cómo quedaría el tablero con la pieza que se está por poner en [target]. */
-fun PlayerGameView.piecesWith(target: BoardTarget): BoardPieces = when (target) {
+/** Cómo quedaría el tablero con la pieza de [owner] que se está por poner en [target]. */
+fun PlayerGameView.piecesWith(target: BoardTarget, owner: Int = player): BoardPieces = when (target) {
     is BoardTarget.OnHex -> BoardPieces(buildings, roads, target.hex)
-    is BoardTarget.OnEdge -> BoardPieces(buildings, roads + (target.edge to player), robber)
+    is BoardTarget.OnEdge -> BoardPieces(buildings, roads + (target.edge to owner), robber)
     is BoardTarget.OnVertex -> {
-        val building = Building(player, isCity = canPlaceCity(player, target.vertex))
+        val building = Building(owner, isCity = canPlaceCity(owner, target.vertex))
         BoardPieces(buildings + (target.vertex to building), roads, robber)
     }
 }

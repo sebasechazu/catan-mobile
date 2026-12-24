@@ -1,5 +1,6 @@
 package ovejasyladrillos.app.partida
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,14 +25,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -59,6 +64,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,13 +75,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import ovejasyladrillos.app.FitText
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.app.tablero.GLOW
+import ovejasyladrillos.app.perfil.humanAvatar
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.app.tablero.calmFrames
 import ovejasyladrillos.app.tablero.glowAlpha
@@ -96,6 +107,7 @@ internal object Ui {
     val Green = Color(0xFF059669)
     val Blue = Color(0xFF0369A1)
     val Purple = Color(0xFF9333EA)
+    val Orange = Color(0xFFC2560C)
     val Red = Color(0xFFE11D48)
     val Shape = RoundedCornerShape(12.dp)
 }
@@ -133,7 +145,7 @@ internal val DevCard.image: Int
 /** La cara de cada jugador. Un lugar sin elegir lleva el robot. */
 @DrawableRes
 internal fun avatarOf(name: String?): Int = when (name) {
-    Match.HUMAN -> R.drawable.avatar_oveja
+    Match.HUMAN -> humanAvatar.image
     "Yorch" -> R.drawable.avatar_yorch
     "Turco" -> R.drawable.avatar_turco
     "Gushtavo" -> R.drawable.avatar_gushtavo
@@ -200,7 +212,14 @@ internal fun MainButton(
             Icon(icon, 19.dp, ink)
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, fontWeight = FontWeight.Black, fontSize = 15.sp, maxLines = 1)
+        // Si no entra se achica un poco, en vez de cortarse.
+        val density = LocalDensity.current
+        var shrink by remember(text, density) { mutableFloatStateOf(1f) }
+        Text(
+            text, Modifier.weight(1f, fill = false),
+            fontWeight = FontWeight.Black, fontSize = 15.sp * shrink, maxLines = 1, softWrap = false,
+            onTextLayout = { if (it.didOverflowWidth && shrink > 0.75f) shrink -= 0.05f },
+        )
         if (badge != null) {
             Text(
                 badge,
@@ -228,8 +247,7 @@ internal fun Modifier.glowing(description: String): Modifier {
 
 /** El símbolo de cada jugador sobre su color, para no depender solo del color. */
 @Composable
-internal fun PlayerBadge(player: Int, size: Dp, modifier: Modifier = Modifier) {
-    val color = PLAYER_COLORS[player]
+internal fun PlayerBadge(player: Int, size: Dp, modifier: Modifier = Modifier, color: Color = PLAYER_COLORS[player]) {
     Canvas(modifier.size(size)) {
         drawCircle(color)
         drawCircle(Color.White, style = Stroke(1.5.dp.toPx()))
@@ -409,6 +427,40 @@ internal fun Choice(
     icon = icon,
 )
 
+/** Iguala los márgenes izquierdo y derecho al mayor de los dos, para que la cámara no deje un lado más ancho. */
+internal fun WindowInsets.symmetricHorizontal(): WindowInsets = object : WindowInsets {
+    override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int =
+        maxOf(this@symmetricHorizontal.getLeft(density, layoutDirection), this@symmetricHorizontal.getRight(density, layoutDirection))
+
+    override fun getTop(density: Density): Int = this@symmetricHorizontal.getTop(density)
+
+    override fun getRight(density: Density, layoutDirection: LayoutDirection): Int =
+        maxOf(this@symmetricHorizontal.getLeft(density, layoutDirection), this@symmetricHorizontal.getRight(density, layoutDirection))
+
+    override fun getBottom(density: Density): Int = this@symmetricHorizontal.getBottom(density)
+}
+
+/** La barra de arriba de una pantalla que se abre desde otra: cómo volver, el título y lo que haga falta a la derecha. */
+@Composable
+internal fun ScreenBar(title: String, closeName: String, onClose: () -> Unit, content: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+            .padding(horizontal = 16.dp)
+            .height(58.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(R.drawable.icono_izquierda, closeName, withClick(onClose))
+        Text(
+            title, Modifier.weight(1f),
+            color = Ui.Accent, fontFamily = PixelifySans, fontWeight = FontWeight.Bold, fontSize = 28.sp, maxLines = 1,
+        )
+        content()
+    }
+}
+
 /** Los títulos chicos de cada parte. */
 @Composable
 internal fun Label(text: String, modifier: Modifier = Modifier) = Text(
@@ -438,39 +490,43 @@ internal fun GameDialog(
     header: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (onDismiss != null) BackHandler(onBack = onDismiss)
     Box(
         Modifier
             .fillMaxSize()
             .background(Color(0xB3020617))
             .clickable(remember { MutableInteractionSource() }, indication = null) { onDismiss?.invoke() }
-            .safeDrawingPadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal())
             .padding(6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            Modifier
-                .width(IntrinsicSize.Max)
-                .border(2.dp, border, Ui.Shape)
-                .background(Ui.Panel, Ui.Shape)
-                // Tocar adentro no la cierra.
-                .clickable(remember { MutableInteractionSource() }, indication = null) {}
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (header != null) {
-                    header()
-                    Spacer(Modifier.weight(1f))
-                } else {
-                    Text(
-                        title, Modifier.weight(1f).padding(end = 12.dp),
-                        color = Color.White, fontFamily = PixelifySans, fontWeight = FontWeight.Bold, fontSize = 24.sp, maxLines = 1,
-                    )
+        FitText {
+            Column(
+                Modifier
+                    .width(IntrinsicSize.Max)
+                    .border(2.dp, border, Ui.Shape)
+                    .background(Ui.Panel, Ui.Shape)
+                    // Tocar adentro no la cierra.
+                    .clickable(remember { MutableInteractionSource() }, indication = null) {}
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    if (header != null) {
+                        header()
+                        Spacer(Modifier.weight(1f))
+                    } else {
+                        Text(
+                            title, Modifier.weight(1f).padding(end = 12.dp),
+                            color = Color.White, fontFamily = PixelifySans, fontWeight = FontWeight.Bold, fontSize = 24.sp, maxLines = 1,
+                        )
+                    }
+                    // Las que hay que contestar tapan la barra de arriba: el reglamento también se abre desde acá.
+                    if (onDismiss != null) IconButton(R.drawable.icono_cerrar, "Cerrar", onDismiss) else RulesButton()
                 }
-                if (onDismiss != null) IconButton(R.drawable.icono_cerrar, "Cerrar", onDismiss)
+                content()
             }
-            content()
         }
     }
 }

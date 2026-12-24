@@ -64,6 +64,9 @@ sealed interface TableStep {
 
     /** Un jugador muestra la carta de desarrollo que juega. */
     data class Show(val player: Int, val card: DevCard) : TableStep
+
+    /** Un aviso de algo que si no pasaría sin que se note. */
+    data class Tell(val text: String, @param:DrawableRes val image: Int) : TableStep
 }
 
 /** Lo que se mueve sobre la mesa en una jugada, en orden y como lo ve la persona. [id] distingue dos jugadas iguales. */
@@ -73,6 +76,10 @@ data class TableMoves(val id: Int, val steps: List<TableStep>)
 internal fun List<GameEvent>.tableSteps(human: Int): List<TableStep> = flatMap { event ->
     when (event) {
         is GameEvent.DiceRolled -> listOf(TableStep.Roll(event.roll))
+        is GameEvent.RollRepeated -> listOf(
+            TableStep.Roll(event.roll),
+            TableStep.Tell("Se repitió el ${event.roll.sum}: se tira de nuevo", R.drawable.pieza_dados),
+        )
         is GameEvent.ResourcesProduced -> listOf(
             TableStep.Light(event.sources.map { it.hex }),
             TableStep.Fly(
@@ -92,9 +99,14 @@ private fun GameEvent.cardStep(human: Int): TableStep? = let { event ->
         is GameEvent.TradeCompleted -> TableStep.Fly(
             event.terms.activeGives.flying(event.active, event.rival) + event.terms.activeGets.flying(event.rival, event.active),
         )
+        // De a dos no hay nadie más que no tenga que saberlo.
+        is GameEvent.ForcedTradeTaken -> TableStep.Fly(event.cards.flying(event.rival, event.player))
+        is GameEvent.ForcedTradeGiven -> TableStep.Fly(event.cards.flying(event.player, event.rival))
         is GameEvent.CardsDiscarded -> TableStep.Fly(event.cards.flying(event.player, null, hidden = event.player != human))
         is GameEvent.DevCardBought -> TableStep.Fly(listOf(FlyingCard(null, event.player, CardFace.Development)))
         is GameEvent.DevCardPlayed -> TableStep.Show(event.player, event.card)
+        is GameEvent.SevenIgnored -> TableStep.Tell("Salió un 7, pero el ladrón todavía no actúa", R.drawable.pieza_ladron)
+        is GameEvent.RobberActivated -> TableStep.Tell("Todos tienen 3 puntos: ¡el ladrón ya actúa!", R.drawable.pieza_ladron)
         is GameEvent.YearOfPlentyTaken -> TableStep.Fly(event.cards.flying(null, event.player))
         is GameEvent.MonopolyTaken -> TableStep.Fly(
             event.taken.flatMap { (victim, count) -> ResourceCounts.of(event.resource, count).flying(victim, event.player) },

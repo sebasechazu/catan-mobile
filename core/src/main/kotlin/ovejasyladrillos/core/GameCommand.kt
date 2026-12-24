@@ -102,4 +102,42 @@ public sealed interface GameCommand {
     @Serializable
     @SerialName("withdrawTrade")
     public data class WithdrawTrade(override val player: Int, val offerId: Int) : GameCommand
+
+    // Duelo en la isla
+
+    /** Ubica el poblado que le toca a un neutral, elegido entre [PublicState.neutrals]. */
+    @Serializable
+    @SerialName("placeNeutralSettlement")
+    public data class PlaceNeutralSettlement(
+        override val player: Int,
+        val neutral: Int,
+        val vertex: VertexId,
+    ) : GameCommand
+
+    @Serializable
+    @SerialName("placeNeutralRoad")
+    public data class PlaceNeutralRoad(
+        override val player: Int,
+        val neutral: Int,
+        val edge: EdgeId,
+    ) : GameCommand
+
+    /** Paga fichas y le saca 2 cartas al azar al rival. Después hay que darle otras 2 con [GiveCards]. */
+    @Serializable
+    @SerialName("forceTrade")
+    public data class ForceTrade(override val player: Int) : GameCommand
+
+    @Serializable
+    @SerialName("giveCards")
+    public data class GiveCards(override val player: Int, val cards: ResourceCounts) : GameCommand
+
+    /** Paga fichas y manda el ladrón al desierto, sin robar. */
+    @Serializable
+    @SerialName("sendRobberToDesert")
+    public data class SendRobberToDesert(override val player: Int) : GameCommand
+
+    /** Cambia un Caballero jugado por fichas. */
+    @Serializable
+    @SerialName("discardKnight")
+    public data class DiscardKnight(override val player: Int) : GameCommand
 }

@@ -167,19 +167,19 @@ internal class BotPlans(private val view: PlayerGameView, private val weights: B
         Plan.Settlement(vertex, path, value)
     }
 
-    /** Los vértices a los que se llega con hasta [limit] caminos más, y por dónde. */
-    fun paths(limit: Int): Map<VertexId, List<EdgeId>> {
+    /** Los vértices a los que llega [player] con hasta [limit] caminos más, y por dónde. */
+    fun paths(limit: Int, player: Int = me, state: PublicState = view): Map<VertexId, List<EdgeId>> {
         val found = LinkedHashMap<VertexId, List<EdgeId>>()
-        view.roads.filterValues { it == me }.keys.flatMap { it.endpoints }.forEach { found[it] = emptyList() }
-        view.buildings.filterValues { it.owner == me }.keys.forEach { found[it] = emptyList() }
+        state.roads.filterValues { it == player }.keys.flatMap { it.endpoints }.forEach { found[it] = emptyList() }
+        state.buildings.filterValues { it.owner == player }.keys.forEach { found[it] = emptyList() }
         val queue = ArrayDeque(found.keys)
         while (queue.isNotEmpty()) {
             val vertex = queue.removeFirst()
             val path = found.getValue(vertex)
-            val owner = view.buildings[vertex]?.owner
-            if (path.size == limit || (owner != null && owner != me)) continue
-            for (edge in view.board.edgesAt(vertex)) {
-                if (edge in view.roads) continue
+            val owner = state.buildings[vertex]?.owner
+            if (path.size == limit || (owner != null && owner != player)) continue
+            for (edge in state.board.edgesAt(vertex)) {
+                if (edge in state.roads) continue
                 val next = edge.endpoints.first { it != vertex }
                 if (next in found) continue
                 found[next] = path + edge
@@ -187,6 +187,12 @@ internal class BotPlans(private val view: PlayerGameView, private val weights: B
             }
         }
         return found
+    }
+
+    /** Cuánto lugar para crecer le queda a [player] en [state]: los poblados que tiene cerca, pesados por lo que cobran. */
+    fun roomToGrow(player: Int, state: PublicState): Double = paths(NEAR, player, state).entries.sumOf { (vertex, path) ->
+        val isOpen = vertex !in state.buildings && state.board.neighborsOf(vertex).none { it in state.buildings }
+        if (isOpen) state.board.tilesAt(vertex).sumOf { pips(it.number) }.toDouble() / (1 + path.size) else 0.0
     }
 
     /** El menor agregado de caminos que da la Gran Ruta, si está a mano. */
@@ -231,6 +237,9 @@ internal class BotPlans(private val view: PlayerGameView, private val weights: B
     companion object {
         private const val MAX_ROLLS = 60
         private const val MAX_PATH = 3
+
+        /** Hasta cuántos caminos se mira al calcular el lugar para crecer. */
+        private const val NEAR = 2
 
         /** De las 36 combinaciones de dos dados, cuántas dan [number]. */
         fun pips(number: Int?): Int = if (number == null) 0 else 6 - abs(7 - number)

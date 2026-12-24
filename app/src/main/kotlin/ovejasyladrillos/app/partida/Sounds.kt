@@ -4,14 +4,12 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 import androidx.annotation.RawRes
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.ajustes.Settings
 import ovejasyladrillos.app.tablero.LANDING_TIME
 import ovejasyladrillos.app.tablero.LIGHT_TIME
 import ovejasyladrillos.app.tablero.ROBBER_TIME
@@ -44,14 +42,18 @@ val GameEvent.sounds: List<Sound>
     get() = when (this) {
         is GameEvent.DiceRolled -> if (roll.sum == 7) listOf(Sound.DICE, Sound.SEVEN) else listOf(Sound.DICE)
         is GameEvent.ResourcesProduced -> if (gains.isEmpty()) emptyList() else listOf(Sound.HARVEST)
-        is GameEvent.YearOfPlentyTaken, is GameEvent.MonopolyTaken -> listOf(Sound.COLLECT)
+        is GameEvent.YearOfPlentyTaken, is GameEvent.MonopolyTaken, is GameEvent.TokensGained -> listOf(Sound.COLLECT)
         is GameEvent.CardsDiscarded -> listOf(Sound.DISCARD)
         is GameEvent.RobberMoved -> listOf(Sound.ROBBER)
         is GameEvent.CardStolen -> listOf(Sound.STEAL)
-        is GameEvent.SettlementBuilt, is GameEvent.RoadBuilt -> listOf(Sound.WOOD)
+        is GameEvent.SettlementBuilt, is GameEvent.RoadBuilt,
+        is GameEvent.NeutralSettlementPlaced, is GameEvent.NeutralRoadPlaced,
+        -> listOf(Sound.WOOD)
         is GameEvent.CityBuilt -> listOf(Sound.STONE)
         is GameEvent.DevCardBought, is GameEvent.DevCardPlayed -> listOf(Sound.CARD)
-        is GameEvent.BankTraded, is GameEvent.TradeCompleted -> listOf(Sound.TRADE)
+        is GameEvent.BankTraded, is GameEvent.TradeCompleted,
+        is GameEvent.ForcedTradeTaken, is GameEvent.ForcedTradeGiven,
+        -> listOf(Sound.TRADE)
         is GameEvent.TurnStarted -> listOf(Sound.TURN)
         is GameEvent.GameWon -> listOf(Sound.VICTORY)
         is GameEvent.DiscardRequired,
@@ -61,12 +63,16 @@ val GameEvent.sounds: List<Sound>
         is GameEvent.TradeClosed,
         is GameEvent.LongestRoadChanged,
         is GameEvent.LargestArmyChanged,
+        is GameEvent.SevenIgnored,
+        is GameEvent.RobberActivated,
+        is GameEvent.RollRepeated,
+        is GameEvent.TokensPaid,
+        is GameEvent.KnightDiscarded,
         -> emptyList()
     }
 
-/** Los efectos de sonido. Si están apagados, queda guardado para la próxima vez. */
-class Sounds(context: Context, private val scope: CoroutineScope) {
-    private val settings = context.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
+/** Los efectos de sonido, como los pide [settings]. */
+class Sounds(context: Context, private val settings: Settings, private val scope: CoroutineScope) {
     private val pool = SoundPool.Builder()
         .setMaxStreams(4)
         .setAudioAttributes(
@@ -78,17 +84,20 @@ class Sounds(context: Context, private val scope: CoroutineScope) {
         .build()
     private val ids = Sound.entries.associateWith { pool.load(context, it.file, 1) }
 
-    var isOn by mutableStateOf(settings.getBoolean(KEY, true))
-        private set
+    val isOn: Boolean
+        get() = settings.isSoundOn
 
-    fun toggle() {
-        isOn = !isOn
-        settings.edit().putBoolean(KEY, isOn).apply()
-        if (isOn) play(Sound.CLICK) else pool.autoPause()
+    fun toggle() = turn(!isOn)
+
+    fun turn(on: Boolean) {
+        if (on == isOn) return
+        settings.isSoundOn = on
+        if (on) play(Sound.CLICK) else pool.autoPause()
     }
 
     fun play(sound: Sound) {
-        if (isOn) pool.play(ids.getValue(sound), 1f, 1f, 1, 0, 1f)
+        val volume = settings.volume / Settings.MAX_VOLUME.toFloat()
+        if (isOn) pool.play(ids.getValue(sound), volume, volume, 1, 0, 1f)
     }
 
     /** Uno atrás del otro. */
@@ -103,10 +112,6 @@ class Sounds(context: Context, private val scope: CoroutineScope) {
     }
 
     fun release() = pool.release()
-
-    private companion object {
-        const val KEY = "sonido"
-    }
 }
 
 /** Nada fuera de la app, por ejemplo en una vista previa. */

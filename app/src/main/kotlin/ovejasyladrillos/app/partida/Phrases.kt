@@ -69,6 +69,7 @@ internal class Banter(private val names: List<String>, private val human: Int, p
         is GameEvent.CityBuilt -> event.player to Moment.BUILD
         is GameEvent.RoadBuilt -> event.player to Moment.BUILD
         is GameEvent.CardStolen -> event.thief to Moment.STEAL
+        is GameEvent.ForcedTradeTaken -> event.player to Moment.STEAL
         is GameEvent.TradeOffered -> active to Moment.OFFER
         is GameEvent.TradeCompleted -> (if (event.active == human) event.rival else event.active) to Moment.DEAL
         is GameEvent.GameWon ->

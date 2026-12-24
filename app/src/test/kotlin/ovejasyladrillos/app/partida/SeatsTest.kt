@@ -23,6 +23,11 @@ class SeatsTest {
     }
 
     @Test
+    fun `de a dos el rival va arriba a la izquierda`() {
+        assertEquals(mapOf(0 to Corner.BOTTOM_START, 1 to Corner.TOP_START), corners(players = 2, me = 0))
+    }
+
+    @Test
     fun `la persona va abajo a la izquierda aunque no sea la primera de la lista`() {
         assertEquals(
             mapOf(2 to Corner.BOTTOM_START, 3 to Corner.TOP_START, 0 to Corner.TOP_END, 1 to Corner.BOTTOM_END),

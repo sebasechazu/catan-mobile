@@ -25,7 +25,8 @@ class SimulationTest {
                     assertBoardIsValid(result.state, message)
                 }
                 state = result.state
-                assertTrue(state.turnId < 5_000, "Semilla $seed: la partida no termina")
+                // De a dos, jugando al azar, alguna pasa los 10.000 turnos. Entre compus no llegan a 100.
+                assertTrue(state.turnId < 50_000, "Semilla $seed: la partida no termina")
             }
             assertEquals(state.activePlayer, state.winner)
         }
@@ -79,6 +80,8 @@ fun assertCardsAddUp(state: GameState, message: String) {
     val total = state.players.fold(state.bank) { sum, player -> sum + player.hand }
     assertEquals(ResourceCounts.build { Rules.CARDS_PER_RESOURCE }, total, message)
 
+    assertTrue(state.tokensLeft >= 0 && state.players.all { it.tokens >= 0 }, message)
+
     val devCards = state.devDeck + state.usedProgressCards + state.players.flatMap { player ->
         player.allDevCards + List(player.playedKnights) { DevCard.KNIGHT }
     }
@@ -86,22 +89,27 @@ fun assertCardsAddUp(state: GameState, message: String) {
 }
 
 fun assertBoardIsValid(state: GameState, message: String) {
-    for (player in state.players.indices) {
+    for (player in state.owners) {
         assertTrue(state.settlementsLeft(player) >= 0, message)
         assertTrue(state.citiesLeft(player) >= 0, message)
         assertTrue(state.roadsLeft(player) >= 0, message)
     }
     assertTrue(state.buildings.keys.none { v -> state.board.neighborsOf(v).any { it in state.buildings } }, message)
     state.longestRoadHolder?.let { holder ->
-        val lengths = state.players.indices.map(state::longestRoad)
+        val lengths = state.owners.map(state::longestRoad)
         assertTrue(lengths[holder] >= 5 && lengths[holder] == lengths.max(), message)
     }
 }
 
-/** Mezcla los dos tableros, los dos tipos de dados y 3 o 4 jugadores. */
+/** Mezcla los dos tableros, los dos tipos de dados, de 2 a 4 jugadores y las reglas caseras. */
 fun mixedGame(seed: Long): Pair<GameState, SeededRng> {
     val rng = SeededRng(seed)
-    val config = GameConfig(BoardType.entries[(seed % 2).toInt()], DiceMode.entries[(seed / 2 % 2).toInt()])
-    val players = 3 + (seed / 4 % 2).toInt()
+    val config = GameConfig(
+        BoardType.entries[(seed % 2).toInt()],
+        DiceMode.entries[(seed / 2 % 2).toInt()],
+        friendlyRobber = seed / 12 % 2 == 1L,
+        delayedRobber = seed / 24 % 2 == 1L,
+    )
+    val players = 2 + (seed / 4 % 3).toInt()
     return GameEngine.newGame(config, List(players) { "j$it" }, rng) to rng
 }

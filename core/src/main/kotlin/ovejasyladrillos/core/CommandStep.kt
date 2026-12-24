@@ -35,7 +35,14 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
             is GameCommand.RejectTrade -> rejectTrade(command)
             is GameCommand.CounterTrade -> counterTrade(command)
             is GameCommand.WithdrawTrade -> withdrawTrade(command.offerId)
+            is GameCommand.PlaceNeutralSettlement -> placeNeutralSettlement(command.neutral, command.vertex)
+            is GameCommand.PlaceNeutralRoad -> placeNeutralRoad(command.neutral, command.edge)
+            is GameCommand.ForceTrade -> forceTrade()
+            is GameCommand.GiveCards -> giveCards(command.cards)
+            is GameCommand.SendRobberToDesert -> sendRobberToDesert()
+            is GameCommand.DiscardKnight -> discardKnight()
         }
+        activateRobber()
         checkVictory()
     }
 
@@ -50,8 +57,14 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
     private fun rollDice() {
         requireTurnPhase()
         check(!state.hasRolled, RejectReason.ALREADY_ROLLED)
-        val roll = nextRoll()
-        state = state.copy(hasRolled = true)
+        var roll = nextRoll()
+        val first = state.firstRoll
+        while (roll.sum == first) {
+            events += GameEvent.RollRepeated(active, roll)
+            roll = nextRoll()
+        }
+        val isFirstOfTwo = state.isDuel && first == null
+        state = state.copy(hasRolled = !isFirstOfTwo, firstRoll = if (isFirstOfTwo) roll.sum else first)
         events += GameEvent.DiceRolled(active, roll)
         if (roll.sum == 7) startSeven() else produce(roll.sum)
     }
@@ -71,7 +84,7 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
         val due = producing.map { tile ->
             val amounts = IntArray(state.players.size)
             for (vertex in tile.hex.vertices) {
-                val building = state.buildings[vertex] ?: continue
+                val building = state.buildings[vertex]?.takeIf { it.owner !in state.neutrals } ?: continue
                 amounts[building.owner] += if (building.isCity) 2 else 1
             }
             amounts.forEachIndexed { player, amount -> claims[player][tile.terrain.resource!!.ordinal] += amount }
@@ -121,7 +134,10 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
             activePlayer = player,
             turnId = state.turnId + 1,
             hasRolled = false,
+            firstRoll = null,
             hasPlayedDevCard = false,
+            hasUsedTokens = false,
+            hasDiscardedKnight = false,
             offersThisTurn = emptyList(),
         )
         events += GameEvent.TurnStarted(player, state.turnId)
@@ -130,6 +146,10 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
     // El 7 y el ladrón
 
     private fun startSeven() {
+        if (!state.robberActive) {
+            events += GameEvent.SevenIgnored(active)
+            return
+        }
         val pending = state.players
             .mapIndexed { player, p -> player to p.hand.total.toInt() }
             .filter { it.second > Rules.HAND_LIMIT }
@@ -155,16 +175,33 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
     private fun moveRobber(hex: Hex, victim: Int?) {
         check(state.phase == Phase.MoveRobber, RejectReason.WRONG_PHASE)
         check(state.board.tile(hex) != null, RejectReason.INVALID_PLACE)
-        check(hex != state.robber, RejectReason.ROBBER_MUST_MOVE)
+        val spots = state.robberSpots()
+        check(hex != state.robber || hex in spots, RejectReason.ROBBER_MUST_MOVE)
+        check(hex in spots, RejectReason.INVALID_PLACE)
         val victims = state.robberVictims(active, hex)
         if (victim == null) {
             check(victims.all { state.players[it].hand.isEmpty }, RejectReason.MUST_CHOOSE_VICTIM)
         } else {
             check(victim in victims, RejectReason.INVALID_VICTIM)
         }
-        events += GameEvent.RobberMoved(active, state.robber, hex)
-        state = state.copy(robber = hex, phase = Phase.Turn)
+        placeRobber(hex)
+        state = state.copy(phase = Phase.Turn)
         if (victim != null) steal(victim)
+    }
+
+    private fun placeRobber(hex: Hex) {
+        // El amigable se puede quedar en el desierto.
+        if (hex == state.robber) return
+        events += GameEvent.RobberMoved(active, state.robber, hex)
+        state = state.copy(robber = hex)
+    }
+
+    /** Con "sin ladrón al principio": una vez que todos llegan a los puntos, ya no se vuelve atrás. */
+    private fun activateRobber() {
+        if (state.robberActive) return
+        if (state.players.indices.any { state.visiblePoints(it) < Rules.DELAYED_ROBBER_POINTS }) return
+        state = state.copy(robberActive = true)
+        events += GameEvent.RobberActivated
     }
 
     private fun steal(victim: Int) {
@@ -182,6 +219,7 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
         if (phase is Phase.SetupSettlement) {
             check(state.canPlaceSettlement(active, vertex), RejectReason.INVALID_PLACE)
             placeSettlement(vertex)
+            gainTokensAt(vertex)
             if (phase.step >= state.players.size) collectInitialResources(vertex)
             state = state.copy(phase = Phase.SetupRoad(phase.step, vertex))
             return
@@ -191,7 +229,9 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
         check(state.canPlaceSettlement(active, vertex), RejectReason.INVALID_PLACE)
         payToBank(active, Rules.SETTLEMENT_COST)
         placeSettlement(vertex)
+        gainTokensAt(vertex)
         updateLongestRoad()
+        startNeutralPiece(NeutralPiece.SETTLEMENT)
     }
 
     private fun placeSettlement(vertex: VertexId) {
@@ -219,7 +259,7 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
                 check(state.canPlaceRoad(active, edge), RejectReason.INVALID_PLACE)
                 placeRoad(edge)
                 updateLongestRoad()
-                continueRoadBuilding(phase.remaining - 1)
+                startNeutralPiece(NeutralPiece.ROAD, freeRoads = phase.remaining - 1)
             }
             else -> {
                 requireRolledTurn()
@@ -228,6 +268,7 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
                 payToBank(active, Rules.ROAD_COST)
                 placeRoad(edge)
                 updateLongestRoad()
+                startNeutralPiece(NeutralPiece.ROAD)
             }
         }
     }
@@ -270,6 +311,7 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
 
     private fun playKnight() {
         requirePlayable(DevCard.KNIGHT)
+        check(state.robberActive, RejectReason.ROBBER_NOT_ACTIVE)
         useDevCard(DevCard.KNIGHT)
         updatePlayer(active) { it.copy(playedKnights = it.playedKnights + 1) }
         state = state.copy(phase = Phase.MoveRobber)
@@ -419,10 +461,134 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
         events += GameEvent.TradeClosed(offer.id, reason)
     }
 
+    // Duelo en la isla
+
+    /**
+     * Por cada camino o poblado propio va uno de un neutral. Si no hay lugar para un poblado va un camino, y si
+     * tampoco, nada. Después siguen los [freeRoads] que queden de Construcción de carreteras.
+     */
+    private fun startNeutralPiece(piece: NeutralPiece, freeRoads: Int = 0) {
+        val fits = when (piece) {
+            NeutralPiece.SETTLEMENT -> state.neutrals.any { state.neutralSettlementSpots(it).isNotEmpty() }
+            NeutralPiece.ROAD -> state.neutrals.any { state.neutralRoadSpots(it).isNotEmpty() }
+        }
+        when {
+            fits -> state = state.copy(phase = Phase.PlaceNeutral(piece, freeRoads))
+            piece == NeutralPiece.SETTLEMENT -> startNeutralPiece(NeutralPiece.ROAD, freeRoads)
+            else -> continueRoadBuilding(freeRoads)
+        }
+    }
+
+    private fun placeNeutralSettlement(neutral: Int, vertex: VertexId) {
+        val phase = requireNeutralPiece(NeutralPiece.SETTLEMENT, neutral)
+        check(state.settlementsLeft(neutral) > 0, RejectReason.NO_PIECES_LEFT)
+        check(state.canPlaceSettlement(neutral, vertex), RejectReason.INVALID_PLACE)
+        state = state.copy(buildings = state.buildings + (vertex to Building(neutral)))
+        events += GameEvent.NeutralSettlementPlaced(active, neutral, vertex)
+        updateLongestRoad()
+        continueRoadBuilding(phase.freeRoads)
+    }
+
+    private fun placeNeutralRoad(neutral: Int, edge: EdgeId) {
+        val phase = requireNeutralPiece(NeutralPiece.ROAD, neutral)
+        check(state.roadsLeft(neutral) > 0, RejectReason.NO_PIECES_LEFT)
+        check(state.canPlaceRoad(neutral, edge), RejectReason.INVALID_PLACE)
+        state = state.copy(roads = state.roads + (edge to neutral))
+        events += GameEvent.NeutralRoadPlaced(active, neutral, edge)
+        updateLongestRoad()
+        continueRoadBuilding(phase.freeRoads)
+    }
+
+    private fun requireNeutralPiece(piece: NeutralPiece, neutral: Int): Phase.PlaceNeutral {
+        val phase = state.phase as? Phase.PlaceNeutral ?: reject(RejectReason.WRONG_PHASE)
+        check(phase.piece == piece, RejectReason.WRONG_PHASE)
+        check(neutral in state.neutrals, RejectReason.INVALID_RECIPIENT)
+        return phase
+    }
+
+    private fun forceTrade() {
+        requireTokenAction()
+        val rival = 1 - active
+        val theirs = state.players[rival].hand.toCards()
+        val count = minOf(Rules.FORCED_TRADE_CARDS, theirs.size)
+        check(state.players[active].hand.total + count >= Rules.FORCED_TRADE_CARDS, RejectReason.NOT_ENOUGH_CARDS)
+        payTokenAction()
+        val left = theirs.toMutableList()
+        val taken = List(count) { left.removeAt(rng.nextInt(left.size)) }
+            .fold(ResourceCounts.NONE) { sum, resource -> sum + ResourceCounts.of(resource) }
+        transfer(rival, active, taken)
+        state = state.copy(phase = Phase.ForcedTrade)
+        events += GameEvent.ForcedTradeTaken(active, rival, taken)
+    }
+
+    private fun giveCards(cards: ResourceCounts) {
+        check(state.phase == Phase.ForcedTrade, RejectReason.WRONG_PHASE)
+        check(cards.total == Rules.FORCED_TRADE_CARDS.toLong(), RejectReason.WRONG_AMOUNT)
+        check(state.players[active].hand.covers(cards), RejectReason.NOT_ENOUGH_CARDS)
+        val rival = 1 - active
+        transfer(active, rival, cards)
+        state = state.copy(phase = Phase.Turn)
+        events += GameEvent.ForcedTradeGiven(active, rival, cards)
+    }
+
+    private fun sendRobberToDesert() {
+        requireTokenAction()
+        check(state.robber != state.board.desert, RejectReason.ROBBER_MUST_MOVE)
+        payTokenAction()
+        placeRobber(state.board.desert)
+    }
+
+    private fun discardKnight() {
+        requireDuelTurn()
+        check(!state.hasDiscardedKnight, RejectReason.KNIGHT_ALREADY_DISCARDED)
+        check(state.players[active].playedKnights > 0, RejectReason.NO_PLAYED_KNIGHT)
+        updatePlayer(active) { it.copy(playedKnights = it.playedKnights - 1) }
+        state = state.copy(hasDiscardedKnight = true, usedProgressCards = state.usedProgressCards + DevCard.KNIGHT)
+        events += GameEvent.KnightDiscarded(active)
+        gainTokens(Rules.TOKENS_FOR_KNIGHT)
+        recountLargestArmy()
+    }
+
+    /** Un poblado propio da fichas si toca el desierto o la costa. */
+    private fun gainTokensAt(vertex: VertexId) {
+        if (!state.isDuel) return
+        val desert = state.board.tilesAt(vertex).any { it.terrain == Terrain.DESERT }
+        gainTokens(
+            (if (desert) Rules.TOKENS_FOR_DESERT else 0) +
+                (if (state.board.isCoastal(vertex)) Rules.TOKENS_FOR_COAST else 0),
+        )
+    }
+
+    /** Si no quedan tantas, se cobran las que haya. */
+    private fun gainTokens(count: Int) {
+        val gained = minOf(count, state.tokensLeft)
+        if (gained == 0) return
+        updatePlayer(active) { it.copy(tokens = it.tokens + gained) }
+        events += GameEvent.TokensGained(active, gained)
+    }
+
+    private fun requireDuelTurn() {
+        check(state.isDuel, RejectReason.ONLY_IN_DUEL)
+        requireTurnPhase()
+    }
+
+    private fun requireTokenAction() {
+        requireDuelTurn()
+        check(!state.hasUsedTokens, RejectReason.TOKENS_ALREADY_USED)
+        check(state.players[active].tokens >= state.tokenActionCost(active), RejectReason.NOT_ENOUGH_TOKENS)
+    }
+
+    private fun payTokenAction() {
+        val cost = state.tokenActionCost(active)
+        updatePlayer(active) { it.copy(tokens = it.tokens - cost) }
+        state = state.copy(hasUsedTokens = true)
+        events += GameEvent.TokensPaid(active, cost)
+    }
+
     // Cartas especiales y final
 
     private fun updateLongestRoad() {
-        val lengths = state.players.indices.map(state::longestRoad)
+        val lengths = state.owners.map(state::longestRoad)
         val best = lengths.max()
         val holder = state.longestRoadHolder
         val leaders = lengths.indices.filter { lengths[it] == best }
@@ -443,6 +609,17 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
         if (holder == active || knights <= toBeat) return
         state = state.copy(largestArmyHolder = active)
         events += GameEvent.LargestArmyChanged(holder, active)
+    }
+
+    /** Al descartar un Caballero la tiene quien tenga más, con 3 como mínimo. Si empatan, queda afuera. */
+    private fun recountLargestArmy() {
+        val holder = state.largestArmyHolder
+        val best = state.players.maxOf { it.playedKnights }
+        val next = state.players.indices.singleOrNull { state.players[it].playedKnights == best }
+            ?.takeIf { best >= Rules.MIN_LARGEST_ARMY }
+        if (next == holder) return
+        state = state.copy(largestArmyHolder = next)
+        events += GameEvent.LargestArmyChanged(holder, next)
     }
 
     private fun checkVictory() {

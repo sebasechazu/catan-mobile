@@ -2,7 +2,7 @@ package ovejasyladrillos.core
 
 /** Cantidades y costos del juego base. */
 public object Rules {
-    public val PLAYER_COUNTS: IntRange = 3..4
+    public val PLAYER_COUNTS: IntRange = 2..4
     public const val POINTS_TO_WIN: Int = 10
 
     public const val SETTLEMENTS: Int = 5
@@ -16,6 +16,24 @@ public object Rules {
     public const val MIN_LARGEST_ARMY: Int = 3
     public const val MAX_COUNTER_OFFERS: Int = 2
     public const val DICE_DECK_RESHUFFLE_AT: Int = 5
+
+    /** Con esta cantidad de puntos visibles o menos, el ladrón amigable no molesta. */
+    public const val FRIENDLY_ROBBER_POINTS: Int = 2
+
+    /** Con "sin ladrón al principio", empieza a actuar cuando todos tienen estos puntos visibles. */
+    public const val DELAYED_ROBBER_POINTS: Int = 3
+
+    // Duelo en la isla
+    public const val TOKENS: Int = 20
+    public const val STARTING_TOKENS: Int = 5
+    public const val TOKENS_FOR_DESERT: Int = 2
+    public const val TOKENS_FOR_COAST: Int = 1
+    public const val TOKENS_FOR_KNIGHT: Int = 2
+    public const val FORCED_TRADE_CARDS: Int = 2
+
+    /** Donde empieza el poblado de cada neutral, con cualquier tablero. */
+    internal val NEUTRAL_STARTS: List<VertexId> =
+        listOf(VertexId(1, -2, VertexId.Tip.S), VertexId(-1, 2, VertexId.Tip.N))
 
     public val ROAD_COST: ResourceCounts = ResourceCounts(wood = 1, brick = 1)
     public val SETTLEMENT_COST: ResourceCounts = ResourceCounts(wood = 1, brick = 1, wool = 1, grain = 1)

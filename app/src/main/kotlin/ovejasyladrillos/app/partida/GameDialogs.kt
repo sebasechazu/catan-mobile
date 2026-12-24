@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -34,6 +35,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.perfil.News
+import ovejasyladrillos.app.perfil.PrizePicture
+import ovejasyladrillos.app.perfil.label
+import ovejasyladrillos.core.xp
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.GameCommand
@@ -105,6 +110,80 @@ internal fun DiscardDialog(view: PlayerGameView, names: List<String>, amount: In
     }
 }
 
+/** Las acciones con fichas de Duelo en la isla, y cómo ganar más. */
+@Composable
+internal fun TokensDialog(view: PlayerGameView, names: List<String>, canAct: Boolean, onDismiss: () -> Unit, play: (GameCommand) -> Unit) {
+    val me = view.player
+    val rival = 1 - me
+    val own = view.players[me]
+    val cost = view.tokenActionCost(me)
+    val whyNotPay = when {
+        !canAct -> "Se usan en tu turno."
+        view.hasUsedTokens -> "Ya usaste tu acción de este turno."
+        own.tokens < cost -> "No te alcanzan las fichas."
+        else -> null
+    }
+    val afterTaking = view.hand.total + minOf(Rules.FORCED_TRADE_CARDS, view.players[rival].handSize)
+    GameDialog("Fichas de comercio", onDismiss) {
+        Body("Tenés ${own.tokens}. Podés usar una acción por turno: cuesta 1, o 2 si vas ganando.")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TokenAction(
+                "Comercio forzado", "Le sacás 2 cartas al azar a ${names[rival]} y le das 2 tuyas.",
+                whyNotPay ?: "No te quedarían 2 cartas para dar.".takeIf { afterTaking < Rules.FORCED_TRADE_CARDS },
+                "Pagar $cost",
+            ) { play(GameCommand.ForceTrade(me)) }
+            TokenAction(
+                "Ladrón al desierto", "Lo sacás de donde esté, sin robar.",
+                whyNotPay ?: "Ya está en el desierto.".takeIf { view.robber == view.board.desert },
+                "Pagar $cost",
+            ) { play(GameCommand.SendRobberToDesert(me)) }
+            TokenAction(
+                "Descartar un Caballero", "Ganás ${Rules.TOKENS_FOR_KNIGHT} fichas. Podés perder el Gran Ejército.",
+                when {
+                    !canAct -> "Se descarta en tu turno."
+                    view.hasDiscardedKnight -> "Ya descartaste uno en este turno."
+                    own.playedKnights == 0 -> "No tenés Caballeros jugados."
+                    else -> null
+                },
+                "Descartar", Ui.Green,
+            ) { play(GameCommand.DiscardKnight(me)) }
+        }
+        Body("También ganás con tus poblados: 1 en la costa y 2 al lado del desierto.", Ui.Faded)
+    }
+}
+
+/** Una acción con su botón, o por qué ahora no se puede. */
+@Composable
+private fun TokenAction(title: String, about: String, whyNot: String?, button: String, color: Color = Ui.Accent, onClick: () -> Unit) {
+    Column(
+        Modifier.width(210.dp).height(150.dp * LocalDensity.current.fontScale).background(Ui.PanelLight, Ui.Shape).border(1.dp, Ui.Line, Ui.Shape).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 18.sp)
+        Text(about, Modifier.weight(1f), color = Color.White, fontSize = 13.sp, lineHeight = 17.sp)
+        if (whyNot != null) Text(whyNot, color = Ui.Faded, fontSize = 13.sp, lineHeight = 16.sp)
+        else MainButton(button, onClick, Modifier.fillMaxWidth(), color = color)
+    }
+}
+
+/** Después de sacar las cartas de un comercio forzado hay que elegir cuáles dar. */
+@Composable
+internal fun GiveCardsDialog(match: Match, names: List<String>, play: (GameCommand) -> Unit) {
+    val view = match.view
+    val rival = names[1 - view.player]
+    val amount = Rules.FORCED_TRADE_CARDS
+    var cards by remember { mutableStateOf(ResourceCounts.NONE) }
+    val chosen = cards.total.toInt()
+    GameDialog("Comercio forzado") {
+        match.forcedCards?.let { taken ->
+            Body(if (taken.isEmpty) "$rival no tenía cartas." else "Le sacaste ${taken.describe()} a $rival.")
+        }
+        Body("Elegí $amount cartas tuyas para darle.")
+        ResourcePicker(cards, max = { if (chosen < amount) view.hand[it] else cards[it] }, hand = view.hand) { cards = it }
+        MainButton("Dar $chosen / $amount", { play(GameCommand.GiveCards(view.player, cards)) }, Modifier.fillMaxWidth(), enabled = chosen == amount)
+    }
+}
+
 @Composable
 internal fun CardDialog(view: PlayerGameView, card: DevCard, onDismiss: () -> Unit, play: (GameCommand) -> Unit) {
     val me = view.player
@@ -113,6 +192,7 @@ internal fun CardDialog(view: PlayerGameView, card: DevCard, onDismiss: () -> Un
         card == DevCard.VICTORY_POINT -> "Vale 1 punto y nadie más la ve. No hace falta jugarla."
         view.activePlayer != me || view.phase != Phase.Turn -> "Se juega en tu turno."
         card !in view.devCards -> "La compraste recién: se puede jugar desde tu próximo turno."
+        card == DevCard.KNIGHT && !view.robberActive -> "Se juega cuando todos tengan 3 puntos: el ladrón todavía no actúa."
         view.hasPlayedDevCard -> "Ya jugaste una carta en este turno."
         else -> null
     }
@@ -165,19 +245,33 @@ private fun ResourceChoice(selected: Resource?, onSelect: (Resource) -> Unit) {
 }
 
 @Composable
-internal fun TradeDialog(view: PlayerGameView, names: List<String>, onDismiss: () -> Unit, play: (GameCommand) -> Unit) {
+internal fun TradeDialog(
+    view: PlayerGameView,
+    names: List<String>,
+    onDismiss: () -> Unit,
+    play: (GameCommand) -> Unit,
+    /** En el tutorial, lo que hay que ofrecer. */
+    hint: String? = null,
+    allows: (GameCommand) -> Boolean = { true },
+) {
     var withBank by remember { mutableStateOf(false) }
     GameDialog("Comerciar", onDismiss, header = {
         Choice("Con jugadores", !withBank, { withBank = false }, color = Ui.Blue)
         Spacer(Modifier.width(6.dp))
         Choice("Con la banca", withBank, { withBank = true }, color = Ui.Blue)
     }) {
-        if (withBank) BankTrade(view, play) else PlayersTrade(view, names, play)
+        if (withBank) BankTrade(view, play, allows) else PlayersTrade(view, names, play, hint, allows)
     }
 }
 
 @Composable
-private fun PlayersTrade(view: PlayerGameView, names: List<String>, play: (GameCommand) -> Unit) {
+private fun PlayersTrade(
+    view: PlayerGameView,
+    names: List<String>,
+    play: (GameCommand) -> Unit,
+    hint: String?,
+    allows: (GameCommand) -> Boolean,
+) {
     val rivals = view.players.indices - view.player
     var to by remember { mutableStateOf(rivals.toSet()) }
     Row(
@@ -185,17 +279,19 @@ private fun PlayersTrade(view: PlayerGameView, names: List<String>, play: (GameC
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Para:", Modifier.weight(1f), color = Ui.Faded, fontWeight = FontWeight.Bold)
-        for (rival in rivals) {
+        Text(hint ?: "Para:", Modifier.weight(1f), color = if (hint != null) Ui.Accent else Ui.Faded, fontWeight = FontWeight.Bold)
+        if (rivals.size == 1) Text(names[rivals.single()], color = Color.White, fontWeight = FontWeight.Black)
+        else for (rival in rivals) {
             Choice(names[rival], rival in to, { to = if (rival in to) to - rival else to + rival }, color = Ui.Blue)
         }
     }
     TermsPicker(view, ResourceCounts.NONE, ResourceCounts.NONE) { give, get, valid ->
+        val command = GameCommand.OfferTrade(view.player, give, get, to)
         MainButton(
             "Enviar oferta",
-            { play(GameCommand.OfferTrade(view.player, give, get, to)) },
+            { play(command) },
             Modifier.weight(1f),
-            enabled = valid && to.isNotEmpty(),
+            enabled = valid && to.isNotEmpty() && allows(command),
             color = Ui.Blue,
         )
     }
@@ -234,7 +330,7 @@ private fun TermsSide(title: String, color: Color, content: @Composable () -> Un
 }
 
 @Composable
-private fun BankTrade(view: PlayerGameView, play: (GameCommand) -> Unit) {
+private fun BankTrade(view: PlayerGameView, play: (GameCommand) -> Unit, allows: (GameCommand) -> Boolean) {
     val me = view.player
     var give by remember { mutableStateOf<Resource?>(null) }
     var get by remember { mutableStateOf<Resource?>(null) }
@@ -262,11 +358,8 @@ private fun BankTrade(view: PlayerGameView, play: (GameCommand) -> Unit) {
             }
         }
     }
-    MainButton("Cambiar", {
-        val from = give
-        val to = get
-        if (from != null && to != null) play(GameCommand.TradeWithBank(me, from, view.bankRate(me, from), to))
-    }, enabled = give != null && get != null)
+    val command = give?.let { from -> get?.let { to -> GameCommand.TradeWithBank(me, from, view.bankRate(me, from), to) } }
+    MainButton("Cambiar", { command?.let(play) }, enabled = command != null && allows(command))
 }
 
 /** Una propuesta que espera la respuesta de la persona. [rival] es el hilo de la negociación. */
@@ -350,17 +443,26 @@ internal fun OwnOfferDialog(view: PlayerGameView, names: List<String>, offer: Tr
 }
 
 @Composable
-internal fun GameOverDialog(match: Match, names: List<String>, onLeave: () -> Unit, onRematch: () -> Unit) {
+internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLeave: () -> Unit, onRematch: () -> Unit) {
     val points = match.finalPoints ?: return
     val winner = checkNotNull(match.view.winner)
     val order = points.indices.sortedWith(compareByDescending<Int> { it == winner }.thenByDescending { points[it] })
     // Dos con los mismos puntos comparten el puesto.
     fun place(player: Int) = if (player == winner) 1 else 2 + points.indices.count { it != winner && points[it] > points[player] }
 
-    GameDialog(if (winner == match.human) "¡Ganaste!" else "¡Ganó ${names[winner]}!") {
-        match.said?.let { Quote(it, names) }
+    var factsOpen by remember { mutableStateOf(false) }
+    val facts = match.facts
+    if (factsOpen && facts != null) {
+        FactsDialog(facts, names, onRematch) { factsOpen = false }
+        return
+    }
+    val xp = match.result?.let { " +${it.xp} XP" }.orEmpty()
+    GameDialog((if (winner == match.human) "¡Ganaste!" else "¡Ganó ${names[winner]}!") + xp) {
+        // Van en el mismo lugar: las dos cosas no entran.
+        if (news != null) NewsLine(news) else match.said?.let { Quote(it, names) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
-            for (player in listOf(order[1], order[0], order[2])) {
+            // El primero en el medio. De a dos no hay tercero.
+            for (player in listOfNotNull(order[1], order[0], order.getOrNull(2))) {
                 PodiumStep(player, names[player], place(player), points[player])
             }
         }
@@ -378,8 +480,29 @@ internal fun GameOverDialog(match: Match, names: List<String>, onLeave: () -> Un
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MainButton("Volver al inicio", onLeave, primary = false)
+            MainButton("Datos curiosos", { factsOpen = true }, primary = false)
             MainButton("Revancha", onRematch)
         }
+    }
+}
+
+/** El nivel y los logros nuevos, con sus premios. */
+@Composable
+private fun NewsLine(news: News) {
+    val level = news.level?.let { "¡Subiste al nivel $it!" }
+    val achievements = news.achievements.takeIf { it.isNotEmpty() }?.let { list ->
+        (if (list.size == 1) "Logro nuevo: " else "Logros nuevos: ") + list.joinToString { it.label }
+    }
+    Row(
+        Modifier.width(470.dp).background(Ui.Green.copy(alpha = 0.3f), Ui.Shape).border(1.5.dp, Ui.Green, Ui.Shape).padding(horizontal = 10.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (achievement in news.achievements) PrizePicture(achievement, 30.dp)
+        Text(
+            listOfNotNull(level, achievements).joinToString(" "), Modifier.weight(1f, fill = false),
+            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp,
+        )
     }
 }
 
@@ -395,9 +518,9 @@ private fun Quote(said: Said, names: List<String>) {
 @Composable
 private fun PodiumStep(player: Int, name: String, place: Int, points: Int) {
     val (height, color) = when (place) {
-        1 -> 110.dp to Ui.Accent
-        2 -> 82.dp to Ui.Faded
-        else -> 66.dp to Color(0xFFC2410C)
+        1 -> 86.dp to Ui.Accent
+        2 -> 64.dp to Ui.Faded
+        else -> 52.dp to Color(0xFFC2410C)
     }
     Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PlayerAvatar(player, name, if (place == 1) 60.dp else 48.dp)

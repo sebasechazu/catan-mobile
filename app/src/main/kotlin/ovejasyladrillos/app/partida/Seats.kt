@@ -312,6 +312,7 @@ private fun SeatDetail(view: PlayerGameView, player: Int, onClose: () -> Unit) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Stat("Desarrollo", "${public.devCardCount}", R.drawable.icono_desarrollo)
+            if (view.isDuel) Stat("Fichas", "${public.tokens}", R.drawable.icono_fichas)
             // Los puntos de las cartas propias no los ve nadie más.
             val hidden = view.totalPoints - view.visiblePoints(player)
             if (isMe && hidden > 0) Stat("Ocultos", "+$hidden PV", color = Ui.Accent)

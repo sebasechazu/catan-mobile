@@ -18,6 +18,7 @@ object SimplePlayer {
             is Phase.SetupRoad, is Phase.RoadBuilding -> GameCommand.BuildRoad(me, bestRoad(view))
             Phase.MoveRobber -> robber(view)
             Phase.Turn -> turn(view)
+            is Phase.PlaceNeutral, Phase.ForcedTrade -> error("No juega a Duelo en la isla")
             is Phase.Discard, is Phase.GameOver -> null
         }
     }

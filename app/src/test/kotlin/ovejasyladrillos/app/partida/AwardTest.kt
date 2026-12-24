@@ -23,6 +23,12 @@ class AwardTest {
     }
 
     @Test
+    fun `si la toma un neutral se avisa sin puntos`() {
+        val award = GameEvent.LongestRoadChanged(from = 0, to = 7).taken()
+        assertEquals("Un neutral tiene la Gran Ruta", award?.text)
+    }
+
+    @Test
     fun `brilla dos veces y se apaga`() {
         assertEquals(listOf(0f, 0.5f, 0f, 0.5f, 1f), listOf(0f, 0.25f, 0.5f, 0.75f, 1f).map { it.beat })
     }

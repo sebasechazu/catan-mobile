@@ -77,6 +77,7 @@ Existe desde la primera versión que se reparte, con todos sus campos:
 - Si `versionCode` es mayor que el de la app, se ofrece actualizar (aviso que se puede cerrar).
 - Si además `protocolVersion` es distinta de la de la app, la actualización es **obligatoria para el online**: no se puede crear ni entrar a partidas nuevas, y las abiertas se pueden seguir hasta `protocoloAnteriorHasta` (ISO-8601 UTC, 7 días desde que se publicó). Después se bloquea todo lo online, salvo la reconexión y continuidad de una partida **en vivo** que ya estuviera activa en el momento en que se cumplió el plazo (el servidor la autoriza hasta que termine). Una app que quedó más de una `protocolVersion` atrás se bloquea enseguida. Contra la compu se puede jugar siempre.
 - Si no se puede leer `latest.json`, la app abre igual.
+- La dirección de `latest.json` se pasa al compilar: `-PlatestUrl=https://…/latest.json`. Sin ella, la app no busca versiones nuevas; así salen los APK de prueba.
 
 ## Modelo de datos (alto nivel)
 Entidades principales de `core`: `Board` (hexágonos axiales, vértices, aristas, puertos), `GameConfig` (jugadores, mapa, origen de números, reglas caseras, `protocolVersion`), `GameState` (fase, jugador activo, piezas, manos privadas, mazo, ladrón, ofertas de comercio, `pendingResponses`, `pauseVote`, `turnDeadlineAt`, `nextDeadlineAt`, `deadlineKind`, `compensatedOutageIds`, `turnId`, `stateVersion`, `rulesVersion`, `schemaVersion`, `processedCommandIds`), `GameCommand`, `GameEvent` y `PlayerGameView`.
