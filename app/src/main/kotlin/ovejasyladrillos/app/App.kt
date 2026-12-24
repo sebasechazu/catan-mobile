@@ -28,6 +28,7 @@ import ovejasyladrillos.app.perfil.SavedHistory
 import ovejasyladrillos.app.reglamento.LocalOpenRules
 import ovejasyladrillos.app.reglamento.RulebookScreen
 import ovejasyladrillos.app.tutorial.Lesson
+import ovejasyladrillos.app.version.Update
 
 @Composable
 fun App(settings: Settings, profile: Profile) {
@@ -43,6 +44,11 @@ fun App(settings: Settings, profile: Profile) {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { history.load() }
         pending = withContext(Dispatchers.IO) { saved.load() }
+    }
+
+    var update by remember { mutableStateOf<Update?>(null) }
+    LaunchedEffect(Unit) {
+        update = withContext(Dispatchers.IO) { Update.find(BuildConfig.LATEST_URL, BuildConfig.VERSION_CODE) }
     }
 
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
@@ -68,6 +74,8 @@ fun App(settings: Settings, profile: Profile) {
                 onTutorial = { lesson = Lesson() },
                 onSettings = { settingsOpen = true },
                 onProfile = { profileOpen = true },
+                update = update,
+                onCloseUpdate = { update = null },
                 onStart = { config, rivals -> playing = Match.start(config, rivals) },
             )
         } else {

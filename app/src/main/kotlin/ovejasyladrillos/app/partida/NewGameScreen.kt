@@ -49,6 +49,8 @@ import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.app.perfil.ProfileFace
+import ovejasyladrillos.app.version.Update
+import ovejasyladrillos.app.version.UpdateDialog
 import ovejasyladrillos.core.BoardType
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.DiceMode
@@ -62,6 +64,8 @@ fun NewGameScreen(
     onTutorial: () -> Unit,
     onSettings: () -> Unit,
     onProfile: () -> Unit,
+    update: Update?,
+    onCloseUpdate: () -> Unit,
     onStart: (GameConfig, List<String>) -> Unit,
 ) {
     var players by remember { mutableIntStateOf(4) }
@@ -70,6 +74,7 @@ fun NewGameScreen(
     var config by remember { mutableStateOf(GameConfig()) }
     var choosing by remember { mutableStateOf<Int?>(null) }
     var confirming by remember { mutableStateOf(false) }
+    var updating by remember { mutableStateOf(false) }
     val rivals = seats.take(players - 1)
     val start = { onStart(config, rivals.filterNotNull()) }
 
@@ -130,23 +135,26 @@ fun NewGameScreen(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    val missing = rivals.count { it == null }
-                    Text(
-                        when (missing) {
-                            0 -> ""
-                            1 -> "Falta elegir un rival"
-                            else -> "Falta elegir $missing rivales"
-                        },
-                        Modifier.weight(1f),
-                        color = Color.White,
-                        fontSize = 16.sp,
-                    )
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    val missing = when (val count = rivals.count { it == null }) {
+                        0 -> null
+                        1 -> "Falta elegir un rival"
+                        else -> "Falta elegir $count rivales"
+                    }
+                    if (update == null) {
+                        Text(missing.orEmpty(), Modifier.weight(1f), color = Color.White, fontSize = 16.sp)
+                    } else {
+                        MainButton(
+                            "Actualizar", { updating = true }, Modifier.weight(1f),
+                            color = Ui.Blue, icon = R.drawable.icono_actualizar,
+                        )
+                    }
                     MainButton(
-                        "Crear partida",
+                        // El aviso de la versión nueva ocupa el lugar de lo que falta.
+                        if (update != null && missing != null) missing else "Crear partida",
                         { if (hasSaved) confirming = true else start() },
                         Modifier.width(190.dp),
-                        enabled = missing == 0,
+                        enabled = missing == null,
                     )
                 }
             }
@@ -203,6 +211,16 @@ fun NewGameScreen(
             }
             if (seats[seat] != null) MainButton("Dejar libre", { choose(null) }, primary = false)
         }
+    }
+    if (updating && update != null) {
+        UpdateDialog(
+            update,
+            onLater = {
+                updating = false
+                onCloseUpdate()
+            },
+            onClose = { updating = false },
+        )
     }
     if (confirming) {
         GameDialog("¿Empezar otra partida?", onDismiss = { confirming = false }) {
