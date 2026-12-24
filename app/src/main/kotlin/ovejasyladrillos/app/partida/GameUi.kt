@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -76,7 +75,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -426,13 +427,26 @@ internal fun Choice(
     icon = icon,
 )
 
+/** Iguala los márgenes izquierdo y derecho al mayor de los dos, para que la cámara no deje un lado más ancho. */
+internal fun WindowInsets.symmetricHorizontal(): WindowInsets = object : WindowInsets {
+    override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int =
+        maxOf(this@symmetricHorizontal.getLeft(density, layoutDirection), this@symmetricHorizontal.getRight(density, layoutDirection))
+
+    override fun getTop(density: Density): Int = this@symmetricHorizontal.getTop(density)
+
+    override fun getRight(density: Density, layoutDirection: LayoutDirection): Int =
+        maxOf(this@symmetricHorizontal.getLeft(density, layoutDirection), this@symmetricHorizontal.getRight(density, layoutDirection))
+
+    override fun getBottom(density: Density): Int = this@symmetricHorizontal.getBottom(density)
+}
+
 /** La barra de arriba de una pantalla que se abre desde otra: cómo volver, el título y lo que haga falta a la derecha. */
 @Composable
 internal fun ScreenBar(title: String, closeName: String, onClose: () -> Unit, content: @Composable RowScope.() -> Unit = {}) {
     Row(
         Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+            .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
             .padding(horizontal = 16.dp)
             .height(58.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -482,7 +496,7 @@ internal fun GameDialog(
             .fillMaxSize()
             .background(Color(0xB3020617))
             .clickable(remember { MutableInteractionSource() }, indication = null) { onDismiss?.invoke() }
-            .safeDrawingPadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal())
             .padding(6.dp),
         contentAlignment = Alignment.Center,
     ) {

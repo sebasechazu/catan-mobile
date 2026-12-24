@@ -1,15 +1,18 @@
 package ovejasyladrillos.app.partida
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,12 +21,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,11 +39,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -82,14 +91,13 @@ fun NewGameScreen(
         Row(
             Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
                 .padding(horizontal = 16.dp)
                 .height(58.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(painterResource(R.drawable.recurso_lana), null, Modifier.size(40.dp))
-            Image(painterResource(R.drawable.recurso_arcilla), null, Modifier.size(36.dp))
+            Image(painterResource(R.drawable.icono_app), null, Modifier.size(52.dp).scale(1.35f))
             Text(
                 "Ovejas y Ladrillos",
                 Modifier.weight(1f),
@@ -113,7 +121,7 @@ fun NewGameScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .hexagons()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .padding(horizontal = 16.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -121,7 +129,7 @@ fun NewGameScreen(
                 Section("Cantidad de jugadores") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for ((count, icon) in PLAYER_ICONS) {
-                            Choice("$count", players == count, { players = count }, Modifier.weight(1f), icon)
+                            PlayerCountChoice(count, icon, players == count, { players = count }, Modifier.weight(1f))
                         }
                     }
                 }
@@ -134,8 +142,11 @@ fun NewGameScreen(
                         if (players == 2) DuelHint(Modifier.weight(2f))
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    Arrangement.spacedBy(8.dp),
+                    Alignment.CenterVertically,
+                ) {
                     val missing = when (val count = rivals.count { it == null }) {
                         0 -> null
                         1 -> "Falta elegir un rival"
@@ -153,7 +164,7 @@ fun NewGameScreen(
                         // El aviso de la versión nueva ocupa el lugar de lo que falta.
                         if (update != null && missing != null) missing else "Crear partida",
                         { if (hasSaved) confirming = true else start() },
-                        Modifier.width(190.dp),
+                        Modifier.widthIn(min = 190.dp),
                         enabled = missing == null,
                     )
                 }
@@ -180,14 +191,14 @@ fun NewGameScreen(
                     }
                 }
                 Section("Reglas caseras") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         HouseRule(
                             "Ladrón amigable", "No molesta a quien tiene 2 puntos o menos",
-                            config.friendlyRobber, { config = config.copy(friendlyRobber = it) }, Modifier.weight(1f),
+                            config.friendlyRobber, { config = config.copy(friendlyRobber = it) }, Modifier.weight(1f).fillMaxHeight(),
                         )
                         HouseRule(
                             "Sin ladrón al principio", "Actúa cuando todos tienen 3 puntos",
-                            config.delayedRobber, { config = config.copy(delayedRobber = it) }, Modifier.weight(1f),
+                            config.delayedRobber, { config = config.copy(delayedRobber = it) }, Modifier.weight(1f).fillMaxHeight(),
                         )
                     }
                 }
@@ -259,20 +270,55 @@ private fun DuelHint(modifier: Modifier) {
     }
 }
 
+/** Botón con solo el ícono de la cantidad de jugadores, grande y sin distorsión. */
+@Composable
+private fun PlayerCountChoice(
+    count: Int,
+    @DrawableRes icon: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    Box(
+        modifier
+            .height(46.dp)
+            .clip(Ui.Shape)
+            .background(if (selected) Ui.Green else Ui.PanelLight)
+            .border(1.5.dp, if (selected) Color(0x40000000) else Ui.Line, Ui.Shape)
+            .selectable(selected, role = Role.RadioButton, onClick = withClick(onClick))
+            .semantics { contentDescription = "$count jugadores" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(painterResource(icon), null, Modifier.height(28.dp), colorFilter = ColorFilter.tint(Color.White))
+    }
+}
+
 /** Una regla que se prende o se apaga. Se pueden combinar. */
 @Composable
 private fun HouseRule(name: String, about: String, isOn: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier) {
     val click = withClick { onChange(!isOn) }
+    val density = LocalDensity.current
+    var shrink by remember(name, density) { mutableFloatStateOf(1f) }
     Column(
         modifier
             .clip(Ui.Shape)
             .background(if (isOn) Ui.Green else Ui.PanelLight)
             .border(1.5.dp, if (isOn) Color(0x40000000) else Ui.Line, Ui.Shape)
             .toggleable(value = isOn, role = Role.Switch) { click() }
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(name, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 18.sp)
-        Text(about, color = Color.White, fontSize = 12.sp, lineHeight = 15.sp)
+        Text(
+            name,
+            color = Color.White,
+            fontWeight = FontWeight.Black,
+            fontSize = 15.sp * shrink,
+            lineHeight = 18.sp,
+            maxLines = 1,
+            softWrap = false,
+            onTextLayout = { if (it.didOverflowWidth && shrink > 0.75f) shrink -= 0.05f },
+        )
+        Text(about, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 15.sp)
     }
 }
 

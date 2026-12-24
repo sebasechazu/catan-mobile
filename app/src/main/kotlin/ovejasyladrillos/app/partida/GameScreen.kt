@@ -355,7 +355,7 @@ fun GameScreen(
                 // Comparten el lugar para no tapar el tablero.
                 if (view.isDuel) TokenBar(view, names, visible = sign == null, Modifier.align(Alignment.TopCenter))
                 PlaceSign(sign, Modifier.align(Alignment.TopCenter))
-                val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal))
                 if (lesson != null) shownStep?.let { LessonPanel(lesson, it, Modifier.align(Alignment.BottomEnd).then(insets)) }
                 Seats(view, bubble.takeIf { lesson == null }, match.theft?.takeIf { it.id != arrived }, pending, award, detail, { detail = it }, insets)
                 flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { cameraState.camera }, { flight.value }, insets) }
@@ -372,7 +372,7 @@ fun GameScreen(
                 BarState(building, chosen),
                 Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .height(58.dp)
                     .clipToBounds(),
                 transitionSpec = {
@@ -509,7 +509,7 @@ private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: 
     Row(
         Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+            .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
             .padding(horizontal = 10.dp)
             .height(50.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -728,7 +728,7 @@ private fun Drawer(side: WindowInsetsSides, content: @Composable ColumnScope.() 
             .background(Ui.Panel)
             // Lo que se toca en el panel no llega a lo que tapa.
             .clickable(remember { MutableInteractionSource() }, indication = null) {}
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(side + WindowInsetsSides.Vertical))
+            .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(side + WindowInsetsSides.Vertical))
             .width(256.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -751,7 +751,7 @@ private fun SlidingTab(visible: Boolean, open: Boolean, atStart: Boolean, name: 
 @Composable
 private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit) {
     // Con el panel escondido, que no quede debajo de la cámara del celular.
-    val insets = WindowInsets.safeDrawing.only(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End)
+    val insets = WindowInsets.safeDrawing.symmetricHorizontal().only(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End)
     Box(
         Modifier
             .clip(

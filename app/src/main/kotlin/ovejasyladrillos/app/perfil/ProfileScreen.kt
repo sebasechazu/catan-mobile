@@ -54,6 +54,7 @@ import ovejasyladrillos.app.partida.Match
 import ovejasyladrillos.app.partida.ScreenBar
 import ovejasyladrillos.app.partida.Section
 import ovejasyladrillos.app.partida.Ui
+import ovejasyladrillos.app.partida.symmetricHorizontal
 import ovejasyladrillos.app.partida.hexagons
 import ovejasyladrillos.app.partida.withClick
 import ovejasyladrillos.app.tablero.PieceDesign
@@ -82,7 +83,7 @@ internal fun ProfileScreen(profile: Profile, history: PlayerHistory, onClose: ()
                 .weight(1f)
                 .fillMaxWidth()
                 .hexagons()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {

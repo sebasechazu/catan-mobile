@@ -3,6 +3,7 @@ package ovejasyladrillos.app.perfil
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import java.io.File
 import ovejasyladrillos.core.Achievement
 import ovejasyladrillos.core.FinishedGame
@@ -41,7 +42,8 @@ class SavedHistory(folder: File) {
         isLoaded = true
         if (!file.exists()) return
         try {
-            history = PlayerHistory.fromJson(file.readText())
+            val loaded = PlayerHistory.fromJson(file.readText())
+            Snapshot.withMutableSnapshot { history = loaded }
         } catch (_: Exception) {
             file.renameTo(File(file.path + ".rota"))
         }
@@ -51,12 +53,18 @@ class SavedHistory(folder: File) {
     @Synchronized
     fun add(game: FinishedGame) {
         load()
-        val next = history + game
-        if (next == history) return
-        news = News.of(history, next)
-        history = next
+        val current = history
+        val next = current + game
+        if (next == current) return
         val written = File(file.path + ".nueva")
         written.writeText(next.toJson())
-        written.renameTo(file)
+        if (!written.renameTo(file)) {
+            written.copyTo(file, overwrite = true)
+            written.delete()
+        }
+        Snapshot.withMutableSnapshot {
+            news = News.of(current, next)
+            history = next
+        }
     }
 }

@@ -68,6 +68,7 @@ import ovejasyladrillos.app.partida.Label
 import ovejasyladrillos.app.partida.Piece
 import ovejasyladrillos.app.partida.ScreenBar
 import ovejasyladrillos.app.partida.Ui
+import ovejasyladrillos.app.partida.symmetricHorizontal
 import ovejasyladrillos.app.partida.withClick
 import ovejasyladrillos.core.ResourceCounts
 import ovejasyladrillos.core.Rules
@@ -93,7 +94,7 @@ internal fun RulebookScreen(onClose: () -> Unit) {
     BackHandler(onBack = onClose)
 
     // El teclado tapa lo de abajo, sin achicar la pantalla.
-    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout).symmetricHorizontal()
     Column(
         Modifier
             .fillMaxSize()

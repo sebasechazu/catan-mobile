@@ -39,6 +39,7 @@ import ovejasyladrillos.app.partida.ScreenBar
 import ovejasyladrillos.app.partida.Section
 import ovejasyladrillos.app.partida.Sound
 import ovejasyladrillos.app.partida.Ui
+import ovejasyladrillos.app.partida.symmetricHorizontal
 import ovejasyladrillos.app.partida.hexagons
 import ovejasyladrillos.app.partida.withClick
 import ovejasyladrillos.app.tablero.PlayerPalette
@@ -58,7 +59,7 @@ internal fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
                 .weight(1f)
                 .fillMaxWidth()
                 .hexagons()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {

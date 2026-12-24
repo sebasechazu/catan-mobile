@@ -260,7 +260,7 @@ internal fun TradeDialog(
         Spacer(Modifier.width(6.dp))
         Choice("Con la banca", withBank, { withBank = true }, color = Ui.Blue)
     }) {
-        if (withBank) BankTrade(view, play) else PlayersTrade(view, names, play, hint, allows)
+        if (withBank) BankTrade(view, play, allows) else PlayersTrade(view, names, play, hint, allows)
     }
 }
 
@@ -330,7 +330,7 @@ private fun TermsSide(title: String, color: Color, content: @Composable () -> Un
 }
 
 @Composable
-private fun BankTrade(view: PlayerGameView, play: (GameCommand) -> Unit) {
+private fun BankTrade(view: PlayerGameView, play: (GameCommand) -> Unit, allows: (GameCommand) -> Boolean) {
     val me = view.player
     var give by remember { mutableStateOf<Resource?>(null) }
     var get by remember { mutableStateOf<Resource?>(null) }
@@ -358,11 +358,8 @@ private fun BankTrade(view: PlayerGameView, play: (GameCommand) -> Unit) {
             }
         }
     }
-    MainButton("Cambiar", {
-        val from = give
-        val to = get
-        if (from != null && to != null) play(GameCommand.TradeWithBank(me, from, view.bankRate(me, from), to))
-    }, enabled = give != null && get != null)
+    val command = give?.let { from -> get?.let { to -> GameCommand.TradeWithBank(me, from, view.bankRate(me, from), to) } }
+    MainButton("Cambiar", { command?.let(play) }, enabled = command != null && allows(command))
 }
 
 /** Una propuesta que espera la respuesta de la persona. [rival] es el hilo de la negociación. */
