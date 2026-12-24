@@ -62,6 +62,7 @@ fun rememberBoardCameraState(): BoardCameraState {
 fun InteractiveBoard(
     board: Board,
     pieces: BoardPieces,
+    preview: BoardPieces?,
     spots: List<BoardTarget>,
     chosen: BoardTarget?,
     cameraState: BoardCameraState,
@@ -73,7 +74,7 @@ fun InteractiveBoard(
     BoxWithConstraints(modifier) {
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        BoardScene(board, pieces, spots, chosen, cameraState.camera, aspect = width.toFloat() / height)
+        BoardScene(board, pieces, preview, spots, chosen, cameraState.camera, aspect = width.toFloat() / height)
         Box(
             Modifier
                 .fillMaxSize()

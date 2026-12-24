@@ -21,9 +21,27 @@ private const val FLOOR = GROUND + 0.04f
 /** Las sombras de las piezas van apenas por encima del piso y por debajo de los caminos. */
 private const val SHADE = GROUND + 0.006f
 
-fun pieceMeshes(buildings: Map<VertexId, Building>, roads: Map<EdgeId, Int>, robber: Hex) = ColoredMeshes().apply {
+/** Lo que ya está puesto. No incluye el poblado que [preview] muestra como ciudad: se verían los dos encimados. */
+fun BoardPieces.standingMeshes(preview: BoardPieces?) =
+    pieceMeshes(this, buildings.filter { (vertex, it) -> preview == null || preview.buildings[vertex] == it }, roads, robber)
+
+/** Solo lo que esta vista previa cambia de [placed]. */
+fun BoardPieces.previewMeshes(placed: BoardPieces) = pieceMeshes(
+    this,
+    buildings.filter { (vertex, it) -> placed.buildings[vertex] != it },
+    roads - placed.roads.keys,
+    robber.takeIf { it != placed.robber },
+)
+
+/** Dibuja [buildings], [roads] y [robber]. [all] es todo el tablero, para saber cómo termina cada camino. */
+private fun pieceMeshes(
+    all: BoardPieces,
+    buildings: Map<VertexId, Building>,
+    roads: Map<EdgeId, Int>,
+    robber: Hex?,
+) = ColoredMeshes().apply {
     for ((edge, owner) in roads) {
-        val ends = edge.endpoints.map { roadEnd(edge, it, buildings, roads) }
+        val ends = edge.endpoints.map { roadEnd(edge, it, all.buildings, all.roads) }
         withShadow(SHADE) { addRoad(edge, owner, ends) }
     }
     for ((vertex, building) in buildings) {
@@ -31,7 +49,7 @@ fun pieceMeshes(buildings: Map<VertexId, Building>, roads: Map<EdgeId, Int>, rob
             if (building.isCity) addCity(vertex.point, building.owner) else addHouse(vertex.point, building.owner)
         }
     }
-    withShadow(SHADE) { addRobber(robber.center + Point(0.5f, -0.02f)) }
+    if (robber != null) withShadow(SHADE) { addRobber(robber.center + Point(0.5f, -0.02f)) }
 }
 
 private fun ColoredMeshes.addHouse(p: Point, owner: Int) {

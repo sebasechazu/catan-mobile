@@ -159,6 +159,7 @@ Secuencia continua, ágil y corta (se repite en todos los turnos, así que no de
 - **Cartelito compacto arriba:** muestra la imagen de la pieza que corresponde (`pieza_poblado.webp`, `pieza_camino.webp`, `pieza_ciudad.webp` o `pieza_ladron.webp`, ya en la app desde `assets/piezas/`) junto con un texto corto (*"Colocá un poblado"*, *"Colocá un camino"*, *"Mejorá a ciudad"*, *"Mové al ladrón"*), en una zona fija que no se pisa con los avisos breves ni con los globitos de los rivales.
 - **Marcas en el tablero:** los lugares válidos se muestran con marcas luminosas que laten suave (evitando renderizar decenas de piezas 3D a la vez para no ensuciar el mapa ni bajar de 30 FPS).
 - **Vista previa al tocar:** al tocar un lugar válido, recién ahí se apoya la pieza 3D translúcida en el tablero para confirmar con **Poner acá** / **Mover acá** o **Cancelar** (sensación de apoyar la ficha en la mesa antes de soltarla).
+- **Si alcanza para varias piezas:** el cartelito muestra todas con *"Elegí dónde construir"*, y al tocar un lugar queda solo la que va ahí.
 
 ### 6. Mostrar al ladrón y el robo
 

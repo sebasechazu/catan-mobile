@@ -1,6 +1,11 @@
 package ovejasyladrillos.app.partida
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -36,11 +41,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -48,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -55,6 +65,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.GLOW
+import ovejasyladrillos.app.tablero.GLOW_PERIOD
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.app.tablero.playerSymbol
 import ovejasyladrillos.app.tablero.symbolColor
@@ -187,13 +199,29 @@ internal fun MainButton(
     }
 }
 
+/** Un borde dorado que late como las marcas del tablero, pero más leve. [description] lo cuenta a quien no lo ve. */
+@Composable
+internal fun Modifier.glowing(description: String): Modifier {
+    val pulse = rememberInfiniteTransition(label = "resplandor").animateFloat(
+        0.15f, 0.6f, infiniteRepeatable(tween((GLOW_PERIOD * 500).toInt()), RepeatMode.Reverse), label = "resplandor",
+    )
+    return semantics { stateDescription = description }.drawWithContent {
+        drawContent()
+        // Se lee acá para redibujar solo el borde, sin rearmar el botón.
+        val width = 3.dp.toPx()
+        inset(width / 2) {
+            drawOutline(Ui.Shape.createOutline(size, layoutDirection, this), GLOW, pulse.value, Stroke(width))
+        }
+    }
+}
+
 /** El símbolo de cada jugador sobre su color, para no depender solo del color. */
 @Composable
 internal fun PlayerBadge(player: Int, size: Dp, modifier: Modifier = Modifier) {
     val color = PLAYER_COLORS[player]
     Canvas(modifier.size(size)) {
         drawCircle(color)
-        drawCircle(Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+        drawCircle(Color.White, style = Stroke(1.5.dp.toPx()))
         val path = Path()
         playerSymbol(player).forEachIndexed { i, p ->
             val x = center.x + p.x * this.size.width * 0.28f

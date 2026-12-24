@@ -8,7 +8,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -152,7 +154,9 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     }
 
     val spots = remember(view, building) { view.spots(building) }
-    val pieces = remember(view.buildings, view.roads, view.robber, chosen) { view.piecesWith(chosen) }
+    val pieces = remember(view.buildings, view.roads, view.robber) { view.pieces() }
+    val preview = remember(pieces, chosen) { chosen?.let(view::piecesWith) }
+    val notice = remember(view, spots, chosen) { view.placeNotice(spots, chosen) }
 
     Box(Modifier.fillMaxSize().background(Ui.Bar)) {
         Column(Modifier.fillMaxSize()) {
@@ -161,12 +165,14 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                 InteractiveBoard(
                     board = view.board,
                     pieces = pieces,
+                    preview = preview,
                     spots = spots,
                     chosen = chosen,
                     cameraState = cameraState,
                     onChoose = { chosen = it },
                     modifier = Modifier.fillMaxSize(),
                 )
+                PlaceSign(notice, Modifier.align(Alignment.TopCenter))
                 Seats(
                     view, bubble, detail, { detail = it },
                     Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
@@ -327,27 +333,51 @@ private fun RowScope.Actions(match: Match, play: (GameCommand) -> Unit, onBuild:
     val size = Modifier.weight(1f).widthIn(max = 142.dp)
     val roll = match.lastRoll?.takeIf { view.hasRolled }?.sum?.toString()
     MainButton("Tirar", { play(GameCommand.RollDice(me)) }, size, myTurn && !view.hasRolled, icon = R.drawable.icono_dados, badge = roll)
-    MainButton("Construir", onBuild, size, canAct, color = Ui.Green, icon = R.drawable.icono_construir, badge = if (canBuild) "✓" else null)
+    val buildSize = if (canBuild) size.glowing("Te alcanza para construir") else size
+    MainButton("Construir", onBuild, buildSize, canAct, color = Ui.Green, icon = R.drawable.icono_construir)
     MainButton("Comerciar", { open(Panel.Trade) }, size, canAct, color = Ui.Blue, icon = R.drawable.icono_comerciar)
     val cards = view.devCards.size + view.newDevCards.size
     MainButton("Desarrollo", { open(Panel.Cards) }, size, color = Ui.Purple, icon = R.drawable.icono_desarrollo, badge = "$cards".takeIf { cards > 0 })
     MainButton("Terminar", { play(GameCommand.EndTurn(me)) }, size, canAct, color = Ui.Red, icon = R.drawable.icono_terminar)
 }
 
+/** El cartelito que dice qué pieza toca colocar. No recibe toques. */
+@Composable
+private fun PlaceSign(notice: PlaceNotice?, modifier: Modifier) {
+    // Mientras se va, sigue mostrando lo último.
+    var last by remember { mutableStateOf(notice) }
+    if (notice != null) last = notice
+    AnimatedVisibility(
+        notice != null,
+        modifier,
+        enter = slideInVertically(tween(220)) { -it } + fadeIn(tween(220)),
+        exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(180)),
+    ) {
+        val shown = last ?: return@AnimatedVisibility
+        Row(
+            Modifier
+                .padding(top = 6.dp)
+                .background(Ui.Panel, Ui.Shape)
+                .border(1.dp, Ui.Accent, Ui.Shape)
+                .padding(start = 8.dp, end = 12.dp, top = 3.dp, bottom = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (image in shown.images) Image(painterResource(image), null, Modifier.size(32.dp))
+            Text(shown.text, color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1)
+        }
+    }
+}
+
 /** Lo que cuesta [piece], y por qué no se puede si no se puede. */
 @Composable
 private fun BuildCost(piece: Piece, whyNot: String?) {
-    val image = when (piece) {
-        Piece.ROAD -> R.drawable.pieza_camino
-        Piece.SETTLEMENT -> R.drawable.pieza_poblado
-        Piece.CITY -> R.drawable.pieza_ciudad
-    }
     Row(
         Modifier.height(48.dp).background(Ui.PanelLight, Ui.Shape).alpha(if (whyNot == null) 1f else 0.6f).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(painterResource(image), null, Modifier.size(34.dp))
+        Image(painterResource(piece.image), null, Modifier.size(34.dp))
         Column {
             Text(
                 if (whyNot == null) piece.label else "${piece.label}: ${whyNot.lowercase()}",

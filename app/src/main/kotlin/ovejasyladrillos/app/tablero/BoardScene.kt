@@ -14,10 +14,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.platform.LocalResources
 import com.google.android.filament.Engine
 import com.google.android.filament.Fence
+import com.google.android.filament.MaterialInstance
 import io.github.sceneview.FrameRatePolicy
 import io.github.sceneview.RenderInvalidator
 import io.github.sceneview.RenderQuality
@@ -40,15 +43,19 @@ import ovejasyladrillos.core.Building
 import ovejasyladrillos.core.EdgeId
 import ovejasyladrillos.core.Hex
 import ovejasyladrillos.core.VertexId
+import kotlin.coroutines.coroutineContext
+import kotlin.math.PI
+import kotlin.math.cos
 
 /** Lo que hay puesto sobre el tablero. */
 data class BoardPieces(val buildings: Map<VertexId, Building>, val roads: Map<EdgeId, Int>, val robber: Hex)
 
-/** El tablero en 3D. No atiende toques: de eso se ocupa quien lo usa, con [BoardCamera.groundAt]. */
+/** El tablero en 3D. Lo que [preview] cambia de [pieces] se ve translúcido. No atiende toques: de eso se ocupa quien lo usa, con [BoardCamera.groundAt]. */
 @Composable
 fun BoardScene(
     board: Board,
     pieces: BoardPieces,
+    preview: BoardPieces?,
     spots: List<BoardTarget>,
     chosen: BoardTarget?,
     camera: BoardCamera,
@@ -74,11 +81,16 @@ fun BoardScene(
     }
     // Mientras se calcula lo nuevo se sigue viendo lo anterior.
     val ground by produceState<ReadyBoard?>(null, board) { value = withContext(Dispatchers.Default) { readyBoard(board) } }
-    val standing by produceState<Map<Color, ReadyMesh>?>(null, pieces) {
-        value = withContext(Dispatchers.Default) { pieceMeshes(pieces.buildings, pieces.roads, pieces.robber).ready() }
+    // Las piezas y la vista previa cambian juntas: al confirmar, la pieza no parpadea.
+    val standing by produceState<ReadyPieces?>(null, pieces, preview) {
+        value = withContext(Dispatchers.Default) {
+            ReadyPieces(pieces.standingMeshes(preview).ready(), preview?.previewMeshes(pieces)?.ready())
+        }
     }
-    val marks by produceState<Map<Color, ReadyMesh>?>(null, spots, chosen) {
-        value = withContext(Dispatchers.Default) { spotMeshes(spots, chosen).ready() }
+    val marks by produceState<ReadyMarks?>(null, spots, chosen) {
+        value = withContext(Dispatchers.Default) {
+            ReadyMarks(spotMeshes(spots, chosen).ready(), glowMesh(spots - setOfNotNull(chosen))?.ready())
+        }
     }
     val view = rememberView(engine)
     val invalidator = remember { RenderInvalidator() }
@@ -105,8 +117,16 @@ fun BoardScene(
             root.add(engine, materials, ready.meshes)
             root.addChildNode(ready.labels.upload(engine, materials.createImageInstance(labels)))
         }
-        MeshGroup(standing) { root, ready -> root.add(engine, materials, ready) }
-        MeshGroup(marks) { root, ready -> root.add(engine, materials, ready) }
+        MeshGroup(standing?.placed) { root, ready -> root.add(engine, materials, ready) }
+        MeshGroup(standing?.preview) { root, ready -> root.add(engine, materials, ready, PREVIEW_ALPHA) }
+        MeshGroup(marks?.spots) { root, ready -> root.add(engine, materials, ready) }
+        MeshGroup(marks?.glow, onFrame = { glow, time ->
+            glow.materialInstance.setSeeThrough(GLOW.copy(alpha = glowAlpha(time)))
+            invalidator.requestRender()
+        }) { root, ready ->
+            val color = GLOW.copy(alpha = glowAlpha(0f))
+            root.addChildNode(ready.upload(engine, materials.createUnlitColorInstance(color).apply { setSeeThrough(color) }))
+        }
     }
 
     // Hasta que se dibuja el primer tablero, el hueco se ve del color del mar y no negro.
@@ -145,6 +165,37 @@ private const val FRAMES_TO_SHOW = 4
 private val OPEN_SEA = Color(0xFF0585CC)
 private val CHOSEN = Color(0xFFFFFF3D)
 
+
+/** El resplandor de las marcas, y cuántos segundos tarda en latir. */
+internal val GLOW = Color(0xFFFFD21F)
+internal const val GLOW_PERIOD = 1.4f
+/** Después del tablero y de las marcas, que usan la prioridad normal (4). */
+private const val PREVIEW_PRIORITY = 5
+private const val PREVIEW_ALPHA = 0.85f
+
+private class ReadyPieces(val placed: Map<Color, ReadyMesh>, val preview: Map<Color, ReadyMesh>?)
+
+private class ReadyMarks(val spots: Map<Color, ReadyMesh>, val glow: ReadyMesh?)
+
+/**
+ * Pone un color translúcido. El `setColor` de SceneView ya lo multiplica por su transparencia y el material lo
+ * vuelve a hacer, así que cuanto más transparente, más oscuro se veía.
+ */
+private fun MaterialInstance.setSeeThrough(color: Color) {
+    val linear = color.convert(ColorSpaces.LinearSrgb)
+    setParameter("color", linear.red, linear.green, linear.blue, linear.alpha)
+    // El material translúcido viene dibujándose por encima de todo, aunque tenga algo adelante.
+    setDepthCulling(true)
+}
+
+/** Qué tan fuerte brillan las marcas a los [time] segundos: late suave, sin apagarse nunca. */
+internal fun glowAlpha(time: Float): Float = 0.5f - 0.35f * cos(2 * PI.toFloat() * time / GLOW_PERIOD)
+
+/** El resplandor alrededor de cada marca, todo en una sola malla. */
+private fun glowMesh(spots: List<BoardTarget>): MeshBuilder? =
+    if (spots.isEmpty()) null
+    else MeshBuilder().apply { for (spot in spots) addHighlight(spot, if (spot is BoardTarget.OnVertex) 1.05f else 1.7f, top = 0.03f) }
+
 private class ReadyBoard(val meshes: Map<Color, ReadyMesh>, val labels: ReadyMesh)
 
 private suspend fun readyBoard(board: Board) = ReadyBoard(boardMeshes(board).ready(), labelMesh(board).ready())
@@ -161,9 +212,16 @@ private fun spotMeshes(spots: List<BoardTarget>, chosen: BoardTarget?) = Colored
     if (chosen != null) this[CHOSEN].addHighlight(chosen, size = 1f, top = 0.03f)
 }
 
-/** Nodo que se vuelve a armar entero cuando cambia [content], y libera lo que ocupaba en la placa. */
+/**
+ * Nodo que se vuelve a armar entero cuando cambia [content], y libera lo que ocupaba en la placa. Con [onFrame] se
+ * mueve sin rearmarse: recibe cada malla y los segundos que pasaron. Con la app en segundo plano no hay cuadros.
+ */
 @Composable
-private fun <T : Any> SceneScope.MeshGroup(content: T?, fill: (Node, T) -> Unit) {
+private fun <T : Any> SceneScope.MeshGroup(
+    content: T?,
+    onFrame: ((MeshNode, Float) -> Unit)? = null,
+    fill: (Node, T) -> Unit,
+) {
     if (content == null) return
     key(content) {
         val meshes = remember { mutableListOf<MeshNode>() }
@@ -176,11 +234,34 @@ private fun <T : Any> SceneScope.MeshGroup(content: T?, fill: (Node, T) -> Unit)
                 meshes.forEach(MeshNode::destroy)
             }
         }
+        if (onFrame != null) LaunchedEffect(Unit) {
+            // Con las animaciones apagadas en el celular queda quieto, en el punto más visible.
+            if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
+                meshes.forEach { onFrame(it, GLOW_PERIOD / 2) }
+                return@LaunchedEffect
+            }
+            val start = withFrameNanos { it }
+            while (true) withFrameNanos { now ->
+                meshes.forEach { onFrame(it, (now - start) / 1e9f) }
+            }
+        }
     }
 }
 
-private fun Node.add(engine: Engine, materials: MaterialLoader, meshes: Map<Color, ReadyMesh>) {
+private fun Node.add(engine: Engine, materials: MaterialLoader, meshes: Map<Color, ReadyMesh>, alpha: Float = 1f) {
     for ((color, mesh) in meshes) {
-        addChildNode(mesh.upload(engine, materials.createColorInstance(color, metallic = 0f, roughness = 0.55f)))
+        val seen = color.copy(alpha = color.alpha * alpha)
+        val material = materials.createColorInstance(seen, metallic = 0f, roughness = 0.55f)
+        if (alpha == 1f) {
+            addChildNode(mesh.upload(engine, material))
+            continue
+        }
+        // Entre el tablero y el color se anota solo la profundidad: se transparenta el tablero, y no la pieza por dentro.
+        if (color.alpha == 1f) {
+            val depth = materials.createColorInstance(color).apply { setColorWrite(false) }
+            addChildNode(mesh.upload(engine, depth).apply { setPriority(PREVIEW_PRIORITY) })
+        }
+        material.setSeeThrough(seen)
+        addChildNode(mesh.upload(engine, material).apply { setPriority(PREVIEW_PRIORITY) })
     }
 }

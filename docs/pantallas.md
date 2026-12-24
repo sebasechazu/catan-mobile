@@ -58,8 +58,8 @@ Inicio / Login (Google o Invitado local)
    - **Jugadores en las esquinas del tablero:** vos abajo a la izquierda y los rivales en las otras. Cada ficha muestra avatar, nombre, puntos visibles y cantidad de cartas, y se destaca la de quien juega. Al tocarla se abre el detalle: caballeros jugados, caminos, cartas de desarrollo y premios. Ubicación con 2, 3 y 4 jugadores en la [etapa 1.5](etapas.md#1-jugadores-alrededor-del-tablero).
    - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre). Contra la compu no hay con quién chatear: muestra las últimas jugadas y empieza escondido.
    - **Sin scroll:** todo entra en la pantalla. Los paneles retráctiles ocupan todo el alto y se abren por encima, sin mover el tablero, las fichas ni las barras.
-   - **Abajo (acciones rápidas):** Tirar dados, Construir (resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
-   - **Poner una pieza o mover al ladrón:** los lugares válidos quedan marcados. Al tocar uno se ve la pieza puesta, y recién se juega con **Poner acá** (o **Mover acá**); **Cancelar** la saca.
+   - **Abajo (acciones rápidas):** Tirar dados, Construir (su borde late suave cuando te alcanza para algo; resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
+   - **Poner una pieza o mover al ladrón:** un cartelito arriba muestra la pieza que toca y los lugares válidos laten en el tablero. Al tocar uno se ve la pieza translúcida, y recién se juega con **Poner acá** (o **Mover acá**); **Cancelar** la saca.
    - **Descarte por un 7:** modal para elegir qué cartas descartar, con la cuenta regresiva y el reloj de quien juega marcado como frenado.
    - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir. El chat sigue disponible para leer y escribir.
    - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto), disponible también antes de tirar.
