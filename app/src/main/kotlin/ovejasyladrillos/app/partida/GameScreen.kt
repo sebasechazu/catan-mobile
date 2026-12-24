@@ -2,6 +2,7 @@ package ovejasyladrillos.app.partida
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -75,6 +77,7 @@ import ovejasyladrillos.app.R
 import ovejasyladrillos.app.tablero.BoardCameraState
 import ovejasyladrillos.app.tablero.BoardTarget
 import ovejasyladrillos.app.tablero.InteractiveBoard
+import ovejasyladrillos.app.tablero.ROBBER_TIME
 import ovejasyladrillos.app.tablero.rememberBoardCameraState
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.GameCommand
@@ -88,6 +91,10 @@ private const val MOVE_PAUSE = 1_000L
 private const val ANSWER_PAUSE = 500L
 private const val BUBBLE_MIN = 1_800L
 private const val BUBBLE_REST = 1_000L
+/** El robo: cuánto se muestra la carta, cuánto vuela y cuánto más queda el aviso. */
+private const val SHOW_CARD = 450L
+private const val FLIGHT_TIME = 550
+private const val NOTICE_TIME = 1_500L
 private const val SHOWN_LOG = 30
 
 /** Las ventanas que abre la persona. Las que abre el juego (descarte, ofertas, final) salen del estado. */
@@ -121,6 +128,27 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         panel = null
     }
 
+    // El robo: camina el ladrón, vuela la carta y queda un rato el aviso.
+    var arrived by remember { mutableStateOf(match.theft?.id) }
+    var flying by remember { mutableStateOf<Theft?>(null) }
+    var theftNotice by remember { mutableStateOf<PlaceNotice?>(null) }
+    val flight = remember { Animatable(0f) }
+    LaunchedEffect(match) {
+        snapshotFlow { match.theft }.filterNotNull().filter { it.id != arrived }.collect { theft ->
+            delay(ROBBER_TIME.toLong())
+            flight.snapTo(0f)
+            flying = theft
+            theftNotice = theft.notice()
+            // Quien participó llega a ver qué carta es.
+            if (theft.resource != null) delay(SHOW_CARD)
+            flight.animateTo(1f, tween(FLIGHT_TIME))
+            arrived = theft.id
+            flying = null
+            withTimeoutOrNull(NOTICE_TIME) { snapshotFlow { match.theft }.first { it?.id != arrived } }
+            theftNotice = null
+        }
+    }
+
     LaunchedEffect(view.stateVersion) {
         val json = if (view.winner == null) match.toJson() else null
         withContext(NonCancellable + Dispatchers.IO) { if (json == null) saved.delete() else saved.save(json) }
@@ -128,6 +156,8 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     LaunchedEffect(view.stateVersion) {
         val command = withContext(Dispatchers.Default) { match.nextCommand() } ?: return@LaunchedEffect
         delay(if (view.tradeOffer != null) ANSWER_PAUSE else MOVE_PAUSE)
+        // Que se vea el robo entero antes de seguir.
+        snapshotFlow { match.theft?.id == arrived }.first { it }
         check(match.play(command) == null) { "La compu hizo una jugada inválida: $command" }
         sounds?.play(match.lastSounds)
     }
@@ -172,11 +202,10 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                     onChoose = { chosen = it },
                     modifier = Modifier.fillMaxSize(),
                 )
-                PlaceSign(notice, Modifier.align(Alignment.TopCenter))
-                Seats(
-                    view, bubble, detail, { detail = it },
-                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                )
+                PlaceSign(notice ?: theftNotice, Modifier.align(Alignment.TopCenter))
+                val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, detail, { detail = it }, insets)
+                flying?.let { StolenCard(it, view, { flight.value }, insets) }
             }
             Row(
                 Modifier
@@ -341,7 +370,7 @@ private fun RowScope.Actions(match: Match, play: (GameCommand) -> Unit, onBuild:
     MainButton("Terminar", { play(GameCommand.EndTurn(me)) }, size, canAct, color = Ui.Red, icon = R.drawable.icono_terminar)
 }
 
-/** El cartelito que dice qué pieza toca colocar. No recibe toques. */
+/** El cartelito de arriba: qué pieza toca colocar, o el último robo. No recibe toques. */
 @Composable
 private fun PlaceSign(notice: PlaceNotice?, modifier: Modifier) {
     // Mientras se va, sigue mostrando lo último.
@@ -364,7 +393,10 @@ private fun PlaceSign(notice: PlaceNotice?, modifier: Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for (image in shown.images) Image(painterResource(image), null, Modifier.size(32.dp))
-            Text(shown.text, color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1)
+            Text(
+                shown.text, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1,
+            )
         }
     }
 }

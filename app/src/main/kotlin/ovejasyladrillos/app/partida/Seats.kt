@@ -60,11 +60,12 @@ internal fun corners(players: Int, me: Int): Map<Int, Corner> =
 
 private val SEATS = listOf(Corner.BOTTOM_START, Corner.TOP_START, Corner.TOP_END, Corner.BOTTOM_END)
 
-/** Los jugadores en las esquinas del tablero, con lo que dice [said]. El detalle de [selected] se abre al lado de su ficha. */
+/** Los jugadores en las esquinas del tablero, con lo que dice [said]. [flying] es la carta robada que todavía no llegó. El detalle de [selected] se abre al lado de su ficha. */
 @Composable
 internal fun BoxScope.Seats(
     view: PlayerGameView,
     said: Said?,
+    flying: Theft?,
     selected: Int?,
     onSelect: (Int?) -> Unit,
     modifier: Modifier = Modifier,
@@ -90,7 +91,7 @@ internal fun BoxScope.Seats(
                 horizontalAlignment = if (corner.isStart) Alignment.Start else Alignment.End,
             ) {
                 if (!corner.isTop) SeatPopups(view, player, corner, isOpen, phrase) { onSelect(null) }
-                PlayerSeat(view, player, corner, isOpen) { onSelect(if (isOpen) null else player) }
+                PlayerSeat(view, player, view.shownCards(player, flying), corner, isOpen) { onSelect(if (isOpen) null else player) }
                 if (corner.isTop) SeatPopups(view, player, corner, isOpen, phrase) { onSelect(null) }
             }
         }
@@ -129,9 +130,8 @@ private fun GrowFromSeat(visible: Boolean, corner: Corner, content: @Composable 
 
 /** Lo esencial de un jugador: quién es, sus puntos visibles y cuántas cartas tiene. */
 @Composable
-private fun PlayerSeat(view: PlayerGameView, player: Int, corner: Corner, isOpen: Boolean, onClick: () -> Unit) {
+private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, corner: Corner, isOpen: Boolean, onClick: () -> Unit) {
     val name = view.players[player].id
-    val cards = view.players[player].handSize
     val points = view.visiblePoints(player)
     val isActive = player == view.activePlayer
     val avatar = @Composable {

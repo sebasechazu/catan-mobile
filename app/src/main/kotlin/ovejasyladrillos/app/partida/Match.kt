@@ -43,6 +43,10 @@ class Match(start: GameState, private val rng: SeededRng) {
     var said by mutableStateOf<Said?>(null)
         private set
 
+    /** El último robo. */
+    var theft by mutableStateOf<Theft?>(null)
+        private set
+
     /** Lo que fue pasando, de lo más viejo a lo más nuevo. */
     val log = mutableStateListOf<LogLine>()
 
@@ -67,6 +71,7 @@ class Match(start: GameState, private val rng: SeededRng) {
         val names = state.players.map { it.id }
         for (event in result.events) {
             if (event is GameEvent.DiceRolled) lastRoll = event.roll
+            if (event is GameEvent.CardStolen) theft = event.seenBy(human, names, id = (theft?.id ?: 0) + 1)
             event.describe(names, human, active)?.let(log::add)
         }
         banter.after(result.events, active, state.players.indices.map(state::totalPoints))?.let { said = it }

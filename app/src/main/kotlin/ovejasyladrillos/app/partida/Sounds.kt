@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.ROBBER_TIME
 import ovejasyladrillos.core.GameEvent
 
 /** [millis] es lo que se espera antes del siguiente, cuando una jugada tiene varios. */
@@ -21,7 +22,7 @@ enum class Sound(@param:RawRes val file: Int, val millis: Long) {
     COLLECT(R.raw.cobrar_recursos, 400),
     SEVEN(R.raw.siete, 800),
     DISCARD(R.raw.descarte, 350),
-    ROBBER(R.raw.mover_ladron, 500),
+    ROBBER(R.raw.mover_ladron, ROBBER_TIME.toLong()),
     STEAL(R.raw.robo, 400),
     WOOD(R.raw.construir_madera, 400),
     STONE(R.raw.construir_piedra, 700),

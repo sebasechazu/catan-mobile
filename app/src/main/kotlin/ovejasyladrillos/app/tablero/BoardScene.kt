@@ -1,5 +1,8 @@
 package ovejasyladrillos.app.tablero
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,6 +90,9 @@ fun BoardScene(
             ReadyPieces(pieces.standingMeshes(preview).ready(), preview?.previewMeshes(pieces)?.ready())
         }
     }
+    val robber by produceState<Pair<Map<Color, ReadyMesh>, Map<Color, ReadyMesh>>?>(null) {
+        value = withContext(Dispatchers.Default) { robberMeshes().let { (body, shadow) -> body.ready() to shadow.ready() } }
+    }
     val marks by produceState<ReadyMarks?>(null, spots, chosen) {
         value = withContext(Dispatchers.Default) {
             ReadyMarks(spotMeshes(spots, chosen).ready(), glowMesh(spots - setOfNotNull(chosen))?.ready())
@@ -94,6 +100,17 @@ fun BoardScene(
     }
     val view = rememberView(engine)
     val invalidator = remember { RenderInvalidator() }
+    val robberFigure = remember { RobberFigure(pieces.robber) }
+    LaunchedEffect(pieces.robber) {
+        val from = robberFigure.at
+        val to = pieces.robber.center
+        if (from == to) return@LaunchedEffect
+        Animatable(0f).animateTo(1f, tween(ROBBER_TIME, easing = LinearEasing)) {
+            val (point, height) = robberHop(from, to, value)
+            robberFigure.moveTo(point, height)
+            invalidator.requestRender()
+        }
+    }
 
     SceneView(
         modifier = modifier.fillMaxSize(),
@@ -119,6 +136,14 @@ fun BoardScene(
         }
         MeshGroup(standing?.placed) { root, ready -> root.add(engine, materials, ready) }
         MeshGroup(standing?.preview) { root, ready -> root.add(engine, materials, ready, PREVIEW_ALPHA) }
+        MeshGroup(robber?.first) { root, ready ->
+            root.add(engine, materials, ready)
+            robberFigure.attachBody(root)
+        }
+        MeshGroup(robber?.second) { root, ready ->
+            root.add(engine, materials, ready)
+            robberFigure.attachShadow(root)
+        }
         MeshGroup(marks?.spots) { root, ready -> root.add(engine, materials, ready) }
         MeshGroup(marks?.glow, onFrame = { glow, time ->
             glow.materialInstance.setSeeThrough(GLOW.copy(alpha = glowAlpha(time)))
@@ -131,7 +156,7 @@ fun BoardScene(
 
     // Hasta que se dibuja el primer tablero, el hueco se ve del color del mar y no negro.
     var covered by remember { mutableStateOf(true) }
-    val loaded = ground != null && standing != null
+    val loaded = ground != null && standing != null && robber != null
     LaunchedEffect(loaded) {
         if (!loaded) return@LaunchedEffect
         repeat(FRAMES_TO_SHOW) { withFrameNanos {} }

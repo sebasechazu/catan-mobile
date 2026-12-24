@@ -60,6 +60,7 @@ Inicio / Login (Google o Invitado local)
    - **Sin scroll:** todo entra en la pantalla. Los paneles retráctiles ocupan todo el alto y se abren por encima, sin mover el tablero, las fichas ni las barras.
    - **Abajo (acciones rápidas):** Tirar dados, Construir (su borde late suave cuando te alcanza para algo; resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
    - **Poner una pieza o mover al ladrón:** un cartelito arriba muestra la pieza que toca y los lugares válidos laten en el tablero. Al tocar uno se ve la pieza translúcida, y recién se juega con **Poner acá** (o **Mover acá**); **Cancelar** la saca.
+   - **Robo:** el ladrón va a los saltitos, la carta vuela de la esquina del robado a la de quien roba y un aviso arriba lo cuenta. Qué carta era solo lo ve quien participó.
    - **Descarte por un 7:** modal para elegir qué cartas descartar, con la cuenta regresiva y el reloj de quien juega marcado como frenado.
    - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir. El chat sigue disponible para leer y escribir.
    - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto), disponible también antes de tirar.
