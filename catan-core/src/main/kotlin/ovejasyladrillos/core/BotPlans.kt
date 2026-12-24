@@ -46,6 +46,8 @@ internal data class BotWeights(
     val port: Double = 0.5,
     /** Con una juega igual de bien que con dos, y molesta menos a quien tiene que contestar. */
     val offersPerTurn: Int = 1,
+    /** Si acepta los cambios que no la acercan ni la alejan de su plan, para que comerciar con ella valga la pena. */
+    val acceptsEvenTrades: Boolean = true,
 )
 
 /** Los planes posibles y cuánto falta para cada uno, según lo que ve la compu. */

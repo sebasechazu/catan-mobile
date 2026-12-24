@@ -64,6 +64,9 @@
 - *Duelo en la isla* según el reglamento oficial: neutrales primero y en lugares fijos, fichas también por los poblados iniciales y en cualquier momento del turno propio, y Gran Ejército que queda afuera si hay empate al descartar un Caballero.
 - Desde cuándo cuentan las 48 h para seguir sin quien no vuelve de una pausa, y recién con notificaciones push (`RF-07` y `O11` cierran en la etapa 5).
 - `RF-36` y `RF-39` cierran en la etapa 3, junto con su prueba `O20`.
+- Al tocar una esquina para construir un poblado o una ciudad ya no se elige el camino de al lado.
+- La compu acepta también los cambios que le dan igual, si le emparejan la mano y quien ofrece no le va ganando.
+- Las ventanas de comercio y de descarte muestran cuántas cartas tenés de cada recurso.
 
 ### Quitado
 - Alternativas repetidas en `arquitectura.md` (siguen en las decisiones 0002 y 0003).

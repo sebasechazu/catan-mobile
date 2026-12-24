@@ -155,6 +155,18 @@ class BotTest {
     }
 
     @Test
+    fun `acepta un cambio que le da igual si le empareja la mano, salvo a quien le va ganando`() {
+        fun answer(hand: ResourceCounts, start: GameState = midGame()) = bot(
+            start.give(0, cards(wood = 1)).give(1, hand)
+                .play(GameCommand.OfferTrade(0, cards(wood = 1), cards(brick = 1), setOf(1))),
+            1,
+        )
+        assertIs<GameCommand.AcceptTrade>(answer(cards(brick = 3)))
+        assertIs<GameCommand.RejectTrade>(answer(cards(brick = 1, wood = 2)))
+        assertIs<GameCommand.RejectTrade>(answer(cards(brick = 3), midGame().settlement(0, midGame().board.vertices.first())))
+    }
+
+    @Test
     fun `gana en el momento en que puede`() {
         val board = midGame().board
         val spots = board.vertices.fold(emptyList<VertexId>()) { chosen, v ->

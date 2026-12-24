@@ -44,9 +44,13 @@ fun Board.targetAt(p: Point): BoardTarget? {
     return if (around) BoardTarget.OnHex(hex) else null
 }
 
-/** De [spots], el que se quiso tocar en [p]: el más cercano, si no quedó lejos. */
+/**
+ * De [spots], el que se quiso tocar en [p]: el más cercano, si no quedó lejos. Las aristas terminan justo en
+ * los vértices y empatarían con ellos, así que en la esquina gana el vértice.
+ */
 fun nearestSpot(p: Point, spots: List<BoardTarget>): BoardTarget? =
-    spots.minByOrNull { it.distanceTo(p) }?.takeIf { it.distanceTo(p) <= SPOT_RADIUS }
+    spots.filterIsInstance<BoardTarget.OnVertex>().minByOrNull { it.distanceTo(p) }?.takeIf { it.distanceTo(p) <= VERTEX_RADIUS }
+        ?: spots.minByOrNull { it.distanceTo(p) }?.takeIf { it.distanceTo(p) <= SPOT_RADIUS }
 
 /** Al borde de la pieza que va ahí, para poder comparar los tres tipos de lugar. */
 private fun BoardTarget.distanceTo(p: Point): Float = when (this) {

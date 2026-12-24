@@ -94,8 +94,7 @@ internal fun DiscardDialog(view: PlayerGameView, names: List<String>, amount: In
     val who = if (view.activePlayer == view.player) "Sacaste" else "${names[view.activePlayer]} sacó"
     GameDialog("$who un 7", border = Ui.Red) {
         Body("Tenés ${view.hand.total} cartas: elegí $amount para descartar.")
-        ResourcePicker(cards, max = { if (chosen < amount) view.hand[it] else cards[it] }) { cards = it }
-        Body("Tenés ${view.hand.describe()}", Ui.Faded)
+        ResourcePicker(cards, max = { if (chosen < amount) view.hand[it] else cards[it] }, hand = view.hand) { cards = it }
         MainButton(
             "Descartar $chosen / $amount",
             { play(GameCommand.Discard(view.player, cards)) },
@@ -213,7 +212,7 @@ private fun TermsPicker(
     var give by remember { mutableStateOf(startGive) }
     var get by remember { mutableStateOf(startGet) }
     TermsSide("Doy", Ui.Red) {
-        ResourcePicker(give, max = { if (get[it] > 0) 0 else view.hand[it] }) { give = it }
+        ResourcePicker(give, max = { if (get[it] > 0) 0 else view.hand[it] }, hand = view.hand) { give = it }
     }
     TermsSide("Pido", Ui.Green) {
         ResourcePicker(get, max = { if (give[it] > 0) 0 else Rules.CARDS_PER_RESOURCE }) { get = it }
@@ -240,6 +239,7 @@ private fun BankTrade(view: PlayerGameView, play: (GameCommand) -> Unit) {
     var give by remember { mutableStateOf<Resource?>(null) }
     var get by remember { mutableStateOf<Resource?>(null) }
     val payable = Resource.entries.filter { view.hand[it] >= view.bankRate(me, it) }
+    if (!view.hand.isEmpty) Body("Tenés ${view.hand.describe()}", Ui.Accent)
     if (payable.isEmpty()) {
         Body("No te alcanza para cambiar. Necesitás:")
         Body(Resource.entries.joinToString("   ") { "${view.bankRate(me, it)} ${it.label}" }, Ui.Faded)

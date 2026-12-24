@@ -234,18 +234,41 @@ internal fun CardsRow(cards: ResourceCounts, size: Dp = 26.dp, color: Color = Co
     }
 }
 
-/** Elegir cuántas cartas de cada recurso, hasta [max] de cada una. */
+/**
+ * Elegir cuántas cartas de cada recurso, hasta [max] de cada una. Con [hand], arriba de cada una dice cuántas
+ * hay en la mano; sin ella, el nombre del recurso.
+ */
 @Composable
-internal fun ResourcePicker(value: ResourceCounts, max: (Resource) -> Int, onChange: (ResourceCounts) -> Unit) {
+internal fun ResourcePicker(
+    value: ResourceCounts,
+    max: (Resource) -> Int,
+    hand: ResourceCounts? = null,
+    onChange: (ResourceCounts) -> Unit,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (resource in Resource.entries) {
             val count = value[resource]
+            val missing = hand != null && hand[resource] == 0
             Column(
-                Modifier.background(Ui.Ink.copy(alpha = 0.6f), RoundedCornerShape(10.dp)).padding(horizontal = 4.dp),
+                Modifier
+                    .background(Ui.Ink.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                    .border(1.dp, if (count > 0) Ui.Accent else Color.Transparent, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 4.dp)
+                    .alpha(if (missing) 0.45f else 1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     ResourceIcon(resource, 28.dp)
+                    Text(
+                        if (hand == null) resource.label.replaceFirstChar(Char::uppercase) else "Tenés ${hand[resource]}",
+                        color = if (hand == null) Ui.Faded else Ui.Accent,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StepButton("−", "Sacar ${resource.label}", count > 0) { onChange(value - ResourceCounts.of(resource)) }
                     Text(
                         "$count",
                         Modifier.widthIn(min = 22.dp),
@@ -254,9 +277,6 @@ internal fun ResourcePicker(value: ResourceCounts, max: (Resource) -> Int, onCha
                         fontSize = 18.sp,
                         textAlign = TextAlign.Center,
                     )
-                }
-                Row {
-                    StepButton("−", "Sacar ${resource.label}", count > 0) { onChange(value - ResourceCounts.of(resource)) }
                     StepButton("+", "Sumar ${resource.label}", count < max(resource)) {
                         onChange(value + ResourceCounts.of(resource))
                     }
@@ -270,7 +290,7 @@ internal fun ResourcePicker(value: ResourceCounts, max: (Resource) -> Int, onCha
 private fun StepButton(text: String, description: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(42.dp, 38.dp)
+            .size(38.dp, 38.dp)
             .clip(CircleShape)
             .clickable(enabled, onClick = withClick(onClick))
             .clearAndSetSemantics { contentDescription = description }

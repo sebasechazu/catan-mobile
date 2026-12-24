@@ -109,4 +109,21 @@ class BoardPickingTest {
         val hexes = board.tiles.map { BoardTarget.OnHex(it.hex) }
         for (hex in hexes) assertEquals<BoardTarget?>(hex, nearestSpot(hex.hex.center + Point(0.5f, 0.3f), hexes))
     }
+
+    @Test
+    fun `con caminos y poblados marcados, la esquina es del poblado y el medio es del camino`() {
+        val board = BoardFactory.beginner()
+        // En los dos órdenes: antes ganaba el primero de la lista.
+        val roads = board.edges.map(BoardTarget::OnEdge)
+        val corners = board.vertices.map(BoardTarget::OnVertex)
+        for (spots in listOf(roads + corners, corners + roads)) {
+            for (corner in corners) for (dx in listOf(-0.15f, 0f, 0.15f)) {
+                assertEquals<BoardTarget?>(corner, nearestSpot(corner.vertex.point + Point(dx, 0.1f), spots))
+            }
+            for (road in roads) {
+                val (a, b) = road.edge.endpoints.map { it.point }
+                assertEquals<BoardTarget?>(road, nearestSpot((a + b) * 0.5f, spots))
+            }
+        }
+    }
 }

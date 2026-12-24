@@ -219,6 +219,17 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
     private fun rivalsHave(cards: ResourceCounts): Boolean =
         Resource.entries.all { Rules.CARDS_PER_RESOURCE - view.bank[it] - hand[it] >= cards[it] }
 
+    /**
+     * Recibe al menos tantas cartas como da, y todas de algo que tiene menos: la mano le queda más pareja.
+     * A quien le va ganando no le hace el favor.
+     */
+    private fun isEvenTrade(other: Int, gives: ResourceCounts, gets: ResourceCounts): Boolean {
+        if (!weights.acceptsEvenTrades || gets.total < gives.total) return false
+        if (view.visiblePoints(other) > view.visiblePoints(me)) return false
+        val given = Resource.entries.filter { gives[it] > 0 }.minOf { hand[it] }
+        return Resource.entries.filter { gets[it] > 0 }.all { hand[it] < given }
+    }
+
     private fun answer(offer: TradeOffer): GameCommand? {
         val mine = offer.threads.entries.firstOrNull { (_, thread) -> thread.waitingForActive == (view.activePlayer == me) }
             ?: return null
@@ -232,8 +243,11 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
         val isFair = gives.total <= gets.total + 1
         if (!hand.covers(gives) || isCloseToWinning(other)) return reject
         val now = plans.handValue(hand)
-        if (isFair && plans.handValue(hand - gives + gets) > now * MIN_GAIN) return GameCommand.AcceptTrade(me, offer.id, rival)
-        if (isActive || thread.counterOffers > 0 || gives.total > 2) return reject
+        val after = plans.handValue(hand - gives + gets)
+        if (isFair && after > now * MIN_GAIN) return GameCommand.AcceptTrade(me, offer.id, rival)
+        if (isActive) return reject
+        val otherwise = if (after >= now && isEvenTrade(other, gives, gets)) GameCommand.AcceptTrade(me, offer.id, rival) else reject
+        if (thread.counterOffers > 0 || gives.total > 2) return otherwise
         // Le da lo que pide, pero a cambio de algo que sí le sirva.
         return Resource.entries
             .filter { gives[it] == 0 && gets[it] == 0 && rivalsHave(ResourceCounts.of(it)) }
@@ -241,7 +255,7 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
             .filter { it.second > now * MIN_GAIN }
             .maxByOrNull { it.second }
             ?.let { (get, _) -> GameCommand.CounterTrade(me, offer.id, rival, gives, ResourceCounts.of(get)) }
-            ?: reject
+            ?: otherwise
     }
 
     private companion object {
