@@ -62,6 +62,7 @@
 - Una sola partida contra la compu guardada a la vez.
 
 ### Corregido
+- Al cobrar, las cartas ya no parpadean y salen de a un jugador por vez.
 - Contradicciones entre el diseño, los requisitos, las reglas y las pantallas.
 - Cierre de `RF-27` y `O20` movido a la etapa 3 (online), push de reanudación de pausa alineado en todos los documentos, casos borde de *Duelo en la isla* (piezas neutrales), hilos de contraofertas, timestamp UTC en `protocoloAnteriorHasta`, comando atómico `MoveRobber`, pausa tras 7 días, colisión de partida local al vincular Google y reglamento completo en la app.
 - Gran Ejército de a dos, cuando se descarta un Caballero, y ladrón que ya está en el desierto al vencer el tiempo.
