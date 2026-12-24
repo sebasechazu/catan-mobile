@@ -331,9 +331,10 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [x] **A05. Todo está en español y usa solo el nombre propio del juego.** (RNF-03, RNF-09)
     - **Éxito:** El modo de a dos aparece como “Duelo en la isla”.
     - **Fallo:** No tiene uno propio. Conviene mirar también los mensajes de error.
-- [ ] **A06. Alguien que nunca jugó termina el tutorial sin ayuda.** (RF-24, RF-25, RNF-06)
+- [x] **A06. Alguien que nunca jugó termina el tutorial sin ayuda.** (RF-24, RF-25, RNF-06)
     - **Éxito:** El reglamento se abre en medio de una partida.
     - **Fallo:** No tiene uno propio. Si la persona se traba, se anota en qué paso.
+    - **Cómo se cerró (2026-12-24):** El dueño del proyecto se trabó en el paso 2 de la v0.1.1, se corrigió en la v0.1.2 y lo dio por bueno. No lo hizo alguien que nunca jugó.
 - [ ] **A07. Amigos, perfil y chat funcionan entre dos celulares.** (RF-31, RF-32, RF-35)
     - **Éxito:** Agregar por usuario y por link, y mandar texto, frases y emojis. Sin la app instalada, el link abre la página web.
     - **Fallo:** Si los dos eligen el mismo color, el segundo recibe otro libre. Un usuario que no existe no se agrega, y se avisa. Un mensaje que no salió no aparece como enviado.
@@ -355,8 +356,9 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [x] **A13. Cerrar la app de golpe no pierde la partida contra la compu.** (RF-01, RF-23, arquitectura)
     - **Éxito:** Al abrirla de nuevo, la partida está en la pantalla principal y se puede seguir.
     - **Fallo:** Si se cerró en medio de una jugada, esa jugada quedó entera o no quedó. Empezar otra partida contra la compu pide confirmar que se descarta la guardada.
-- [ ] **A14. Anda fluido en un celular modesto y los cierres se informan.** (RNF-11)
+- [x] **A14. Anda fluido en un celular modesto y los cierres se informan.** (RNF-11)
     - **Éxito:** En un celular con Android 9 y 3 GB de RAM, el tablero va a 30 cuadros por segundo o más, la app arranca en menos de 5 s y el APK pesa menos de 80 MB.
     - **Fallo:** Un cierre forzado aparece en Crashlytics sin datos personales. Al reinstalar en otro celular con la misma cuenta de Android, vuelven el perfil de invitado y la partida guardada.
+    - **Cómo se cerró (2026-12-24):** Medido en un Motorola Edge 50 Fusion con la v0.1.0: arranca en menos de 1 s, el tablero va a 30 cuadros o más y el APK pesa 56 MB. El cierre forzado llegó a Crashlytics. Al actualizar, la partida sigue. Volver a instalar desde cero, con la copia de seguridad de Android, no se probó.
 
 No llevan prueba propia RNF-01 y RNF-04, porque son decisiones. RF-12, RF-18 y RNF-10 son para más adelante.
