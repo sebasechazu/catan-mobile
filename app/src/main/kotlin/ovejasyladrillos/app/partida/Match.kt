@@ -26,12 +26,16 @@ import ovejasyladrillos.core.SeededRng
 import ovejasyladrillos.core.after
 import ovejasyladrillos.core.viewFor
 
+/** Lo que se puede saber mirando el tablero, para una partida que empezó sin llevar la cuenta: las ciudades no se sacan más. */
+private fun GameState.statsSoFar(): List<PlayerStats> =
+    players.indices.map { player -> PlayerStats(cities = buildings.values.count { it.owner == player && it.isCity }) }
+
 /** Una partida de una persona contra la compu, en el celular. Con [script], los rivales hacen lo que dice y no piensan. */
 class Match(
     start: GameState,
     private val rng: Rng,
-    private val id: String = UUID.randomUUID().toString(),
-    private var stats: List<PlayerStats> = start.players.map { PlayerStats() },
+    val id: String = UUID.randomUUID().toString(),
+    private var stats: List<PlayerStats> = start.statsSoFar(),
     private val script: ((GameState) -> GameCommand?)? = null,
 ) {
     /** Trae las cartas de todos: la pantalla solo tiene que mirar [view]. */
@@ -161,7 +165,7 @@ class Match(
                 saved.state,
                 SeededRng(saved.rngState),
                 saved.id ?: UUID.randomUUID().toString(),
-                saved.stats ?: saved.state.players.map { PlayerStats() },
+                saved.stats ?: saved.state.statsSoFar(),
             )
         }
     }

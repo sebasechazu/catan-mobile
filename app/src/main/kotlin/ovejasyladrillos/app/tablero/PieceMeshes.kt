@@ -64,28 +64,53 @@ private fun pieceMeshes(
 }
 
 private fun ColoredMeshes.addHouse(p: Point, owner: Int) {
-    addPlinth(p, 0.27f)
-    addHall(p - Point(0f, 0.02f), 0.42f, 0.34f, 0.24f, 0.25f, owner)
-    this[Palette.TOKEN].box(p + Point(0.14f, -0.09f), 0.07f, 0.07f, FLOOR + 0.25f, FLOOR + 0.5f)
+    val look = PieceLook.of(owner)
+    val hall = p - Point(0f, 0.02f)
+    addPlinth(p, 0.27f, look)
+    addHall(hall, 0.42f, 0.34f, 0.24f, 0.25f, owner, if (look.hasLogs) Palette.WOOD_LIGHT else look.wall)
+    if (look.hasLogs) addLogs(hall, 0.36f, 0.31f, 0.24f)
+    this[if (look.hasLogs) Palette.WOOD_DARK else look.detail].box(p + Point(0.14f, -0.09f), 0.07f, 0.07f, FLOOR + 0.25f, FLOOR + 0.5f)
+}
+
+/** Troncos apilados alrededor de una casa, con las puntas salidas en las esquinas. */
+private fun ColoredMeshes.addLogs(p: Point, width: Float, depth: Float, walls: Float) {
+    val rows = 4
+    val thick = walls / rows
+    for (row in 0 until rows) {
+        val y = FLOOR + row * thick
+        val wood = this[if (row % 2 == 0) Palette.WOOD else Palette.WOOD_LIGHT]
+        for (side in listOf(-1f, 1f)) {
+            // La puerta queda libre.
+            if (side < 0 || row == rows - 1) {
+                wood.box(p + Point(0f, side * depth / 2), width + 0.05f, 0.035f, y, y + thick * 0.85f)
+            } else {
+                for (half in listOf(-1f, 1f)) {
+                    wood.box(p + Point(half * (width / 4 + 0.04f), depth / 2), width / 2 - 0.03f, 0.035f, y, y + thick * 0.85f)
+                }
+            }
+            wood.box(p + Point(side * width / 2, 0f), 0.035f, depth + 0.05f, y, y + thick * 0.85f)
+        }
+    }
 }
 
 private fun ColoredMeshes.addCity(p: Point, owner: Int) {
     val color = PLAYER_COLORS[owner]
-    addPlinth(p, 0.34f)
-    addHall(p + Point(0.1f, 0f), 0.44f, 0.36f, 0.3f, 0.26f, owner)
+    val look = PieceLook.of(owner)
+    addPlinth(p, 0.34f, look)
+    addHall(p + Point(0.1f, 0f), 0.44f, 0.36f, 0.3f, 0.26f, owner, look.wall)
     val tower = p + Point(-0.18f, -0.02f)
-    this[Palette.WALL].cylinder(tower, 0.125f, FLOOR, FLOOR + 0.5f, sides = 12, topRadius = 0.12f)
+    this[look.wall].cylinder(tower, 0.125f, FLOOR, FLOOR + 0.5f, sides = 12, topRadius = 0.12f)
     this[color.darker()].cylinder(tower, 0.15f, FLOOR + 0.48f, FLOOR + 0.51f, sides = 12)
     this[color].cone(tower, 0.15f, FLOOR + 0.51f, FLOOR + 0.78f, sides = 12)
-    this[Palette.TOKEN].ball(tower, FLOOR + 0.78f, 0.03f, sides = 8)
+    this[look.detail].ball(tower, FLOOR + 0.78f, 0.03f, sides = 8)
     for (y in listOf(0.12f, 0.31f)) {
         this[Palette.GLASS].box(tower + Point(0f, 0.12f), 0.055f, 0.02f, FLOOR + y, FLOOR + y + 0.09f)
     }
 }
 
-private fun ColoredMeshes.addPlinth(p: Point, radius: Float) {
-    this[Palette.DUNE].cylinder(p, radius - 0.02f, 0.03f, GROUND - 0.03f, sides = 24)
-    this[Palette.OUTLINE].lathe(
+private fun ColoredMeshes.addPlinth(p: Point, radius: Float, look: PieceLook) {
+    this[look.base].cylinder(p, radius - 0.02f, 0.03f, GROUND - 0.03f, sides = 24)
+    this[look.edge].lathe(
         p,
         listOf(radius to GROUND - 0.03f, radius to FLOOR - 0.02f, radius - 0.02f to FLOOR, 0.001f to FLOOR),
         sides = 24,
@@ -93,11 +118,11 @@ private fun ColoredMeshes.addPlinth(p: Point, radius: Float) {
 }
 
 /** Casa con el techo a cuatro aguas y el símbolo del jugador en el faldón que mira a la cámara. */
-private fun ColoredMeshes.addHall(p: Point, width: Float, depth: Float, walls: Float, rise: Float, owner: Int) {
+private fun ColoredMeshes.addHall(p: Point, width: Float, depth: Float, walls: Float, rise: Float, owner: Int, wall: Color) {
     val color = PLAYER_COLORS[owner]
     val eave = FLOOR + walls
     val front = p + Point(0f, depth / 2 - 0.02f)
-    this[Palette.WALL].box(p, width - 0.07f, depth - 0.04f, FLOOR, eave)
+    this[wall].box(p, width - 0.07f, depth - 0.04f, FLOOR, eave)
     this[Palette.WOOD_DARK].box(front, 0.09f, 0.02f, FLOOR, eave - 0.05f)
     for (x in listOf(-1f, 1f)) {
         this[Palette.GLASS].box(front + Point(x * width * 0.28f, 0f), 0.065f, 0.02f, eave - 0.14f, eave - 0.06f)
@@ -142,10 +167,31 @@ private fun ColoredMeshes.addRoad(edge: EdgeId, owner: Int, ends: List<RoadEnd>)
     val (a, b) = edge.endpoints.map { it.point }
     val from = a + (b - a) * ends[0].gap
     val to = b + (a - b) * ends[1].gap
-    addBar(Palette.OUTLINE, from, to, 0.25f, 0.05f, FLOOR - 0.01f, 0.015f)
-    addBar(PLAYER_COLORS[owner], from, to, 0.18f, FLOOR - 0.02f, FLOOR + 0.08f, 0.03f)
+    val look = PieceLook.of(owner)
+    if (look.hasStones) {
+        addStones(from, to)
+        addBar(PLAYER_COLORS[owner], from, to, 0.14f, FLOOR - 0.02f, FLOOR + 0.08f, 0.03f)
+    } else {
+        addBar(look.edge, from, to, 0.25f, 0.05f, FLOOR - 0.01f, 0.015f)
+        addBar(PLAYER_COLORS[owner], from, to, 0.18f, FLOOR - 0.02f, FLOOR + 0.08f, 0.03f)
+    }
     val middle = (from + to) * 0.5f
     addSymbol(owner, Float3(middle.x, FLOOR + 0.08f, middle.z), Float3(0f, 0f, -1f), 0.05f)
+}
+
+/** Un camino de piedras grises, con una hilera de adoquines a cada lado de donde va el color. */
+private fun ColoredMeshes.addStones(from: Point, to: Point) {
+    addBar(Palette.ROCKS[2], from, to, 0.27f, 0.05f, FLOOR - 0.01f, 0.015f)
+    val angle = atan2(to.z - from.z, to.x - from.x)
+    val length = from.distanceTo(to)
+    val along = (to - from) * (1 / length)
+    val across = Point(-along.z, along.x)
+    val count = (length / 0.1f).toInt().coerceAtLeast(1)
+    for (i in 0 until count) for (side in listOf(-1f, 1f)) {
+        val center = from + along * ((i + 0.5f) * length / count) + across * (side * 0.105f)
+        this[Palette.ROCKS[(i + if (side > 0) 1 else 0) % 2]]
+            .softBox(center, length / count - 0.018f, 0.06f, FLOOR - 0.02f, FLOOR + 0.045f, angle, 0.015f)
+    }
 }
 
 private fun ColoredMeshes.addBar(color: Color, from: Point, to: Point, width: Float, y0: Float, y1: Float, bevel: Float) {

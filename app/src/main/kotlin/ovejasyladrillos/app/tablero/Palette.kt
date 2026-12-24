@@ -101,6 +101,9 @@ internal object Palette {
     val GLASS = Color(0xFF3E6E8E)
     val WALL = Color(0xFFFFF0CF)
     val OUTLINE = Color(0xFFFFFBEF)
+    val GOLD = Color(0xFFF2B21B)
+    val GOLD_LIGHT = Color(0xFFFFD866)
+    val GOLD_DARK = Color(0xFFB87A10)
 }
 
 internal fun Color.darker(amount: Float = 0.3f): Color = lerp(this, Color.Black, amount)

@@ -5,6 +5,8 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import ovejasyladrillos.core.Achievement
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.PlayerHistory
 import ovejasyladrillos.core.PlayerStats
@@ -35,5 +37,14 @@ class SavedHistoryTest {
         SavedHistory(folder).add(game)
         assertEquals(listOf(game), load().games)
         assertEquals("{roto", File(folder, "historial.json.rota").readText())
+    }
+
+    @Test
+    fun `avisa lo nuevo una sola vez`() {
+        val history = SavedHistory(folder)
+        history.add(game)
+        assertEquals(News("a", level = 2, listOf(Achievement.FIRST_COLONY, Achievement.MINIMALIST)), history.news)
+        history.add(game.copy(id = "b", won = false))
+        assertNull(history.news)
     }
 }

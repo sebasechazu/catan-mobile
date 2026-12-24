@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.perfil.News
+import ovejasyladrillos.app.perfil.PrizePicture
+import ovejasyladrillos.app.perfil.label
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.GameCommand
@@ -442,7 +445,7 @@ internal fun OwnOfferDialog(view: PlayerGameView, names: List<String>, offer: Tr
 }
 
 @Composable
-internal fun GameOverDialog(match: Match, names: List<String>, onLeave: () -> Unit, onRematch: () -> Unit) {
+internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLeave: () -> Unit, onRematch: () -> Unit) {
     val points = match.finalPoints ?: return
     val winner = checkNotNull(match.view.winner)
     val order = points.indices.sortedWith(compareByDescending<Int> { it == winner }.thenByDescending { points[it] })
@@ -450,7 +453,8 @@ internal fun GameOverDialog(match: Match, names: List<String>, onLeave: () -> Un
     fun place(player: Int) = if (player == winner) 1 else 2 + points.indices.count { it != winner && points[it] > points[player] }
 
     GameDialog(if (winner == match.human) "¡Ganaste!" else "¡Ganó ${names[winner]}!") {
-        match.said?.let { Quote(it, names) }
+        // Van en el mismo lugar: las dos cosas no entran.
+        if (news != null) NewsLine(news) else match.said?.let { Quote(it, names) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             // El primero en el medio. De a dos no hay tercero.
             for (player in listOfNotNull(order[1], order[0], order.getOrNull(2))) {
@@ -477,6 +481,26 @@ internal fun GameOverDialog(match: Match, names: List<String>, onLeave: () -> Un
 }
 
 /** Lo que dice un rival, con su cara. */
+/** El nivel y los logros nuevos, con sus premios. */
+@Composable
+private fun NewsLine(news: News) {
+    val level = news.level?.let { "¡Subiste al nivel $it!" }
+    val achievements = news.achievements.takeIf { it.isNotEmpty() }?.let { list ->
+        (if (list.size == 1) "Logro nuevo: " else "Logros nuevos: ") + list.joinToString { it.label }
+    }
+    Row(
+        Modifier.width(470.dp).background(Ui.Green.copy(alpha = 0.3f), Ui.Shape).border(1.5.dp, Ui.Green, Ui.Shape).padding(horizontal = 10.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (achievement in news.achievements) PrizePicture(achievement, 30.dp)
+        Text(
+            listOfNotNull(level, achievements).joinToString(" "), Modifier.weight(1f, fill = false),
+            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp,
+        )
+    }
+}
+
 @Composable
 private fun Quote(said: Said, names: List<String>) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -81,6 +81,7 @@ fun App(settings: Settings, profile: Profile) {
                         playing = null
                     },
                     onFinish = history::add,
+                    news = history.news?.takeIf { it.gameId == match.id },
                     onRematch = { playing = Match.start(match.config, match.rivals) },
                 )
             }

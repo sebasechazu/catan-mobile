@@ -98,6 +98,7 @@ import ovejasyladrillos.app.tablero.LIGHT_TIME
 import ovejasyladrillos.app.tablero.ROBBER_TIME
 import ovejasyladrillos.app.tablero.ROLL_TIME
 import ovejasyladrillos.app.tablero.rememberBoardCameraState
+import ovejasyladrillos.app.perfil.News
 import ovejasyladrillos.app.tablero.humanSeat
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.FinishedGame
@@ -150,6 +151,7 @@ fun GameScreen(
     onLeave: () -> Unit,
     onRematch: () -> Unit = {},
     onFinish: (FinishedGame) -> Unit = {},
+    news: News? = null,
     lesson: Lesson? = null,
 ) {
     // Antes de dibujar nada: los colores se reparten según dónde se sienta la persona.
@@ -431,7 +433,7 @@ fun GameScreen(
         val discard = (view.phase as? Phase.Discard)?.pending?.get(me)?.takeIf { !isRolling }
         when {
             lesson != null && lesson.step == null -> LessonEnd(onLeave)
-            view.winner != null -> if (showEnd) GameOverDialog(match, names, onLeave, onRematch)
+            view.winner != null -> if (showEnd) GameOverDialog(match, names, news, onLeave, onRematch)
             discard != null -> DiscardDialog(view, names, discard, ::play)
             // Primero se ve llegar lo que se sacó.
             view.phase == Phase.ForcedTrade && view.activePlayer == me -> if (pending == null) GiveCardsDialog(match, names, ::play)
