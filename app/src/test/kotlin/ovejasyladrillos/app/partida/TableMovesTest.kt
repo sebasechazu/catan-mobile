@@ -51,6 +51,20 @@ class TableMovesTest {
     }
 
     @Test
+    fun `cobra un jugador por vez y cada uno suma cuando le llegan`() {
+        val (a, b) = Hex(0, 0) to Hex(1, 0)
+        val one = ResourceCounts.of(Resource.WOOL)
+        val two = ResourceCounts.of(Resource.WOOL, 2)
+        val sources = listOf(HexProduction(a, mapOf(0 to two, 1 to one)), HexProduction(b, mapOf(0 to one)))
+        val steps = steps(GameEvent.ResourcesProduced(mapOf(0 to one + two, 1 to one), sources = sources))
+        val mine = TableStep.Fly(List(2) { FlyingCard(null, 0, wool, a) } + FlyingCard(null, 0, wool, b))
+        assertEquals(listOf(TableStep.Light(listOf(a, b)), mine, TableStep.Fly(listOf(FlyingCard(null, 1, wool, a)))), steps)
+        val moves = TableMoves(1, steps)
+        assertEquals(listOf(3, 0, 0), (1..3).map { moves.after(it).arriving(0) })
+        assertEquals(listOf(1, 1, 0), (1..3).map { moves.after(it).arriving(1) })
+    }
+
+    @Test
     fun `si nadie cobra solo ruedan los dados`() {
         val roll = DiceRoll(3, 4)
         assertEquals(listOf<TableStep>(TableStep.Roll(roll)), steps(GameEvent.DiceRolled(0, roll), GameEvent.DiscardRequired(emptyMap())))

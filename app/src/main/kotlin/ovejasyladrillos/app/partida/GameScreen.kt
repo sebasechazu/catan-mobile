@@ -207,17 +207,20 @@ fun GameScreen(
     // Lo demás que se mueve en la mesa: los dados, lo que se cobra y las cartas que van y vienen.
     var movesDone by remember { mutableStateOf(match.moves?.id) }
     var step by remember { mutableStateOf<TableStep?>(null) }
+    // De qué jugada son los pasos que ya se vieron, y cuántos: cada ficha suma sus cartas cuando le llegan.
+    var stepsDone by remember { mutableStateOf(0 to 0) }
     var cardNotice by remember { mutableStateOf<PlaceNotice?>(null) }
     // Cada paso tiene el suyo: así el que termina no se ve de nuevo en el principio.
     var stepProgress by remember { mutableStateOf(Animatable(0f)) }
     var rolled by remember { mutableStateOf(match.moves?.id) }
     var lit by remember { mutableStateOf(emptyList<Hex>()) }
     val pending = match.moves?.takeIf { it.id != movesDone }
+    val arriving = pending?.let { if (it.id == stepsDone.first) it.after(stepsDone.second) else it }
     // Mientras ruedan los dados no se adelanta nada de lo que salió.
     val isRolling = pending != null && pending.id != rolled && pending.steps.any { it is TableStep.Roll }
     LaunchedEffect(match) {
         snapshotFlow { match.moves }.filterNotNull().filter { it.id != movesDone }.collect { moves ->
-            for (next in moves.steps) {
+            for ((i, next) in moves.steps.withIndex()) {
                 val progress = Animatable(0f)
                 stepProgress = progress
                 step = next
@@ -239,6 +242,7 @@ fun GameScreen(
                     }
                 }
                 progress.animateTo(1f, tween(time, easing = LinearEasing))
+                stepsDone = moves.id to i + 1
                 // Si se repitió un número hay otra tirada más adelante.
                 if (next === moves.steps.lastOrNull { it is TableStep.Roll }) rolled = moves.id
             }
@@ -357,7 +361,7 @@ fun GameScreen(
                 PlaceSign(sign, Modifier.align(Alignment.TopCenter))
                 val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal))
                 if (lesson != null) shownStep?.let { LessonPanel(lesson, it, Modifier.align(Alignment.BottomEnd).then(insets)) }
-                Seats(view, bubble.takeIf { lesson == null }, match.theft?.takeIf { it.id != arrived }, pending, award, detail, { detail = it }, insets)
+                Seats(view, bubble.takeIf { lesson == null }, match.theft?.takeIf { it.id != arrived }, arriving, award, detail, { detail = it }, insets)
                 flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { cameraState.camera }, { flight.value }, insets) }
                 val progress = stepProgress
                 when (val current = step) {
@@ -421,7 +425,7 @@ fun GameScreen(
         // El detalle de un jugador ocupa el lugar de las pestañas.
         val showTabs = detail == null
         SidePanel(cardsOpen, showTabs, atStart = true, name = "tus cartas", { cardsOpen = !cardsOpen }) {
-            MyCards(view, view.shownHand(pending)) { if (lesson == null) panel = Panel.Cards }
+            MyCards(view, view.shownHand(arriving)) { if (lesson == null) panel = Panel.Cards }
         }
         // En el tutorial ese lado es de la explicación.
         if (lesson == null) SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {

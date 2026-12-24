@@ -1,1 +1,1 @@
-Primera versión para jugar contra la compu.
+Al cobrar, las cartas salen de a un jugador por vez y ya no parpadean.

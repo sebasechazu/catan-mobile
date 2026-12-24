@@ -197,10 +197,10 @@ La compu juega partidas enteras sola, muy rápido y sin pantalla. Sirve para enc
 - [x] **C07. La compu también responde fuera de su turno.** (modos de juego §5)
     - **Éxito:** Descarta cuando sale un 7 y contesta ofertas.
     - **Fallo:** Si no tiene las cartas que le piden, rechaza la oferta y la partida sigue.
-- [ ] **C08. La compu juega bien y rápido.** (RF-21, diseño §6)
+- [x] **C08. La compu juega bien y rápido.** (RF-21, diseño §6)
     - **Éxito:** En 1.000 partidas de 4, una compu contra tres jugadores que eligen jugadas válidas al azar gana al menos el 80 %. En otras 1.000 contra tres con la estrategia simple del diseño, gana al menos el 35 %.
     - **Fallo:** Si una decisión tarda más de 2 s en el celular de referencia, la prueba falla. El tiempo en el servidor se prueba en O29.
-    - **Falta:** Ya gana lo que se pide. Falta medir cuánto tarda en un celular.
+    - **Medido:** En un Motorola Edge 50 Fusion, la peor de 80.790 decisiones tardó 11 ms (2026-12-24).
 
 ## 3. Online
 

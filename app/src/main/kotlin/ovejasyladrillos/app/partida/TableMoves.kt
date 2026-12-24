@@ -70,7 +70,10 @@ sealed interface TableStep {
 }
 
 /** Lo que se mueve sobre la mesa en una jugada, en orden y como lo ve la persona. [id] distingue dos jugadas iguales. */
-data class TableMoves(val id: Int, val steps: List<TableStep>)
+data class TableMoves(val id: Int, val steps: List<TableStep>) {
+    /** Lo que falta después de los primeros [done] pasos. */
+    fun after(done: Int): TableMoves = copy(steps = steps.drop(done))
+}
 
 /** Lo que se mueve con estos eventos, sin nada que [human] no pueda saber. El robo va aparte. */
 internal fun List<GameEvent>.tableSteps(human: Int): List<TableStep> = flatMap { event ->
@@ -80,14 +83,11 @@ internal fun List<GameEvent>.tableSteps(human: Int): List<TableStep> = flatMap {
             TableStep.Roll(event.roll),
             TableStep.Tell("Se repitió el ${event.roll.sum}: se tira de nuevo", R.drawable.pieza_dados),
         )
-        is GameEvent.ResourcesProduced -> listOf(
-            TableStep.Light(event.sources.map { it.hex }),
-            TableStep.Fly(
-                event.sources.flatMap { (hex, gains) ->
-                    gains.flatMap { (player, cards) -> cards.flying(null, player).map { it.copy(hex = hex) } }
-                },
-            ),
-        )
+        // Cobra un jugador por vez: si salen todas juntas se cruzan y no se ve de quién es cada carta.
+        is GameEvent.ResourcesProduced -> listOf(TableStep.Light(event.sources.map { it.hex })) +
+            event.sources.flatMap { (hex, gains) ->
+                gains.flatMap { (player, cards) -> cards.flying(null, player).map { it.copy(hex = hex) } }
+            }.groupBy { it.to }.values.map { TableStep.Fly(it) }
         else -> listOfNotNull(event.cardStep(human))
     }
 }.filterNot { it is TableStep.Fly && it.cards.isEmpty() || it is TableStep.Light && it.hexes.isEmpty() }
@@ -208,7 +208,8 @@ internal fun BoxScope.FlyingCards(
                     scaleX = 1f + rise * 0.3f
                     scaleY = scaleX
                     alpha = when {
-                        done == 0f -> if (place == 0) 1f else 0f
+                        // La que sale de una mano ya se ve antes de arrancar; las de la banca todavía no.
+                        done == 0f -> if (place == 0 && card.from != null) 1f else 0f
                         done == 1f -> 0f
                         // En la banca aparecen y desaparecen de a poco.
                         card.to == null -> ((1f - done) * 4).coerceAtMost(1f)
