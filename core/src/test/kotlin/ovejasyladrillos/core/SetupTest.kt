@@ -59,6 +59,12 @@ class SetupTest {
             state = state.placeAt(state.settlementSpots(state.activePlayer).last())
         }
         // Toca el desierto, el bosque (1,0) y el campo (0,1).
+        val events = state.playFull(GameCommand.BuildSettlement(2, Hex(0, 0).vertices[2])).events
+        val sources = events.filterIsInstance<GameEvent.ResourcesProduced>().single().sources
+        assertEquals(
+            setOf(HexProduction(Hex(1, 0), mapOf(2 to cards(wood = 1))), HexProduction(Hex(0, 1), mapOf(2 to cards(grain = 1)))),
+            sources.toSet(),
+        )
         state = state.placeAt(Hex(0, 0).vertices[2])
         assertEquals(cards(wood = 1, grain = 1), state.hand(2))
         assertEquals(19 * 5 - 2, state.bank.total.toInt())

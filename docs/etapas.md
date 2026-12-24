@@ -147,12 +147,12 @@ Referencia visual acordada: pantalla **5. Tablero y turno** de [maqueta-ovejas-y
 
 Secuencia continua, ágil y corta (se repite en todos los turnos, así que no debe frenar la partida):
 
-1. **Caída de los dados (~0,7–1 s):** al tirar (humano o compu), los dos dados caen y rebotan brevemente sobre el centro del tablero (con el sonido `dados.ogg`), sin alargar la animación.
+1. **Caída de los dados (~0,8 s, más ~1,2 s quietos para que se lea qué salió):** al tirar (humano o compu), los dos dados caen y rebotan brevemente en el aire, sobre una bandeja translúcida que flota por encima del centro del tablero y de sus piezas (con el sonido `dados.ogg`), sin alargar más la animación.
 2. **Subida a la barra (~0,25 s):** apenas frenan y muestran el resultado, se achican y pasan a su lugar en la barra superior.
 3. **Destaque de casillas (~0,4 s):** al llegar el resultado arriba, se iluminan los hexágonos cuyo número coincide (y laten sus fichas de número). Si uno está bloqueado por el ladrón, no produce.
 4. **Vuelo de cartas (~0,5 s):** desde la posición en pantalla de cada hexágono destacado (proyectada según el zoom actual, o desde el borde más cercano si quedó fuera de cámara) salen las cartas de recurso y vuelan hacia la posición actual del contador de cartas de cada jugador que cobra (en su esquina, punto 1), con el sonido `cobrar_recursos.ogg`, y al llegar se actualizan las cantidades (y tu mano si cobraste vos).
 
-*(Si sale un **7**, en lugar de los pasos 3 y 4 suena `siete.ogg` y la cola encadena en orden: descartes de quienes tengan más de 7 cartas, movimiento del ladrón y robo — puntos 6 y 8 — sin solapar pasos. Si se juega con Mazo de dados de 36 cartas en lugar de 2d6, el paso 1 muestra la carta que sale del mazo con la misma duración corta y después sigue igual.)*
+*(Si sale un **7**, en lugar de los pasos 3 y 4 suena `siete.ogg` y la cola encadena en orden: descartes de quienes tengan más de 7 cartas, movimiento del ladrón y robo — puntos 6 y 8 — sin solapar pasos. Si se juega con Mazo de dados de 36 cartas en lugar de 2d6, los dados ruedan igual y muestran lo que salió del mazo.)*
 
 ### 5. Que se note qué hay que colocar
 

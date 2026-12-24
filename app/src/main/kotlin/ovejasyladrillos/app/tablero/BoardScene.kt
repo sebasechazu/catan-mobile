@@ -15,7 +15,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -32,6 +34,7 @@ import io.github.sceneview.SceneScope
 import io.github.sceneview.SceneView
 import io.github.sceneview.loaders.MaterialLoader
 import io.github.sceneview.math.Position
+import io.github.sceneview.math.Scale
 import io.github.sceneview.node.Node
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
@@ -39,6 +42,9 @@ import io.github.sceneview.rememberMainLightNode
 import io.github.sceneview.rememberMaterialLoader
 import io.github.sceneview.rememberView
 import io.github.sceneview.texture.ImageTexture
+import kotlin.coroutines.coroutineContext
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -46,16 +52,20 @@ import ovejasyladrillos.app.R
 import ovejasyladrillos.app.partida.image
 import ovejasyladrillos.core.Board
 import ovejasyladrillos.core.Building
+import ovejasyladrillos.core.DiceRoll
 import ovejasyladrillos.core.EdgeId
 import ovejasyladrillos.core.Hex
 import ovejasyladrillos.core.Resource
 import ovejasyladrillos.core.VertexId
-import kotlin.coroutines.coroutineContext
-import kotlin.math.PI
-import kotlin.math.cos
 
 /** Lo que hay puesto sobre el tablero. */
 data class BoardPieces(val buildings: Map<VertexId, Building>, val roads: Map<EdgeId, Int>, val robber: Hex)
+
+/**
+ * Lo que está pasando sobre el tablero con una tirada: los dados que ruedan ([roll]) o los hexágonos que producen
+ * ([lit]). [progress] dice cuánto pasó, de 0 a 1.
+ */
+class BoardAction(val roll: DiceRoll? = null, val lit: List<Hex> = emptyList(), val progress: () -> Float = { 1f })
 
 /** El tablero en 3D. Lo que [preview] cambia de [pieces] se ve translúcido. No atiende toques: de eso se ocupa quien lo usa, con [BoardCamera.groundAt]. */
 @Composable
@@ -65,6 +75,7 @@ fun BoardScene(
     preview: BoardPieces?,
     spots: List<BoardTarget>,
     chosen: BoardTarget?,
+    action: BoardAction?,
     camera: BoardCamera,
     aspect: Float,
     modifier: Modifier = Modifier,
@@ -115,8 +126,9 @@ fun BoardScene(
     val invalidator = remember { RenderInvalidator() }
     // El agua, los barcos y las nubes se mueven todo el tiempo. Solo se dibuja a pleno cuando se mueve la cámara o el ladrón.
     var isLively by remember { mutableStateOf(false) }
-    LaunchedEffect(camera, pieces) {
+    LaunchedEffect(camera, pieces, action) {
         isLively = true
+        if (action != null) return@LaunchedEffect
         delay(LIVELY_TIME)
         isLively = false
     }
@@ -128,6 +140,40 @@ fun BoardScene(
         Animatable(0f).animateTo(1f, tween(ROBBER_TIME, easing = LinearEasing)) {
             val (point, height) = robberHop(from, to, value)
             robberFigure.moveTo(point, height)
+            invalidator.requestRender()
+        }
+    }
+    // Los dados se arman una sola vez; en cada tirada solo cambia cómo se mueven.
+    val dice by produceState<List<Pair<Map<Color, ReadyMesh>, Map<Color, ReadyMesh>>>?>(null) {
+        value = withContext(Dispatchers.Default) { List(2) { dieMeshes(it).ready() to dieShadow().ready() } }
+    }
+    val tray by produceState<List<Pair<Color, ReadyMesh>>?>(null) {
+        value = withContext(Dispatchers.Default) {
+            trayMeshes().let { (inside, edge) -> listOf(Palette.TRAY to inside.ready(), Palette.TRAY_EDGE to edge.ready()) }
+        }
+    }
+    val roll = action?.roll
+    val figures = remember(roll, action) { roll?.let(::DiceFigures) }
+    val currentCamera by rememberUpdatedState(camera)
+    LaunchedEffect(figures) {
+        if (figures == null) return@LaunchedEffect
+        snapshotFlow { action!!.progress() to currentCamera }.collect { (progress, camera) ->
+            figures.place(progress, camera, aspect)
+            figures.tray.zip(tray.orEmpty()) { node, (color, _) ->
+                (node as MeshNode).materialInstance.setSeeThrough(color.copy(alpha = color.alpha * trayAlpha(progress)))
+            }
+            invalidator.requestRender()
+        }
+    }
+    val lit = action?.lit.orEmpty()
+    val harvest by produceState<ReadyHarvest?>(null, lit) {
+        value = if (lit.isEmpty()) null else withContext(Dispatchers.Default) { readyHarvest(board, lit) }
+    }
+    val tokens = remember(harvest) { mutableListOf<Node>() }
+    LaunchedEffect(harvest, action) {
+        if (harvest == null || action == null) return@LaunchedEffect
+        snapshotFlow { action.progress() }.collect { progress ->
+            for (token in tokens) token.scale = Scale(tokenBeat(progress))
             invalidator.requestRender()
         }
     }
@@ -189,6 +235,45 @@ fun BoardScene(
             root.add(engine, materials, ready)
             robberFigure.attachShadow(root)
         }
+        MeshGroup(harvest) { root, ready ->
+            root.addChildNode(ready.rings.upload(engine, materials.createUnlitColorInstance(GLOW)))
+            val light = GLOW.copy(alpha = 0.5f)
+            root.addChildNode(ready.light.upload(engine, materials.createUnlitColorInstance(light).apply { setSeeThrough(light) }))
+            for (token in ready.tokens) {
+                val before = root.childNodes.toSet()
+                root.add(engine, materials, token.body)
+                root.addChildNode(token.label.upload(engine, materials.createImageInstance(labels)))
+                for (node in root.childNodes - before) {
+                    node.position = token.at
+                    tokens += node
+                }
+            }
+        }
+        if (figures != null) key(figures) {
+            MeshGroup(tray) { root, ready ->
+                for ((color, mesh) in ready) {
+                    val hidden = color.copy(alpha = 0f)
+                    val material = materials.createUnlitColorInstance(color).apply { setSeeThrough(hidden) }
+                    root.addChildNode(mesh.upload(engine, material).apply { setPriority(TRAY_PRIORITY) })
+                }
+                figures.tray = root.childNodes.toList()
+            }
+        }
+        if (figures != null) dice?.forEach { (body, shadow) ->
+            key(figures, body) {
+                MeshGroup(shadow) { root, ready ->
+                    root.add(engine, materials, ready)
+                    // Las sombras van sobre la bandeja.
+                    for (node in root.childNodes) (node as MeshNode).setPriority(TRAY_PRIORITY + 1)
+                    figures.shadows += root.childNodes.toList()
+                }
+                MeshGroup(body) { root, ready ->
+                    root.add(engine, materials, ready)
+                    figures.bodies += root.childNodes.toList()
+                    figures.place(action?.progress?.invoke() ?: 0f, camera, aspect)
+                }
+            }
+        }
         MeshGroup(marks?.spots) { root, ready -> root.add(engine, materials, ready) }
         MeshGroup(marks?.glow, onFrame = { glow, time ->
             glow.single().materialInstance.setSeeThrough(GLOW.copy(alpha = glowAlpha(time)))
@@ -244,6 +329,7 @@ internal val GLOW = Color(0xFFFFD21F)
 internal const val GLOW_PERIOD = 1.4f
 /** Después del tablero y de las marcas, que usan la prioridad normal (4). */
 private const val PREVIEW_PRIORITY = 5
+private const val TRAY_PRIORITY = 6
 private const val PREVIEW_ALPHA = 0.85f
 
 private class ReadyPieces(val placed: Map<Color, ReadyMesh>, val preview: Map<Color, ReadyMesh>?, val drop: ReadyDrop?)
@@ -293,6 +379,16 @@ private class ReadyBoard(
     val labels: ReadyMesh,
     val ports: ReadyMesh,
     val moving: List<ReadyPart>,
+)
+
+private class ReadyHarvest(val rings: ReadyMesh, val light: ReadyMesh, val tokens: List<ReadyToken>)
+
+private class ReadyToken(val at: Position, val body: Map<Color, ReadyMesh>, val label: ReadyMesh)
+
+private suspend fun readyHarvest(board: Board, hexes: List<Hex>) = ReadyHarvest(
+    harvestRings(hexes).ready(),
+    harvestLight(hexes).ready(),
+    looseTokens(board, hexes).map { ReadyToken(it.at, it.body.ready(), it.label.ready()) },
 )
 
 private class ReadyPart(val meshes: Map<Color, ReadyMesh>, val pose: (Float) -> Pose)
@@ -361,7 +457,7 @@ private fun <T : Any> SceneScope.MeshGroup(
 
 private fun Node.add(engine: Engine, materials: MaterialLoader, meshes: Map<Color, ReadyMesh>, alpha: Float = 1f) {
     for ((color, mesh) in meshes) {
-        if (color == Palette.CLOUD_SHADOW) {
+        if (color == Palette.CLOUD_SHADOW || color == Palette.SOFT_SHADOW) {
             // Con luz encima, una sombra tan suave aclara en vez de oscurecer.
             addChildNode(mesh.upload(engine, materials.createUnlitColorInstance(color).apply { setSeeThrough(color) }))
             continue

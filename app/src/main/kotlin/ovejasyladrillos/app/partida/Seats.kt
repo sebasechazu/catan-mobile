@@ -83,7 +83,7 @@ internal fun BoxScope.Seats(
     view: PlayerGameView,
     said: Said?,
     flying: Theft?,
-    moves: CardMoves?,
+    moves: TableMoves?,
     award: Award?,
     selected: Int?,
     onSelect: (Int?) -> Unit,

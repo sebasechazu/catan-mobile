@@ -17,7 +17,7 @@ internal fun GameEvent.CardStolen.seenBy(human: Int, names: List<String>, id: In
 internal fun Theft.notice() = PlaceNotice(listOf(resource?.image ?: R.drawable.pieza_ladron), text)
 
 /** Cuántas cartas se muestran en la ficha de [player]: las que están en camino, por un robo o en [moves], se suman al llegar. */
-internal fun PlayerGameView.shownCards(player: Int, flying: Theft?, moves: CardMoves? = null): Int =
+internal fun PlayerGameView.shownCards(player: Int, flying: Theft?, moves: TableMoves? = null): Int =
     players[player].handSize - (moves?.arriving(player) ?: 0) + when (player) {
         flying?.thief -> -1
         flying?.victim -> 1

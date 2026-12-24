@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.random.Random
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.CommandResult
 import ovejasyladrillos.core.DiceRoll
@@ -17,7 +18,6 @@ import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.SavedGame
 import ovejasyladrillos.core.SeededRng
 import ovejasyladrillos.core.viewFor
-import kotlin.random.Random
 
 /** Una partida de una persona contra la compu, en el celular. */
 class Match(start: GameState, private val rng: SeededRng) {
@@ -47,8 +47,8 @@ class Match(start: GameState, private val rng: SeededRng) {
     var theft by mutableStateOf<Theft?>(null)
         private set
 
-    /** Las cartas que se movieron en la última jugada que movió alguna. */
-    var moves by mutableStateOf<CardMoves?>(null)
+    /** Lo que se movió sobre la mesa en la última jugada que movió algo. */
+    var moves by mutableStateOf<TableMoves?>(null)
         private set
 
     /** El último premio que cambió de manos. */
@@ -83,8 +83,8 @@ class Match(start: GameState, private val rng: SeededRng) {
             event.award(human, names, id = (award?.id ?: 0) + 1)?.let { award = it }
             event.describe(names, human, active)?.let(log::add)
         }
-        val steps = result.events.cardSteps(human)
-        if (steps.isNotEmpty()) moves = CardMoves((moves?.id ?: 0) + 1, steps)
+        val steps = result.events.tableSteps(human)
+        if (steps.isNotEmpty()) moves = TableMoves((moves?.id ?: 0) + 1, steps)
         banter.after(result.events, active, state.players.indices.map(state::totalPoints))?.let { said = it }
         lastSounds = result.events.flatMap { it.sounds }.distinct()
         if (log.size > MAX_LOG) log.removeRange(0, log.size - MAX_LOG)

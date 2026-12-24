@@ -3,12 +3,16 @@ package ovejasyladrillos.app.partida
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
@@ -77,17 +81,23 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.BoardAction
 import ovejasyladrillos.app.tablero.BoardCameraState
 import ovejasyladrillos.app.tablero.BoardTarget
+import ovejasyladrillos.app.tablero.DICE_COLORS
 import ovejasyladrillos.app.tablero.InteractiveBoard
+import ovejasyladrillos.app.tablero.LIGHT_TIME
 import ovejasyladrillos.app.tablero.ROBBER_TIME
+import ovejasyladrillos.app.tablero.ROLL_TIME
 import ovejasyladrillos.app.tablero.rememberBoardCameraState
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameEvent
+import ovejasyladrillos.core.Hex
 import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.Resource
+import ovejasyladrillos.core.ResourceCounts
 import ovejasyladrillos.core.Rules
 
 /** Lo que espera la compu antes de cada jugada, para que se pueda seguir lo que hace. */
@@ -162,27 +172,41 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         }
     }
 
-    // Las demás cartas: las que se cambian, se descartan, se compran o se juegan.
+    // Lo demás que se mueve en la mesa: los dados, lo que se cobra y las cartas que van y vienen.
     var movesDone by remember { mutableStateOf(match.moves?.id) }
-    var step by remember { mutableStateOf<CardStep?>(null) }
+    var step by remember { mutableStateOf<TableStep?>(null) }
     var cardNotice by remember { mutableStateOf<PlaceNotice?>(null) }
-    val stepProgress = remember { Animatable(0f) }
+    // Cada paso tiene el suyo: así el que termina no se ve de nuevo en el principio.
+    var stepProgress by remember { mutableStateOf(Animatable(0f)) }
+    var rolled by remember { mutableStateOf(match.moves?.id) }
+    var lit by remember { mutableStateOf(emptyList<Hex>()) }
+    val pending = match.moves?.takeIf { it.id != movesDone }
+    // Mientras ruedan los dados no se adelanta nada de lo que salió.
+    val isRolling = pending != null && pending.id != rolled && pending.steps.any { it is TableStep.Roll }
     LaunchedEffect(match) {
         snapshotFlow { match.moves }.filterNotNull().filter { it.id != movesDone }.collect { moves ->
             for (next in moves.steps) {
-                stepProgress.snapTo(0f)
+                val progress = Animatable(0f)
+                stepProgress = progress
                 step = next
                 val time = when (next) {
-                    is CardStep.Fly -> next.cards.flightTime()
-                    is CardStep.Show -> {
+                    is TableStep.Roll -> ROLL_TIME
+                    is TableStep.Light -> {
+                        lit = next.hexes
+                        LIGHT_TIME
+                    }
+                    is TableStep.Fly -> next.cards.flightTime()
+                    is TableStep.Show -> {
                         val text = GameEvent.DevCardPlayed(next.player, next.card).describe(names, me, next.player)
                         cardNotice = text?.let { PlaceNotice(emptyList(), it.text) }
                         SHOW_TIME
                     }
                 }
-                stepProgress.animateTo(1f, tween(time, easing = LinearEasing))
+                progress.animateTo(1f, tween(time, easing = LinearEasing))
+                if (next is TableStep.Roll) rolled = moves.id
             }
             step = null
+            lit = emptyList()
             cardNotice = null
             movesDone = moves.id
         }
@@ -243,14 +267,14 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         }
     }
 
-    val spots = remember(view, building) { view.spots(building) }
+    val spots = remember(view, building, isRolling) { if (isRolling) emptyList() else view.spots(building) }
     val pieces = remember(view.buildings, view.roads, view.robber) { view.pieces() }
     val preview = remember(pieces, chosen) { chosen?.let(view::piecesWith) }
     val notice = remember(view, spots, chosen) { view.placeNotice(spots, chosen) }
 
     Box(Modifier.fillMaxSize().background(Ui.Bar)) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(match, prompt(view, names, building), cameraState) { panel = Panel.Leave }
+            TopBar(match, if (isRolling) "Tirando los dados" else prompt(view, names, building), isRolling, cameraState) { panel = Panel.Leave }
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 InteractiveBoard(
                     board = view.board,
@@ -261,15 +285,24 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                     cameraState = cameraState,
                     onChoose = { chosen = it },
                     modifier = Modifier.fillMaxSize(),
+                    action = remember(step, lit) {
+                        val progress = stepProgress
+                        val roll = (step as? TableStep.Roll)?.roll
+                        val isLight = step is TableStep.Light
+                        if (roll == null && lit.isEmpty()) null
+                        else BoardAction(roll, lit) { if (roll != null || isLight) progress.value else 1f }
+                    },
                 )
                 PlaceSign(award?.notice() ?: notice ?: theftNotice ?: cardNotice, Modifier.align(Alignment.TopCenter))
                 val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, match.moves?.takeIf { it.id != movesDone }, award, detail, { detail = it }, insets)
-                flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { flight.value }, insets) }
+                Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, pending, award, detail, { detail = it }, insets)
+                flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { cameraState.camera }, { flight.value }, insets) }
+                val progress = stepProgress
                 when (val current = step) {
-                    is CardStep.Fly -> FlyingCards(current.cards, view, { stepProgress.value }, insets)
-                    is CardStep.Show -> ShownCard(current, view, { stepProgress.value }, insets)
-                    null -> Unit
+                    is TableStep.Fly -> FlyingCards(current.cards, view, { cameraState.camera }, { progress.value }, insets)
+                    is TableStep.Show -> ShownCard(current, view, { progress.value }, insets)
+                    // Eso pasa en el tablero mismo.
+                    is TableStep.Roll, is TableStep.Light, null -> Unit
                 }
             }
             // Los botones que se van bajan y los nuevos suben.
@@ -312,7 +345,7 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                             for (piece in Piece.entries) BuildCost(piece, view.whyNot(piece))
                             MainButton("Cancelar", ifCurrent { building = false }, primary = false)
                         }
-                        else -> Actions(match, { play(it) }, ifCurrent { building = true }, { panel = it })
+                        else -> Actions(match, isRolling, { play(it) }, ifCurrent { building = true }, { panel = it })
                     }
                 }
             }
@@ -321,7 +354,7 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         // El detalle de un jugador ocupa el lugar de las pestañas.
         val showTabs = detail == null
         SidePanel(cardsOpen, showTabs, atStart = true, name = "tus cartas", { cardsOpen = !cardsOpen }) {
-            MyCards(view) { panel = Panel.Cards }
+            MyCards(view, view.hand - (pending?.arrivingCards(me) ?: ResourceCounts.NONE)) { panel = Panel.Cards }
         }
         SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {
             Label("Jugadas")
@@ -329,7 +362,7 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         }
 
         val offer = view.tradeOffer
-        val discard = (view.phase as? Phase.Discard)?.pending?.get(me)
+        val discard = (view.phase as? Phase.Discard)?.pending?.get(me)?.takeIf { !isRolling }
         when {
             view.winner != null -> if (showEnd) GameOverDialog(match, names, onLeave, onRematch)
             discard != null -> DiscardDialog(view, names, discard, ::play)
@@ -392,7 +425,7 @@ private fun prompt(view: PlayerGameView, names: List<String>, building: Boolean)
 
 /** Quién juega, qué se espera y los botones que no son jugadas. */
 @Composable
-private fun TopBar(match: Match, text: String, cameraState: BoardCameraState, onLeave: () -> Unit) {
+private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: BoardCameraState, onLeave: () -> Unit) {
     val view = match.view
     Row(
         Modifier
@@ -419,9 +452,16 @@ private fun TopBar(match: Match, text: String, cameraState: BoardCameraState, on
             color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         // Los dados del turno anterior no dicen nada en este.
-        if (view.hasRolled) match.lastRoll?.let {
-            Die(it.first, 28.dp, Color.White)
-            Die(it.second, 28.dp, Color(0xFFD9382E))
+        AnimatedVisibility(
+            view.hasRolled && !isRolling && match.lastRoll != null,
+            enter = fadeIn(tween(120)) + scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), initialScale = 0.5f),
+            exit = ExitTransition.None,
+        ) {
+            val roll = match.lastRoll ?: return@AnimatedVisibility
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Die(roll.first, 28.dp, DICE_COLORS[0])
+                Die(roll.second, 28.dp, DICE_COLORS[1])
+            }
         }
         val close = cameraState.camera.isClose
         MainButton(
@@ -435,14 +475,14 @@ private fun TopBar(match: Match, text: String, cameraState: BoardCameraState, on
 
 /** Las jugadas del turno. Las que ahora no se pueden hacer quedan apagadas. */
 @Composable
-private fun RowScope.Actions(match: Match, play: (GameCommand) -> Unit, onBuild: () -> Unit, open: (Panel) -> Unit) {
+private fun RowScope.Actions(match: Match, isRolling: Boolean, play: (GameCommand) -> Unit, onBuild: () -> Unit, open: (Panel) -> Unit) {
     val view = match.view
     val me = view.player
     val myTurn = view.activePlayer == me && view.phase == Phase.Turn && view.tradeOffer == null
-    val canAct = myTurn && view.hasRolled
+    val canAct = myTurn && view.hasRolled && !isRolling
     val canBuild = canAct && Piece.entries.any { view.whyNot(it) == null }
     val size = Modifier.weight(1f).widthIn(max = 142.dp)
-    val roll = match.lastRoll?.takeIf { view.hasRolled }?.sum?.toString()
+    val roll = match.lastRoll?.takeIf { view.hasRolled && !isRolling }?.sum?.toString()
     MainButton("Tirar", { play(GameCommand.RollDice(me)) }, size, myTurn && !view.hasRolled, icon = R.drawable.icono_dados, badge = roll)
     val buildSize = if (canBuild) size.glowing("Te alcanza para construir") else size
     MainButton("Construir", onBuild, buildSize, canAct, color = Ui.Green, icon = R.drawable.icono_construir)
@@ -578,16 +618,16 @@ private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: (
 }
 
 @Composable
-private fun ColumnScope.MyCards(view: PlayerGameView, onDevCards: () -> Unit) {
+private fun ColumnScope.MyCards(view: PlayerGameView, hand: ResourceCounts, onDevCards: () -> Unit) {
     val devCards = view.devCards.size + view.newDevCards.size
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Label("Mis cartas")
-        Text("${view.hand.total}", color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 15.sp)
+        Text("${hand.total}", color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 15.sp)
     }
     for (row in Resource.entries.chunked(2)) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (resource in row) {
-                val count = view.hand[resource]
+                val count = hand[resource]
                 HandCard(count, "$count ${resource.label}", resource.color) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Image(painterResource(resource.image), null, Modifier.weight(1f, fill = false).size(62.dp))

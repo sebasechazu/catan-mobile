@@ -114,6 +114,36 @@ class MeshBuilder {
         flatPolygon(convexHull(meshes.flatMap { mesh -> mesh.vertices.map { it.position.shadowAt(y) } }), y)
     }
 
+    /** Cubo centrado en el origen, con los bordes redondeados. [half] es medio lado. */
+    fun roundedCube(half: Float, radius: Float) = apply {
+        val inner = half - radius
+        val steps = List(CUBE_STEPS + 1) { -half + radius * it / CUBE_STEPS } + List(CUBE_STEPS + 1) { inner + radius * it / CUBE_STEPS }
+        val axes = listOf(Float3(1f, 0f, 0f), Float3(0f, 1f, 0f), Float3(0f, 0f, 1f))
+        for (side in 0 until 6) {
+            val out = axes[side / 2] * (if (side % 2 == 0) 1f else -1f)
+            val right = axes[(side / 2 + 1) % 3]
+            val up = cross(out, right)
+            val first = vertices.size
+            for (v in steps) for (u in steps) {
+                val p = out * half + right * u + up * v
+                val core = Float3(p.x.coerceIn(-inner, inner), p.y.coerceIn(-inner, inner), p.z.coerceIn(-inner, inner))
+                val normal = normalize(p - core)
+                vertices += Geometry.Vertex(core + normal * radius, normal, uvCoordinate = Float2(0f, 0f))
+            }
+            val row = steps.size
+            for (j in 0 until row - 1) for (i in 0 until row - 1) {
+                val a = first + j * row + i
+                indices += listOf(a, a + 1, a + row, a + 1, a + row + 1, a + row)
+            }
+        }
+    }
+
+    /** Punto de un dado: un disco apoyado en la cara que mira hacia [out], corrido [spot] del medio. */
+    fun pip(out: Float3, right: Float3, spot: Point, half: Float, radius: Float) = apply {
+        val up = cross(out, right)
+        slab(circle(Point(0f, 0f), radius, 16), out * half + right * spot.x + up * spot.z, right, up, 0.012f)
+    }
+
     /** Mancha plana con la forma [outline], que se tiene que ver entera desde el origen. */
     fun blob(outline: List<Point>, y: Float) = apply {
         val first = vertices.size
@@ -127,6 +157,15 @@ class MeshBuilder {
         for (i in outline.indices) {
             val (from, to) = first + i to first + (i + 1) % outline.size
             indices += if (isClockwise) listOf(middle, to, from) else listOf(middle, from, to)
+        }
+    }
+
+    /** Franja plana entre dos contornos de la misma cantidad de puntos, uno adentro del otro. */
+    fun band(inside: List<Point>, outside: List<Point>, y: Float) = apply {
+        val below = Float3(0f, y - 1f, 0f)
+        for (i in inside.indices) {
+            val j = (i + 1) % inside.size
+            face(listOf(inside[i], outside[i], outside[j], inside[j]).map { Float3(it.x, y, it.z) }, below)
         }
     }
 
@@ -238,6 +277,7 @@ class MeshBuilder {
         }
 
         private const val CORNER_STEPS = 5
+        private const val CUBE_STEPS = 4
 
         /** Hexágono con la punta hacia arriba. */
         fun hexagon(center: Point, radius: Float): List<Point> = circle(center, radius, 6, (PI / 6).toFloat())

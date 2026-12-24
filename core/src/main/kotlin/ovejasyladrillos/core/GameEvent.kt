@@ -19,12 +19,17 @@ public sealed interface GameEvent {
     @SerialName("diceRolled")
     public data class DiceRolled(val player: Int, val roll: DiceRoll) : GameEvent
 
-    /** [unpaid] son los recursos que nadie cobró porque la banca no alcanzaba. */
+    /**
+     * [sources] dice de dónde salió cada carta: suman lo mismo que [gains]. Están todos los hexágonos que
+     * producían, también los que no le dieron nada a nadie. [unpaid] son los recursos que nadie cobró porque la
+     * banca no alcanzaba.
+     */
     @Serializable
     @SerialName("resourcesProduced")
     public data class ResourcesProduced(
         val gains: Map<Int, ResourceCounts>,
         val unpaid: Set<Resource> = emptySet(),
+        val sources: List<HexProduction> = emptyList(),
     ) : GameEvent
 
     @Serializable
@@ -120,3 +125,7 @@ public sealed interface GameEvent {
 
 @Serializable
 public enum class TradeCloseReason { WITHDRAWN, REPLACED, ALL_REJECTED, TURN_ENDED, NOT_ENOUGH_CARDS }
+
+/** Lo que le dio el hexágono [hex] a cada jugador en un cobro. */
+@Serializable
+public data class HexProduction(val hex: Hex, val gains: Map<Int, ResourceCounts>)

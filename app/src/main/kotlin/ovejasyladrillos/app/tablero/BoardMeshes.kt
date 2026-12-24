@@ -69,7 +69,7 @@ fun labelMesh(board: Board): MeshBuilder = MeshBuilder().apply {
     }
 }
 
-private fun ColoredMeshes.addToken(center: Point, radius: Float, y0: Float, y1: Float) {
+internal fun ColoredMeshes.addToken(center: Point, radius: Float, y0: Float, y1: Float) {
     this[Palette.TOKEN].lathe(
         center,
         listOf(radius to y0, radius to y1 - 0.025f, radius * 0.96f to y1 - 0.006f, radius * 0.9f to y1, 0.001f to y1),
@@ -114,6 +114,6 @@ internal fun Random.around(count: Int, radius: Float, spread: Float): List<Point
     Point((cos(a) * r).toFloat(), (sin(a) * r).toFloat())
 }
 
-private const val TOKEN_RADIUS = 0.29f
-private const val TOKEN_TOP = GROUND + 0.08f
-private val TOKEN_OFFSET = Point(0f, 0.12f)
+internal const val TOKEN_RADIUS = 0.29f
+internal const val TOKEN_TOP = GROUND + 0.08f
+internal val TOKEN_OFFSET = Point(0f, 0.12f)

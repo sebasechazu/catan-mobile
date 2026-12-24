@@ -42,7 +42,11 @@ class ProductionTest {
         assertEquals(ResourceCounts.NONE, result.state.hand(1))
         assertEquals(1, result.state.bank.wool)
         assertEquals(
-            GameEvent.ResourcesProduced(mapOf(0 to cards(grain = 1)), setOf(Resource.WOOL)),
+            GameEvent.ResourcesProduced(
+                mapOf(0 to cards(grain = 1)),
+                setOf(Resource.WOOL),
+                result.state.board.tiles.map { it.hex }.filter { it == wool || it == grain }.map { hex -> HexProduction(hex, if (hex == grain) mapOf(0 to cards(grain = 1)) else emptyMap()) },
+            ),
             result.events.last(),
         )
     }
@@ -57,6 +61,37 @@ class ProductionTest {
         assertEquals(cards(wool = 1), state.hand(1))
         assertEquals(0, state.bank.wool)
     }
+
+    @Test
+    fun `el cobro dice de que hexagono sale cada carta`() {
+        val result = midGame().beforeRoll()
+            .city(0, wool.vertices[0])
+            .settlement(0, grain.vertices[3])
+            .settlement(1, wool.vertices[2])
+            .playFull(GameCommand.RollDice(0), dice(2, 2))
+        assertEquals(
+            mapOf(wool to mapOf(0 to cards(wool = 2), 1 to cards(wool = 1)), grain to mapOf(0 to cards(grain = 1))),
+            result.sources(),
+        )
+    }
+
+    @Test
+    fun `si la banca no alcanza salen solo las cartas que se pagan`() {
+        val result = midGame().beforeRoll()
+            .give(2, cards(wool = 18))
+            .city(1, wool.vertices[2])
+            .playFull(GameCommand.RollDice(0), dice(2, 2))
+        assertEquals(mapOf(1 to cards(wool = 1)), result.sources()[wool])
+    }
+
+    @Test
+    fun `el hexagono del ladron no figura y los que no le dan a nadie si`() {
+        val result = midGame().beforeRoll().copy(robber = wool).playFull(GameCommand.RollDice(0), dice(2, 2))
+        assertEquals(mapOf(grain to emptyMap()), result.sources())
+    }
+
+    private fun CommandResult.Accepted.sources() =
+        events.filterIsInstance<GameEvent.ResourcesProduced>().single().sources.associate { it.hex to it.gains }
 
     @Test
     fun `M10 el mazo de dados tiene las 36 combinaciones`() {

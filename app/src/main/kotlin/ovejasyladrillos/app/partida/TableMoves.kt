@@ -18,20 +18,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.sin
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.BoardCamera
+import ovejasyladrillos.app.tablero.CARD_HEIGHT
+import ovejasyladrillos.app.tablero.center
 import ovejasyladrillos.core.DevCard
+import ovejasyladrillos.core.DiceRoll
 import ovejasyladrillos.core.GameEvent
+import ovejasyladrillos.core.Hex
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.Resource
 import ovejasyladrillos.core.ResourceCounts
-import kotlin.math.PI
-import kotlin.math.sin
 
 /** Lo que se ve de una carta que vuela. */
 sealed interface CardFace {
@@ -42,38 +49,59 @@ sealed interface CardFace {
     data object Development : CardFace
 }
 
-/** Una carta que va de un jugador a otro. Sin jugador, es la banca, en el medio del tablero. */
-data class FlyingCard(val from: Int?, val to: Int?, val face: CardFace)
+/** Una carta que va de un jugador a otro. Sin jugador, es la banca, en el medio del tablero. Si es un cobro, sale de [hex]. */
+data class FlyingCard(val from: Int?, val to: Int?, val face: CardFace, val hex: Hex? = null)
 
-sealed interface CardStep {
+sealed interface TableStep {
+    /** Los dados que ruedan. Con el mazo de dados también: ruedan y muestran lo que salió del mazo. */
+    data class Roll(val roll: DiceRoll) : TableStep
+
+    /** Se iluminan los hexágonos que producen. */
+    data class Light(val hexes: List<Hex>) : TableStep
+
     /** Varias cartas a la vez. Las que hacen el mismo camino van en fila. */
-    data class Fly(val cards: List<FlyingCard>) : CardStep
+    data class Fly(val cards: List<FlyingCard>) : TableStep
 
     /** Un jugador muestra la carta de desarrollo que juega. */
-    data class Show(val player: Int, val card: DevCard) : CardStep
+    data class Show(val player: Int, val card: DevCard) : TableStep
 }
 
-/** Lo que pasa con las cartas en una jugada, como lo ve la persona. [id] distingue dos jugadas iguales. */
-data class CardMoves(val id: Int, val steps: List<CardStep>)
+/** Lo que se mueve sobre la mesa en una jugada, en orden y como lo ve la persona. [id] distingue dos jugadas iguales. */
+data class TableMoves(val id: Int, val steps: List<TableStep>)
 
-/** Las cartas que se mueven con estos eventos, sin nada que [human] no pueda saber. El robo va aparte. */
-internal fun List<GameEvent>.cardSteps(human: Int): List<CardStep> = mapNotNull { event ->
+/** Lo que se mueve con estos eventos, sin nada que [human] no pueda saber. El robo va aparte. */
+internal fun List<GameEvent>.tableSteps(human: Int): List<TableStep> = flatMap { event ->
+    when (event) {
+        is GameEvent.DiceRolled -> listOf(TableStep.Roll(event.roll))
+        is GameEvent.ResourcesProduced -> listOf(
+            TableStep.Light(event.sources.map { it.hex }),
+            TableStep.Fly(
+                event.sources.flatMap { (hex, gains) ->
+                    gains.flatMap { (player, cards) -> cards.flying(null, player).map { it.copy(hex = hex) } }
+                },
+            ),
+        )
+        else -> listOfNotNull(event.cardStep(human))
+    }
+}.filterNot { it is TableStep.Fly && it.cards.isEmpty() || it is TableStep.Light && it.hexes.isEmpty() }
+
+private fun GameEvent.cardStep(human: Int): TableStep? = let { event ->
     when (event) {
         is GameEvent.BankTraded ->
-            CardStep.Fly(event.gave.flying(event.player, null) + event.got.flying(null, event.player))
-        is GameEvent.TradeCompleted -> CardStep.Fly(
+            TableStep.Fly(event.gave.flying(event.player, null) + event.got.flying(null, event.player))
+        is GameEvent.TradeCompleted -> TableStep.Fly(
             event.terms.activeGives.flying(event.active, event.rival) + event.terms.activeGets.flying(event.rival, event.active),
         )
-        is GameEvent.CardsDiscarded -> CardStep.Fly(event.cards.flying(event.player, null, hidden = event.player != human))
-        is GameEvent.DevCardBought -> CardStep.Fly(listOf(FlyingCard(null, event.player, CardFace.Development)))
-        is GameEvent.DevCardPlayed -> CardStep.Show(event.player, event.card)
-        is GameEvent.YearOfPlentyTaken -> CardStep.Fly(event.cards.flying(null, event.player))
-        is GameEvent.MonopolyTaken -> CardStep.Fly(
+        is GameEvent.CardsDiscarded -> TableStep.Fly(event.cards.flying(event.player, null, hidden = event.player != human))
+        is GameEvent.DevCardBought -> TableStep.Fly(listOf(FlyingCard(null, event.player, CardFace.Development)))
+        is GameEvent.DevCardPlayed -> TableStep.Show(event.player, event.card)
+        is GameEvent.YearOfPlentyTaken -> TableStep.Fly(event.cards.flying(null, event.player))
+        is GameEvent.MonopolyTaken -> TableStep.Fly(
             event.taken.flatMap { (victim, count) -> ResourceCounts.of(event.resource, count).flying(victim, event.player) },
         )
         else -> null
     }
-}.filter { it !is CardStep.Fly || it.cards.isNotEmpty() }
+}
 
 private fun ResourceCounts.flying(from: Int?, to: Int?, hidden: Boolean = false): List<FlyingCard> =
     Resource.entries.flatMap { resource ->
@@ -81,8 +109,15 @@ private fun ResourceCounts.flying(from: Int?, to: Int?, hidden: Boolean = false)
     }
 
 /** Cuántas cartas de recurso le están llegando a [player]: en su ficha se suman recién cuando llegan. */
-internal fun CardMoves.arriving(player: Int): Int = steps.filterIsInstance<CardStep.Fly>()
+internal fun TableMoves.arriving(player: Int): Int = steps.filterIsInstance<TableStep.Fly>()
     .sumOf { step -> step.cards.count { it.to == player && it.face is CardFace.OfResource } }
+
+/** Las que le están llegando a [player], de las que se sabe qué son. */
+internal fun TableMoves.arrivingCards(player: Int): ResourceCounts = steps.filterIsInstance<TableStep.Fly>()
+    .flatMap { it.cards }
+    .filter { it.to == player }
+    .mapNotNull { (it.face as? CardFace.OfResource)?.resource }
+    .fold(ResourceCounts.NONE) { sum, resource -> sum + ResourceCounts.of(resource) }
 
 /** Con más cartas que estas en el mismo camino, las que sobran no se dibujan. */
 private const val MAX_IN_LINE = 5
@@ -93,7 +128,7 @@ private const val LINE_GAP = 0.14f
 
 /** Las cartas que se dibujan, cada una con su lugar en la fila. */
 private fun List<FlyingCard>.inLine(): List<Pair<FlyingCard, Int>> =
-    groupBy { it.from to it.to }.values.flatMap { line -> line.take(MAX_IN_LINE).mapIndexed { i, card -> card to i } }
+    groupBy { Triple(it.from, it.to, it.hex) }.values.flatMap { line -> line.take(MAX_IN_LINE).mapIndexed { i, card -> card to i } }
 
 /** Lo que tardan en llegar todas, en milisegundos. */
 internal fun List<FlyingCard>.flightTime(): Int = (CARD_TIME * lineLength()).toInt()
@@ -104,9 +139,18 @@ private fun List<FlyingCard>.lineLength(): Float = 1 + LINE_GAP * (inLine().maxO
 internal fun List<FlyingCard>.progressOf(place: Int, progress: Float): Float =
     (progress * lineLength() - LINE_GAP * place).coerceIn(0f, 1f)
 
-/** Las cartas que van de una esquina a otra, o al medio, según [progress], de 0 a 1. No reciben toques. */
+/**
+ * Las cartas que van de una esquina a otra, o al medio, según [progress], de 0 a 1. Las de un cobro salen de donde se
+ * ve su hexágono con [camera], o del borde más cercano si quedó afuera. No reciben toques.
+ */
 @Composable
-internal fun BoxScope.FlyingCards(cards: List<FlyingCard>, view: PlayerGameView, progress: () -> Float, modifier: Modifier = Modifier) {
+internal fun BoxScope.FlyingCards(
+    cards: List<FlyingCard>,
+    view: PlayerGameView,
+    camera: () -> BoardCamera,
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+) {
     val seats = corners(view.players.size, view.player)
     val line = remember(cards) { cards.inLine() }
     Layout({ for ((card, _) in line) CardFaceImage(card.face) }, modifier.matchParentSize().padding(10.dp)) { measurables, constraints ->
@@ -120,11 +164,20 @@ internal fun BoxScope.FlyingCards(cards: List<FlyingCard>, view: PlayerGameView,
                     return when (corner?.isStart) { null -> 0.5f; true -> 0f; false -> 1f } * width to
                         when (corner?.isTop) { null -> 0.5f; true -> 0f; false -> 1f } * height
                 }
-                val (startX, startY) = spot(card.from)
                 val (endX, endY) = spot(card.to)
                 // Las que van y las que vienen se abren para lados distintos, así no se chocan.
                 val side = if ((card.from ?: -1) < (card.to ?: -1)) 1f else -1f
+                // El tablero ocupa todo el lugar, y las cartas un poco menos.
+                val board = coordinates?.parentLayoutCoordinates
+                val inset = coordinates?.positionInParent() ?: Offset.Zero
                 placeable.placeWithLayer(0, 0) {
+                    val seen = card.hex?.takeIf { board != null }?.let {
+                        camera().screenAt(it.center, CARD_HEIGHT, board!!.size.width, board.size.height) - inset
+                    }
+                    val (startX, startY) = seen?.let {
+                        (it.x - placeable.width / 2f).coerceIn(0f, (constraints.maxWidth - placeable.width).toFloat()) to
+                            (it.y - placeable.height / 2f).coerceIn(0f, (constraints.maxHeight - placeable.height).toFloat())
+                    } ?: spot(card.from)
                     val done = cards.progressOf(place, progress())
                     val t = FastOutSlowInEasing.transform(done)
                     // A mitad de camino se levanta y se agranda, como si pasara por encima de la mesa.
@@ -179,7 +232,7 @@ private const val LEAVING = 0.86f
 
 /** La carta de desarrollo que juega un jugador: sale boca abajo de su esquina y se da vuelta en el medio. */
 @Composable
-internal fun BoxScope.ShownCard(step: CardStep.Show, view: PlayerGameView, progress: () -> Float, modifier: Modifier = Modifier) {
+internal fun BoxScope.ShownCard(step: TableStep.Show, view: PlayerGameView, progress: () -> Float, modifier: Modifier = Modifier) {
     val corner = corners(view.players.size, view.player).getValue(step.player)
     // La cara cambia cuando la carta queda de canto.
     val isFaceUp by remember(step) { derivedStateOf { progress() > TURNED / 2 } }
