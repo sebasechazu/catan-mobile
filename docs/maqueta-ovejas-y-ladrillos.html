@@ -484,13 +484,13 @@
               <!-- Compact player avatars around the board (tap for details) -->
               <div id="board-seats" class="absolute inset-y-0 left-0 right-0 z-20 pointer-events-none transition-all duration-200"></div>
 
-              <!-- Top compact banner: placement prompt (idea 5) or robber/event toast (idea 6) -->
+              <!-- Top compact banner: placement prompt (etapa 1.5, punto 5) or robber/event toast (etapa 1.5, punto 6) -->
               <div id="board-notice" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-30 pointer-events-auto"></div>
 
-              <!-- Animated dice stage over board center (idea 3) -->
+              <!-- Animated dice stage over board center (etapa 1.5, punto 3) -->
               <div id="dice-stage" class="hidden absolute inset-0 z-25 pointer-events-none flex items-center justify-center"></div>
 
-              <!-- Flying resource / stolen cards layer (ideas 4 & 6) -->
+              <!-- Flying resource / stolen cards layer (etapa 1.5, puntos 4 y 6) -->
               <div id="fly-layer" class="absolute inset-0 z-25 pointer-events-none overflow-hidden"></div>
 
               <!-- Duelo en la isla: fichas de comercio y tirada doble -->
@@ -2930,7 +2930,7 @@
             const [pl0, pl1, pl2, pl3] = curPlayers(pal);
             const hPos = (q, r) => ({ x: R3 * Math.sqrt(3) * (q + r / 2), z: R3 * 1.5 * r });
 
-            // Animated hopping robber (idea 6)
+            // Animated hopping robber (etapa 1.5, punto 6)
             if (state.robberAnim) {
               const ra = state.robberAnim;
               const u = Math.min(1, (performance.now() - ra.start) / ra.dur);
@@ -2944,7 +2944,7 @@
               cone3d(rx, 15 + hopY, rz, 6.5, 9, '#1e293b', w, h, drawList, 5);
             }
 
-            // 3D Ports: wooden pier + gently bobbing boat + readable sign (idea 7)
+            // 3D Ports: wooden pier + gently bobbing boat + readable sign (etapa 1.5, punto 7)
             const PORT_RES_COL = { WOOD: '#2d6a4f', WOOL: '#74c69d', GRAIN: '#f4c430', BRICK: '#c85a32', ORE: '#94a3b8' };
             BEGINNER_PORTS.forEach((pt, idx) => {
               const c = hPos(pt.landHex.q, pt.landHex.r);

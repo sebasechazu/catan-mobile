@@ -141,6 +141,8 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - **Cámara fija** (el jugador no la rota).
 - **Zoom:** doble toque acerca **~2×** centrado en esa zona; pellizcar con dos dedos acerca o aleja de a poco, hasta **3×**; arrastrar mueve el tablero dentro de límites; otro doble toque (o botón "ver todo") vuelve a la vista completa.
 - **Cartas y chat en paneles que se esconden** a los costados del tablero.
+- **Jugadores alrededor del tablero:** una ficha compacta en cada esquina, con el detalle al tocarla.
+- **Jugadas animadas y cortas:** dados, cobro, construcciones, ladrón, robo y comercio. Los rivales de la compu tienen avatar y frases propias. Detalle en la [etapa 1.5](etapas.md#etapa-15-interfaz-de-la-partida).
 - **Paletas (2 curadas):** estándar vibrante y daltónica (**Okabe-Ito**), con 6 colores de jugador para elegir en cada una:
   - **Estándar:** rojo `#e11d48`, azul `#2563eb`, verde `#16a34a`, ámbar `#f59e0b`, violeta `#9333ea` y turquesa `#06b6d4`.
   - **Daltónica:** naranja `#d55e00`, azul `#0072b2`, verde `#009e73`, rosa `#cc79a7`, ámbar `#e69f00` y celeste `#56b4e9`.

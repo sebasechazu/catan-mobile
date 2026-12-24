@@ -1,14 +1,15 @@
 # Etapas de la primera versión
 
-Última actualización: 2026-12-23
+Última actualización: 2026-12-24
 
 Orden para construir la v1 de a partes, empezando por jugar contra la compu sin internet. No cambia el alcance ni las reglas: solo reparte lo que ya está en [requisitos.md](requisitos.md), [pantallas.md](pantallas.md) y [plan-de-tests.md](plan-de-tests.md). No tiene fechas.
 
 | Etapa | Qué se puede jugar al terminarla | Requisitos | Pruebas |
 |---|---|---|---|
 | [0. Pruebas técnicas](#etapa-0-pruebas-técnicas) | Nada todavía: se comprueba que lo más riesgoso funciona | — | — |
-| [1. Primera partida](#etapa-1-primera-partida) | Una partida completa contra la compu, de 3 o 4, sin internet | 10 | 40 |
-| [2. Juego completo sin internet](#etapa-2-juego-completo-sin-internet) | También *Duelo en la isla*, con reglas caseras, tutorial, niveles y logros | 12 | 14 |
+| [1. Primera partida](#etapa-1-primera-partida) | Una partida completa contra la compu, de 3 o 4, sin internet | 8 | 38 |
+| [1.5. Interfaz de la partida](#etapa-15-interfaz-de-la-partida) | La misma partida, con los jugadores alrededor del tablero y las jugadas animadas | 1 | 1 |
+| [2. Juego completo sin internet](#etapa-2-juego-completo-sin-internet) | También *Duelo en la isla*, con reglas caseras, tutorial, niveles y logros, y se publica el primer APK | 13 | 15 |
 | [3. En vivo con amigos](#etapa-3-en-vivo-con-amigos) | Partidas online en vivo, con amigos y compu mezclados | 17 | 26 |
 | [4. En vivo completo](#etapa-4-en-vivo-completo) | Lo mismo, con chat, pausa y ranking | 3 | 5 |
 | [5. Por turnos](#etapa-5-por-turnos) | Partidas de 24 horas por turno, con avisos al celular | 11 | 10 |
@@ -35,7 +36,7 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 - **Región:** cuánto tarda una jugada desde Argentina con todo en `us-central1`. Se confirma antes de crear el Firestore definitivo, porque después no se puede cambiar.
 
 **Necesita antes:**
-- La clave para firmar la app, creada y con copia de respaldo fuera de GitHub. Tiene que ser siempre la misma desde el primer APK.
+- Para la prueba de Google, la clave para firmar la app. Se crea al cerrar la [etapa 2](#etapa-2-juego-completo-sin-internet), así que esa prueba se hace después de crearla y antes de empezar la 3. Las demás no la necesitan.
 - Firebase en el plan pago (Blaze), con tarjeta y la alerta de \$1, porque Cloud Run lo pide. Ahí se registra la app con su identificador, `com.ovejasyladrillos`, y el SHA-1 de la clave. Google no deja repetir esa combinación en dos proyectos: si el de esta etapa es solo de prueba, hay que quitarla de ahí antes de registrarla en el definitivo.
 - Un celular con Android 9 y 3 GB de RAM, o lo más parecido que se consiga, para medir el rendimiento.
 
@@ -45,49 +46,167 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Al terminarla:** entrás como invitado, elegís 3 o 4 jugadores y jugás una partida entera contra la compu, en modo avión si querés. Si cerrás la app, la partida se puede seguir después.
 
-**Requisitos (10):** RF-01, RF-13, RF-16, RF-17, RF-22, RF-26, RF-28, RF-41, RNF-02, RNF-04.
+**Requisitos (8):** RF-01, RF-13, RF-16, RF-17, RF-26, RF-28, RNF-02, RNF-04.
 
 **Pantallas:** inicio como invitado, principal con compu rápida y la partida guardada, crear partida, tablero y turno, comercio, y un final simple con las posiciones.
 
-**Pruebas que la cierran (40):**
+**Pruebas que la cierran (38):**
 - Motor: M01 a M32.
-- Compu contra compu: C02, C03, C04, C05, C07, C08.
-- A mano: A02, A13.
+- Compu contra compu: C02, C03, C04, C05, C07.
+- A mano: A13.
 
 **Se adelanta:**
-- Requisitos: los dos tipos de dados con 3 y 4 jugadores (RF-14), las ofertas contra la compu (RF-19), la calidad de la compu y su velocidad en el celular (RF-21), RF-11 de 3 y 4 jugadores, comerciar y construir combinados (RF-15), la compu que comercia (RF-20), la partida guardada en la pantalla principal (RF-23), el panel de cartas (RF-29), entrar como invitado (RF-30), los símbolos en las piezas (RNF-07) y el rendimiento de RNF-11.
-- Pruebas: A01 en modo avión, A03 sin el chat, C01 con 3 y 4 jugadores y sin reglas caseras, C06 sin lo de partidas por turnos, y lo de rendimiento de A14.
+- Requisitos: los dos tipos de dados con 3 y 4 jugadores (RF-14), las ofertas contra la compu (RF-19), la calidad de la compu (RF-21), RF-11 de 3 y 4 jugadores, comerciar y construir combinados (RF-15), la compu que comercia (RF-20), la partida guardada en la pantalla principal (RF-23), el panel de cartas (RF-29), entrar como invitado (RF-30) y los símbolos en las piezas (RNF-07).
+- Pruebas: A01 en modo avión, A03 sin el chat, C01 con 3 y 4 jugadores y sin reglas caseras, C06 sin lo de partidas por turnos, y de C08, cuánto gana la compu.
 
 **Necesita antes:**
-- La etapa 0.
+- De la etapa 0, el tablero 3D.
 - De la lista de [assets/README.md](../assets/README.md): las cartas, incluidas Gran Ruta y Gran Ejército, los recursos y las piezas que hay que rehacer, y el icono de la app. El tablero y las piezas en 3D se arman por código ([decisión 0002](decisiones/0002-motor-3d.md)).
-- El flujo de GitHub Actions que compila, corre las pruebas del motor, firma con el keystore guardado en los secretos de GitHub y publica el APK en Releases (RF-41). Desde la etapa 2 necesita también `google-services.json`, que no está en el repositorio ([arquitectura](arquitectura.md#secretos-de-github-actions)). En esta etapa sale como **versión de prueba** (*pre-release*) y no se les pasa a los amigos: todavía no avisa de versiones nuevas ni asegura conservar los datos.
 
-**Estado (2026-12-24):** se juega entera, con M01 a M32, C02 a C05, C07 y A13 cumplidas. Queda pendiente:
-- Animar los turnos de la compu (RF-22, A02), junto con los dados y las demás animaciones.
-- Medir en un celular cuánto tarda cada decisión de la compu (C08).
-- Crear la clave de firma y publicar el primer APK (RF-41).
+**Estado (2026-12-24):** se juega entera, con M01 a M32, C02 a C05, C07 y A13 cumplidas. Mientras se desarrolla, el juego se prueba en la computadora: la firma, el APK publicado y las mediciones en el celular se hacen al cerrar la [etapa 2](#etapa-2-juego-completo-sin-internet).
+
+## Etapa 1.5. Interfaz de la partida
+
+**Al terminarla:** la partida contra la compu se siente como un juego de mesa: los rivales están alrededor del tablero, cada uno con su cara y sus frases, y se ve lo que hace cada jugador. No cambia las reglas ni cómo juega la compu.
+
+Cada punto está definido en el [detalle](#1-jugadores-alrededor-del-tablero) de abajo. La referencia visual es la pantalla 5 de la [maqueta](maqueta-ovejas-y-ladrillos.html).
+
+**Requisitos (1):** RF-22.
+
+**Orden de trabajo:**
+
+| | Qué se hace | Cómo es hoy |
+|---|---|---|
+| 1 | **Jugadores alrededor del tablero**, con 3 y 4 jugadores. Va primero porque las cartas vuelan hacia esas fichas | Los rivales son una lista en el panel de la izquierda |
+| 2 | **Rivales personalizados** | Los tres usan el mismo robot |
+| 3 y 4 | **Dados y cobro de recursos** | Los dados aparecen en la barra de arriba y solo cambian las cantidades |
+| 5 | **Que se note qué hay que colocar** | Una línea de texto arriba y marcas blancas en el tablero |
+| 6 | **Ladrón y robo** | El ladrón salta de golpe y el robo solo figura en el panel de jugadas, que empieza cerrado |
+| 7 | **Puertos con vida** | Un círculo con texto chico, como "2:1 Lana" |
+| 8 | **Las demás animaciones y el ambiente** | Casi no hay |
+
+**Pantallas:** tablero y turno. Los avatares de los rivales van también en crear partida y en el final.
+
+**Pruebas que la cierran (1):**
+- A mano: A02.
+
+**Se adelanta:**
+- Requisitos: los sonidos de las jugadas que se animan (RNF-05).
+- Pruebas: A03 sin el chat, con las fichas en las esquinas.
+
+**Queda para después:** las esquinas de *Duelo en la isla* se hacen en la etapa 2, junto con ese modo, y los avatares en el lobby, en la 3.
+
+**Necesita antes:**
+- La partida de la etapa 1, que ya se juega entera.
+- Pasar a la app los avatares de los rivales, que ya están listos en [assets/README.md](../assets/README.md#avatares). Los sonidos ya están en la app.
+- Las frases de Yorch, Turco y Gushtavo, que faltan escribir. Solo frenan los globitos.
+
+**Para tener en cuenta en todos los puntos:** no hay scroll, los paneles no tapan el tablero, y lo que se repite en cada turno es corto.
+
+### 1. Jugadores alrededor del tablero
+
+Referencia visual acordada: pantalla **5. Tablero y turno** de [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) (probar con 4 jugadores y con el momento *Duelo en la isla*).
+
+- **Ubicación en las esquinas del tablero (horizontal):**
+  - **4 jugadores:** rivales en arriba-izquierda, arriba-derecha y abajo-izquierda; jugador local en abajo-derecha.
+  - **3 jugadores:** rivales en arriba-izquierda y arriba-derecha; jugador local en abajo-derecha (abajo-izquierda libre).
+  - **2 jugadores (*Duelo en la isla*):** rival en arriba-izquierda (deja arriba-centro libre para las fichas de comercio) y jugador local en abajo-derecha. Los neutrales no ocupan esquina.
+- **Ficha compacta (prioriza espacio para el tablero):**
+  - Avatar circular con borde del color del jugador y su símbolo (`● ▲ ■ ◆`) cuando está activo.
+  - Solo lo esencial a la vista: nombre corto, **puntos visibles** y **cantidad de cartas** (con ícono de mazo).
+  - Anillo/borde destacado en quien tiene el turno activo.
+- **Detalle al tocar:**
+  - Al tocar cualquier jugador se abre una tarjeta flotante anclada a su esquina (sin cortarse en el borde de la pantalla) con: rol, puntos visibles, cartas en mano, caballeros jugados, caminos construidos, cantidad de cartas de desarrollo y premios (*Gran Ruta* / *Gran Ejército*).
+  - Se cierra tocando fuera de la tarjeta, tocando de nuevo al jugador o con el botón de cerrar.
+- **Relación con los paneles retráctiles:**
+  - El panel izquierdo queda solo para **Mis cartas** (se quita la lista de jugadores).
+  - El panel derecho mantiene **Chat / últimas jugadas**.
+  - Ambos paneles arrancan cerrados para despejar el tablero; al abrir cualquiera de los dos, el tablero y las fichas de ese lado se corren hacia adentro para no quedar tapados.
+- **Conexión con otros puntos:** la ficha de cada jugador (en especial su contador de cartas) pasa a ser el destino de las cartas que vuelan al cobrar recursos (punto 4) y al robar con el ladrón (punto 6).
+
+### 2. Rivales personalizados
+
+- **Alcance:** identidad visual y frases características para **Yorch**, **Turco** y **Gushtavo**. No cambian las reglas ni la estrategia de la IA (todos usan el mismo motor de juego).
+- **Avatares propios:** usan las imágenes ya generadas en `assets/avatares/` (`avatar_yorch.png`, `avatar_turco.png`, `avatar_gushtavo.png`, ver [assets/README.md](../assets/README.md#avatares)) en las fichas de las esquinas, crear partida, lobby y podio.
+- **Frases al jugar:**
+  - En su turno dicen una frase corta con personalidad propia, mostrada en un globito breve junto a su avatar (punto 1).
+  - El globito dura unos segundos y se va solo, sin frenar el ritmo de la partida ni tapar el tablero (y sin bloquear los toques).
+  - **Por escribir más adelante:** el listado de frases de cada uno (por ejemplo: al arrancar turno o tirar dados, al construir, al mover el ladrón/robar, al comerciar y al ganar/perder), con variedad para que no se repitan seguido.
+
+### 3 y 4. Dados y cobro de recursos
+
+Secuencia continua, ágil y corta (se repite en todos los turnos, así que no debe frenar la partida):
+
+1. **Caída de los dados (~0,7–1 s):** al tirar (humano o compu), los dos dados caen y rebotan brevemente sobre el centro del tablero (con el sonido `dados.ogg`), sin alargar la animación.
+2. **Subida a la barra (~0,25 s):** apenas frenan y muestran el resultado, se achican y pasan a su lugar en la barra superior.
+3. **Destaque de casillas (~0,4 s):** al llegar el resultado arriba, se iluminan los hexágonos cuyo número coincide (y laten sus fichas de número). Si uno está bloqueado por el ladrón, no produce.
+4. **Vuelo de cartas (~0,5 s):** desde cada hexágono destacado salen las cartas de recurso y vuelan hacia el contador de cartas de cada jugador que cobra (en su esquina, punto 1), con el sonido `cobrar_recursos.ogg`, y al llegar se actualizan las cantidades (y tu mano si cobraste vos).
+
+*(Si se juega con Mazo de dados de 36 cartas en lugar de 2d6, el paso 1 muestra la carta que sale del mazo con la misma duración corta y después sigue igual con los pasos 2–4.)*
+
+### 5. Que se note qué hay que colocar
+
+- **Cartelito compacto arriba:** muestra la imagen de la pieza que corresponde (`poblado.png`, `camino.png`, `ciudad.png` o `ladron.png`, ya listas en `assets/piezas/`) junto con un texto corto (*"Colocá un poblado"*, *"Colocá un camino"*, *"Mejorá a ciudad"*, *"Mové al ladrón"*).
+- **Marcas en el tablero:** los lugares válidos se muestran con marcas luminosas que laten suave (evitando renderizar decenas de piezas 3D a la vez para no ensuciar el mapa ni bajar de 30 FPS).
+- **Vista previa al tocar:** al tocar un lugar válido, recién ahí se apoya la pieza 3D translúcida en el tablero para confirmar con **Poner acá** / **Mover acá** o **Cancelar** (sensación de apoyar la ficha en la mesa antes de soltarla).
+
+### 6. Mostrar al ladrón y el robo
+
+- **Movimiento del ladrón (~0,6 s):** en lugar de teletransportarse, el ladrón da 2 o 3 saltitos rápidos sobre el tablero hasta el nuevo hexágono (como mover un peón con la mano), acompañado del sonido `mover_ladron.ogg`.
+- **Vuelo de la carta robada (~0,5 s):** sale una carta desde la esquina del jugador robado hacia la esquina de quien roba (con `robo.ogg`).
+  - Para los demás jugadores vuela siempre boca abajo (dorso).
+  - Para quien roba y para el robado, muestra brevemente el recurso robado antes de sumarse/restarse.
+- **Aviso breve arriba (~2 s):** un cartelito corto en la parte superior para no chocar con los globitos de frases de los rivales (punto 2): *"Yorch le robó a Turco"*, o con el recurso si estás involucrado (*"Le robaste 1 arcilla a Turco"* / *"Yorch te robó 1 lana"*). La mecánica de reglas no cambia.
+
+### 7. Puertos con vida
+
+- **Diseño 3D por código:** muelle corto de madera con un **botecito 3D** que se balancea suavemente en el agua (en línea con [assets/README.md](../assets/README.md#tablero-y-piezas-3d), sin necesidad de generar imágenes de un comerciante).
+- **Cartel claro:** junto al puerto, un cartel bien legible con `3:1` o `2:1` y el ícono del recurso (usando los PNG de `assets/recursos/`).
+
+### 8. Más animaciones y sensación de juego de mesa
+
+Las animaciones de esta lista son cortas (menos de 0,5 s; los dados, el cobro y el ladrón tienen sus propios tiempos, más arriba) para no trabar la partida, y sirven también para dar ritmo a los turnos de la compu (RF-22).
+
+**Jugada por jugada:**
+- **Construir (camino, poblado, ciudad):** la pieza baja desde arriba con sensación de peso y un ligero rebote al apoyarse en el tablero (`construir_madera.ogg` / `construir_piedra.ogg`). Al mejorar un poblado a ciudad, el poblado se retira y cae la ciudad en su lugar.
+- **Comerciar:** las cartas cruzan rápido entre las esquinas de los jugadores involucrados (o entre el jugador y la banca), con `comercio.ogg`.
+- **Descarte por un 7:** las cartas descartadas salen de la esquina de quien descarta y se van hacia el centro (`descarte.ogg`).
+- **Cartas de desarrollo:** al comprar, sale una carta boca abajo hacia el jugador; al jugar (Caballero, Abundancia, Monopolio, Carreteras), se muestra brevemente dada vuelta en el centro (`carta_desarrollo.ogg`).
+- **Gran Ruta / Gran Ejército:** destello corto en la ficha del jugador que la toma + aviso breve arriba.
+- **Cambio de turno:** pulso suave en el borde activo del siguiente jugador (`terminar_turno.ogg`).
+
+**Toques de mesa y ambiente (para que se sienta físico y no una seguidilla seca de eventos):**
+- **Física y tacto:** rebote natural en la caída de los dados (punto 3), peso/asentamiento al apoyar piezas y elevación suave de las cartas al seleccionarlas en la mano.
+- **Ambiente vivo y liviano:** movimiento sutil del agua alrededor de la isla, balanceo suave de los botecitos en los puertos y nubes pasajeras lentas o sombras suaves sobre el tablero (siempre cuidando mantener 30 FPS o más en el celular de referencia, RNF-11).
+
+---
 
 ## Etapa 2. Juego completo sin internet
 
 **Al terminarla:** está todo lo que se puede jugar sin internet: *Duelo en la isla*, reglas caseras, tutorial, reglamento, estadísticas, niveles y logros. Es una buena versión para pasarles a los amigos, porque la app ya avisa cuando hay una más nueva.
 
-**Requisitos (12):** RF-11, RF-14, RF-15, RF-24, RF-25, RF-42, RNF-03, RNF-05, RNF-06, RNF-07, RNF-09, RNF-11.
+**Requisitos (13):** RF-11, RF-14, RF-15, RF-24, RF-25, RF-41, RF-42, RNF-03, RNF-05, RNF-06, RNF-07, RNF-09, RNF-11.
 
-**Pantallas:** se completan crear partida, comercio y fin de partida para jugar contra la compu. Se suman *Duelo en la isla* en el tablero, el tutorial, el reglamento, la configuración, el perfil local y el aviso de versión nueva.
+**Pantallas:** se completan crear partida, comercio y fin de partida para jugar contra la compu. Se suman *Duelo en la isla* en el tablero (con sus [esquinas](#1-jugadores-alrededor-del-tablero)), el tutorial, el reglamento, la configuración, el perfil local y el aviso de versión nueva.
 
-**Pruebas que la cierran (14):**
+**Pruebas que la cierran (15):**
 - Motor: M33 a M39.
-- Compu contra compu: C01.
+- Compu contra compu: C01, C08.
 - A mano: A04, A05, A06, A09, A10, A14.
 
 **Se adelanta:**
 - Requisitos: estadísticas (RF-36) y logros con sus premios (RF-39) de lo jugado en el celular, fin de partida con datos curiosos y revancha contra la compu (RF-27), avatar y color en el perfil local (RF-31) y nivel con lo jugado en el celular (RF-38).
 - Pruebas: O18 y O20 sin lo online, y los datos curiosos y la revancha offline de A08.
 
+**Al final de la etapa, con el juego ya completo:**
+1. Crear la clave de firma, con una copia de respaldo fuera de GitHub. Tiene que ser siempre la misma desde el primer APK.
+2. Publicar el primer APK en Releases con el flujo de GitHub Actions, que compila, corre las pruebas del motor, firma y publica (RF-41). El flujo ya está armado: falta cargar la clave en los secretos de GitHub y sumarle `google-services.json` ([arquitectura](arquitectura.md#secretos-de-github-actions)).
+3. Medir en el celular cuánto tarda la compu en decidir (C08) y si el tablero anda fluido con todas las animaciones (A14).
+4. Publicar una segunda versión y comprobar que se actualiza sin perder datos (A09), antes de pasársela a los amigos.
+
 **Necesita antes:**
-- La etapa 1.
-- Los efectos de sonido y los avatares de esa misma lista. Los tres diseños de piezas que dan los logros se arman por código.
+- Las etapas 1 y 1.5.
+- Los avatares de [assets/README.md](../assets/README.md#avatares), que ya están listos. Los tres diseños de piezas que dan los logros se arman por código.
 - El proyecto de Firebase, por ahora para publicar `latest.json` y para Crashlytics. `latest.json` sale ya con todos sus campos, incluida `protocolVersion` ([formato](arquitectura.md#latestjson)), para que estas versiones entiendan la actualización obligatoria de la etapa 3.
 - Migraciones de la base local desde esta versión, que es la primera que se reparte.
 
@@ -97,7 +216,7 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Requisitos (17):** RF-02, RF-03, RF-04, RF-09, RF-21, RF-27, RF-30, RF-31, RF-32, RF-36, RF-38, RF-39, RF-40, RF-44, RF-45, RNF-01, RNF-08.
 
-**Pantallas:** entrar con Google, elegir nombre de usuario, lobby (incluida la revancha online), amigos y solicitudes, eliminar cuenta, reloj de turno, descarte con cuenta regresiva, abandonar, y espectador sin chat.
+**Pantallas:** entrar con Google, elegir nombre de usuario, lobby (incluida la revancha online y los avatares de los rivales de la compu), amigos y solicitudes, eliminar cuenta, reloj de turno, descarte con cuenta regresiva, abandonar, y espectador sin chat.
 
 **Pruebas que la cierran (26):**
 - Motor: M40, M41.

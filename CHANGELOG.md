@@ -36,7 +36,8 @@
 - Pantallas como la maqueta: cartas y jugadas en paneles que se esconden, barra de arriba, botones de colores y **Construir** marcando los lugares en el tablero. Nada necesita scroll.
 - El tablero se arma en segundo plano: abrir una partida ya no congela la pantalla varios segundos.
 - Icono de la app.
-- Ideas para la interfaz (`docs/ideas-interfaz.md`) y avatares pendientes para cada rival de la compu.
+- Avatares propios para cada rival de la compu.
+- Etapa 1.5 (`docs/etapas.md`) con las 8 mejoras de interfaz de la partida, definidas en detalle. RF-22 y A02 pasan de la etapa 1 a esta.
 - Pruebas automáticas en GitHub con cada pull request, y publicación del APK firmado como versión de prueba al subir una etiqueta `v*`.
 - Identificador de la app (`com.ovejasyladrillos`), secretos de GitHub Actions y lo que necesita la etapa 0 (Firebase en el plan pago y un celular modesto).
 
@@ -45,7 +46,8 @@
 - La pausa pide 2 humanos conectados, y a los 7 días se puede seguir sin quien no vuelve.
 - La experiencia que pasa del tope diario queda pendiente en vez de perderse.
 - La compu también se mide contra una estrategia simple.
-- El primer APK (etapa 1) es solo de prueba, y RF-14, RF-19 y RF-21 se cierran en etapas posteriores.
+- La clave de firma, el primer APK (RF-41) y las mediciones en el celular (C08) pasan al final de la etapa 2.
+- RF-14, RF-19 y RF-21 se cierran en etapas posteriores.
 - El tablero y las piezas en 3D se arman por código, sin modelos generados aparte.
 - Al vincular Google, el invitado conserva toda su experiencia, sus logros y sus estadísticas, sin tope y una sola vez.
 - Jugar solo contra la compu es siempre sin internet y sin el bono de online.
