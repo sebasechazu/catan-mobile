@@ -240,19 +240,33 @@ private fun ResourceChoice(selected: Resource?, onSelect: (Resource) -> Unit) {
 }
 
 @Composable
-internal fun TradeDialog(view: PlayerGameView, names: List<String>, onDismiss: () -> Unit, play: (GameCommand) -> Unit) {
+internal fun TradeDialog(
+    view: PlayerGameView,
+    names: List<String>,
+    onDismiss: () -> Unit,
+    play: (GameCommand) -> Unit,
+    /** En el tutorial, lo que hay que ofrecer. */
+    hint: String? = null,
+    allows: (GameCommand) -> Boolean = { true },
+) {
     var withBank by remember { mutableStateOf(false) }
     GameDialog("Comerciar", onDismiss, header = {
         Choice("Con jugadores", !withBank, { withBank = false }, color = Ui.Blue)
         Spacer(Modifier.width(6.dp))
         Choice("Con la banca", withBank, { withBank = true }, color = Ui.Blue)
     }) {
-        if (withBank) BankTrade(view, play) else PlayersTrade(view, names, play)
+        if (withBank) BankTrade(view, play) else PlayersTrade(view, names, play, hint, allows)
     }
 }
 
 @Composable
-private fun PlayersTrade(view: PlayerGameView, names: List<String>, play: (GameCommand) -> Unit) {
+private fun PlayersTrade(
+    view: PlayerGameView,
+    names: List<String>,
+    play: (GameCommand) -> Unit,
+    hint: String?,
+    allows: (GameCommand) -> Boolean,
+) {
     val rivals = view.players.indices - view.player
     var to by remember { mutableStateOf(rivals.toSet()) }
     Row(
@@ -260,18 +274,19 @@ private fun PlayersTrade(view: PlayerGameView, names: List<String>, play: (GameC
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Para:", Modifier.weight(1f), color = Ui.Faded, fontWeight = FontWeight.Bold)
+        Text(hint ?: "Para:", Modifier.weight(1f), color = if (hint != null) Ui.Accent else Ui.Faded, fontWeight = FontWeight.Bold)
         if (rivals.size == 1) Text(names[rivals.single()], color = Color.White, fontWeight = FontWeight.Black)
         else for (rival in rivals) {
             Choice(names[rival], rival in to, { to = if (rival in to) to - rival else to + rival }, color = Ui.Blue)
         }
     }
     TermsPicker(view, ResourceCounts.NONE, ResourceCounts.NONE) { give, get, valid ->
+        val command = GameCommand.OfferTrade(view.player, give, get, to)
         MainButton(
             "Enviar oferta",
-            { play(GameCommand.OfferTrade(view.player, give, get, to)) },
+            { play(command) },
             Modifier.weight(1f),
-            enabled = valid && to.isNotEmpty(),
+            enabled = valid && to.isNotEmpty() && allows(command),
             color = Ui.Blue,
         )
     }

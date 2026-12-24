@@ -16,12 +16,13 @@ import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.ResourceCounts
+import ovejasyladrillos.core.Rng
 import ovejasyladrillos.core.SavedGame
 import ovejasyladrillos.core.SeededRng
 import ovejasyladrillos.core.viewFor
 
-/** Una partida de una persona contra la compu, en el celular. */
-class Match(start: GameState, private val rng: SeededRng) {
+/** Una partida de una persona contra la compu, en el celular. Con [script], los rivales hacen lo que dice y no piensan. */
+class Match(start: GameState, private val rng: Rng, private val script: ((GameState) -> GameCommand?)? = null) {
     /** Trae las cartas de todos: la pantalla solo tiene que mirar [view]. */
     private var state by mutableStateOf(start)
 
@@ -105,6 +106,7 @@ class Match(start: GameState, private val rng: SeededRng) {
      * Si a la persona le piden cartas que no tiene, se rechaza solo: no hay nada que pueda aceptar.
      */
     fun nextCommand(): GameCommand? {
+        if (script != null) return script.invoke(state)
         val waiting = state.waitingFor
         askedForMore()?.let { return it }
         if (state.tradeOffer != null && state.activePlayer != human && human in waiting) return null
@@ -117,7 +119,8 @@ class Match(start: GameState, private val rng: SeededRng) {
         return if (view.hand.covers(thread.terms.activeGets)) null else GameCommand.RejectTrade(human, offer.id, human)
     }
 
-    fun toJson(): String = SavedGame(state, rng.state).toJson()
+    /** Solo para las partidas que se pueden retomar: las del tutorial no se guardan. */
+    fun toJson(): String = SavedGame(state, (rng as SeededRng).state).toJson()
 
     companion object {
         const val HUMAN = "Vos"

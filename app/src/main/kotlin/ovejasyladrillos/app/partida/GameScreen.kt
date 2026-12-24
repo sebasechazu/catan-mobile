@@ -84,6 +84,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.reglamento.RulesButton
+import ovejasyladrillos.app.tutorial.Lesson
+import ovejasyladrillos.app.tutorial.LessonButton
+import ovejasyladrillos.app.tutorial.LessonEnd
+import ovejasyladrillos.app.tutorial.LessonPanel
+import ovejasyladrillos.app.tutorial.LessonStep
 import ovejasyladrillos.app.tablero.BoardAction
 import ovejasyladrillos.app.tablero.BoardCameraState
 import ovejasyladrillos.app.tablero.BoardTarget
@@ -134,8 +139,16 @@ private data class BarState(val building: Boolean, val chosen: BoardTarget?) {
     val kind: Int get() = if (chosen != null) 2 else if (building) 1 else 0
 }
 
+/** La partida. Con [lesson] es la del tutorial, que no se guarda y solo deja hacer lo que pide cada paso. */
 @Composable
-fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -> Unit, onRematch: () -> Unit) {
+fun GameScreen(
+    match: Match,
+    saved: SavedMatch?,
+    isPaused: Boolean,
+    onLeave: () -> Unit,
+    onRematch: () -> Unit = {},
+    lesson: Lesson? = null,
+) {
     val view = match.view
     val me = view.player
     val names = view.players.map { it.id }
@@ -152,8 +165,12 @@ fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -
     val paused by rememberUpdatedState(isPaused)
 
     fun play(command: GameCommand) {
+        if (lesson != null && !lesson.allows(command)) return
         // La pantalla solo ofrece jugadas válidas; un rechazo es un toque que llegó tarde.
-        if (match.play(command) == null) sounds?.play(match.lastSounds)
+        if (match.play(command) == null) {
+            sounds?.play(match.lastSounds)
+            lesson?.played(command)
+        }
         building = false
         chosen = null
         panel = null
@@ -240,6 +257,7 @@ fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -
     }
 
     LaunchedEffect(view.stateVersion) {
+        if (saved == null) return@LaunchedEffect
         val json = if (view.winner == null) match.toJson() else null
         withContext(NonCancellable + Dispatchers.IO) { if (json == null) saved.delete() else saved.save(json) }
     }
@@ -247,12 +265,19 @@ fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -
         val command = withContext(Dispatchers.Default) { match.nextCommand() } ?: return@LaunchedEffect
         delay(if (view.tradeOffer != null) ANSWER_PAUSE else MOVE_PAUSE)
         // Que se vea el robo entero, y que lleguen todas las cartas, antes de seguir. En pausa la compu espera.
-        snapshotFlow { !paused && match.theft?.id == arrived && match.moves?.id == movesDone }.first { it }
+        snapshotFlow { !paused && lesson?.isReading != true && match.theft?.id == arrived && match.moves?.id == movesDone }.first { it }
         check(match.play(command) == null) { "La compu hizo una jugada inválida: $command" }
         sounds?.play(match.lastSounds)
+        lesson?.played(command)
     }
+
+    // El texto del tutorial cambia recién cuando ya se vio la jugada.
+    var shownStep by remember { mutableStateOf(lesson?.step) }
+    val settled = match.theft?.id == arrived && pending == null
+    LaunchedEffect(lesson?.step, settled) { if (settled) shownStep = lesson?.step }
     BackHandler {
         when {
+            lesson != null && lesson.step == null -> onLeave()
             panel != null -> panel = null
             detail != null -> detail = null
             cardsOpen || logOpen -> { cardsOpen = false; logOpen = false }
@@ -280,7 +305,10 @@ fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -
         }
     }
 
-    val spots = remember(view, building, isRolling) { if (isRolling) emptyList() else view.spots(building) }
+    val asked = lesson?.step as? LessonStep.Do
+    val spots = remember(view, building, isRolling, asked) {
+        if (isRolling) emptyList() else view.spots(building).filter { lesson == null || it == asked?.target }
+    }
     val pieces = remember(view.buildings, view.roads, view.robber) { view.pieces() }
     val neutralOptions = remember(view, chosen) { chosen?.let(view::neutralsAt).orEmpty() }
     val pieceOwner = neutral?.takeIf { it in neutralOptions } ?: neutralOptions.firstOrNull()
@@ -313,7 +341,8 @@ fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -
                 if (view.isDuel) TokenBar(view, names, visible = sign == null, Modifier.align(Alignment.TopCenter))
                 PlaceSign(sign, Modifier.align(Alignment.TopCenter))
                 val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, pending, award, detail, { detail = it }, insets)
+                if (lesson != null) shownStep?.let { LessonPanel(lesson, it, Modifier.align(Alignment.BottomEnd).then(insets)) }
+                Seats(view, bubble.takeIf { lesson == null }, match.theft?.takeIf { it.id != arrived }, pending, award, detail, { detail = it }, insets)
                 flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { cameraState.camera }, { flight.value }, insets) }
                 val progress = stepProgress
                 when (val current = step) {
@@ -368,7 +397,7 @@ fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -
                             for (piece in Piece.entries) BuildCost(piece, view.whyNot(piece))
                             MainButton("Cancelar", ifCurrent { building = false }, primary = false)
                         }
-                        else -> Actions(match, isRolling, { play(it) }, ifCurrent { building = true }, { panel = it })
+                        else -> Actions(match, isRolling, { play(it) }, ifCurrent { building = true }, { panel = it }, lesson)
                     }
                 }
             }
@@ -377,9 +406,10 @@ fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -
         // El detalle de un jugador ocupa el lugar de las pestañas.
         val showTabs = detail == null
         SidePanel(cardsOpen, showTabs, atStart = true, name = "tus cartas", { cardsOpen = !cardsOpen }) {
-            MyCards(view, view.shownHand(pending)) { panel = Panel.Cards }
+            MyCards(view, view.shownHand(pending)) { if (lesson == null) panel = Panel.Cards }
         }
-        SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {
+        // En el tutorial ese lado es de la explicación.
+        if (lesson == null) SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {
             Label("Jugadas")
             EventLog(match.log, Modifier.weight(1f))
         }
@@ -387,6 +417,7 @@ fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -
         val offer = view.tradeOffer
         val discard = (view.phase as? Phase.Discard)?.pending?.get(me)?.takeIf { !isRolling }
         when {
+            lesson != null && lesson.step == null -> LessonEnd(onLeave)
             view.winner != null -> if (showEnd) GameOverDialog(match, names, onLeave, onRematch)
             discard != null -> DiscardDialog(view, names, discard, ::play)
             // Primero se ve llegar lo que se sacó.
@@ -399,7 +430,9 @@ fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -
                 null -> Unit
                 Panel.Cards -> CardsDialog(view, { panel = null }, { panel = Panel.Card(it) }, ::play)
                 Panel.Tokens -> TokensDialog(view, names, view.isMyTurn && !isRolling, { panel = null }, ::play)
-                Panel.Trade -> TradeDialog(view, names, { panel = null }, ::play)
+                Panel.Trade ->
+                    if (lesson == null) TradeDialog(view, names, { panel = null }, ::play)
+                    else TradeDialog(view, names, { panel = null }, ::play, asked?.hint, lesson::allows)
                 is Panel.Card -> CardDialog(view, open.card, { panel = Panel.Cards }, ::play)
                 is Panel.Victim -> GameDialog("¿A quién le robás?", onDismiss = { panel = null }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -411,10 +444,10 @@ fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -
                         }
                     }
                 }
-                Panel.Leave -> GameDialog("¿Salir de la partida?", onDismiss = { panel = null }) {
-                    Body("Queda guardada y la podés seguir después.")
+                Panel.Leave -> GameDialog(if (lesson == null) "¿Salir de la partida?" else "¿Salir del tutorial?", onDismiss = { panel = null }) {
+                    Body(if (lesson == null) "Queda guardada y la podés seguir después." else "Lo podés empezar de nuevo cuando quieras.")
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MainButton("Seguir jugando", { panel = null })
+                        MainButton(if (lesson == null) "Seguir jugando" else "Seguir", { panel = null })
                         MainButton("Salir", onLeave, primary = false)
                     }
                 }
@@ -514,27 +547,40 @@ private val PlayerGameView.isMyTurn: Boolean
 
 /** Las jugadas del turno. Las que ahora no se pueden hacer quedan apagadas. */
 @Composable
-private fun RowScope.Actions(match: Match, isRolling: Boolean, play: (GameCommand) -> Unit, onBuild: () -> Unit, open: (Panel) -> Unit) {
+private fun RowScope.Actions(
+    match: Match,
+    isRolling: Boolean,
+    play: (GameCommand) -> Unit,
+    onBuild: () -> Unit,
+    open: (Panel) -> Unit,
+    lesson: Lesson?,
+) {
     val view = match.view
     val me = view.player
     val myTurn = view.isMyTurn
     val canAct = myTurn && view.hasRolled && !isRolling
     val canBuild = canAct && Piece.entries.any { view.whyNot(it) == null }
     val size = Modifier.weight(1f).widthIn(max = 142.dp)
+    // En el tutorial anda solo el botón que pide el paso, y brilla.
+    val asked = (lesson?.step as? LessonStep.Do)?.button
+    fun isOn(button: LessonButton) = lesson == null || button == asked
+    @Composable
+    fun sizeOf(button: LessonButton, enabled: Boolean) = if (enabled && button == asked) size.glowing("Es lo que sigue") else size
+    val canRoll = myTurn && !view.hasRolled && !isRolling && isOn(LessonButton.ROLL)
     // De a dos hay un botón más: lo que salió se ve solo en los dados de arriba.
     val roll = match.rolls.lastOrNull()?.takeIf { view.hasRolled && !isRolling && !view.isDuel }?.sum?.toString()
-    MainButton("Tirar", { play(GameCommand.RollDice(me)) }, size, myTurn && !view.hasRolled && !isRolling, icon = R.drawable.icono_dados, badge = roll)
-    val buildSize = if (canBuild) size.glowing("Te alcanza para construir") else size
-    MainButton("Construir", onBuild, buildSize, canAct, color = Ui.Green, icon = R.drawable.icono_construir)
-    MainButton("Comerciar", { open(Panel.Trade) }, size, canAct, color = Ui.Blue, icon = R.drawable.icono_comerciar)
+    MainButton("Tirar", { play(GameCommand.RollDice(me)) }, sizeOf(LessonButton.ROLL, canRoll), canRoll, icon = R.drawable.icono_dados, badge = roll)
+    val buildSize = if (canBuild && isOn(LessonButton.BUILD)) size.glowing("Te alcanza para construir") else size
+    MainButton("Construir", onBuild, buildSize, canAct && isOn(LessonButton.BUILD), color = Ui.Green, icon = R.drawable.icono_construir)
+    MainButton("Comerciar", { open(Panel.Trade) }, sizeOf(LessonButton.TRADE, canAct), canAct && isOn(LessonButton.TRADE), color = Ui.Blue, icon = R.drawable.icono_comerciar)
     val cards = view.devCards.size + view.newDevCards.size
     val wide = if (view.isDuel) Modifier.weight(1.3f) else size
-    MainButton("Desarrollo", { open(Panel.Cards) }, wide, color = Ui.Purple, icon = R.drawable.icono_desarrollo, badge = "$cards".takeIf { cards > 0 })
+    MainButton("Desarrollo", { open(Panel.Cards) }, wide, lesson == null, color = Ui.Purple, icon = R.drawable.icono_desarrollo, badge = "$cards".takeIf { cards > 0 })
     if (view.isDuel) {
         val tokens = view.players[me].tokens
         MainButton("Fichas", { open(Panel.Tokens) }, size, color = Ui.Orange, icon = R.drawable.icono_fichas, badge = "$tokens")
     }
-    MainButton("Terminar", { play(GameCommand.EndTurn(me)) }, size, canAct, color = Ui.Red, icon = R.drawable.icono_terminar)
+    MainButton("Terminar", { play(GameCommand.EndTurn(me)) }, sizeOf(LessonButton.END, canAct), canAct && isOn(LessonButton.END), color = Ui.Red, icon = R.drawable.icono_terminar)
 }
 
 /** Las fichas de comercio de cada uno y las que quedan. Se corre mientras hay un cartelito. No recibe toques. */

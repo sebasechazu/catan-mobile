@@ -22,6 +22,7 @@ import ovejasyladrillos.app.partida.SavedMatch
 import ovejasyladrillos.app.partida.Sounds
 import ovejasyladrillos.app.reglamento.LocalOpenRules
 import ovejasyladrillos.app.reglamento.RulebookScreen
+import ovejasyladrillos.app.tutorial.Lesson
 
 @Composable
 fun App() {
@@ -37,12 +38,19 @@ fun App() {
 
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
 
+    var lesson by remember { mutableStateOf<Lesson?>(null) }
+
     val match = playing
+    val learning = lesson
     CompositionLocalProvider(LocalSounds provides sounds, LocalOpenRules provides { rulesOpen = true }) {
-        if (match == null) {
+        if (learning != null) {
+            // No toca la partida guardada.
+            GameScreen(learning.match, saved = null, isPaused = rulesOpen, onLeave = { lesson = null }, lesson = learning)
+        } else if (match == null) {
             NewGameScreen(
                 hasSaved = pending != null,
                 onContinue = { playing = pending },
+                onTutorial = { lesson = Lesson() },
                 onStart = { config, rivals -> playing = Match.start(config, rivals) },
             )
         } else {

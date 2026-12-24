@@ -53,7 +53,7 @@ import ovejasyladrillos.core.GameConfig
 
 /** Armar una partida contra la compu, eligiendo quién ocupa cada lugar. */
 @Composable
-fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onStart: (GameConfig, List<String>) -> Unit) {
+fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onTutorial: () -> Unit, onStart: (GameConfig, List<String>) -> Unit) {
     var players by remember { mutableIntStateOf(4) }
     // Un lugar por rival. Al bajar la cantidad se recuerdan los que sobran, por si vuelven.
     var seats by remember { mutableStateOf(List<String?>(3) { null }) }
@@ -84,6 +84,7 @@ fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onStart: (GameConfi
                 fontSize = 30.sp,
             )
             if (hasSaved) MainButton("Seguir la partida", onContinue, color = Ui.Blue)
+            MainButton("Tutorial", onTutorial, primary = false, icon = R.drawable.icono_tutorial)
             RulesButton()
             SoundButton()
         }
