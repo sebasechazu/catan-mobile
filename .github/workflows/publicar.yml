@@ -1,4 +1,5 @@
-# Al subir una etiqueta como v0.1.0: prueba, compila, firma y publica el APK como versión de prueba.
+# Al subir una etiqueta como v0.1.0: prueba, compila, firma y publica el APK como versión de prueba,
+# y después actualiza latest.json para que la app avise.
 name: Publicar APK
 
 on:
@@ -37,6 +38,15 @@ jobs:
             exit 1
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/clave.jks"
+      - name: Preparar Firebase
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Falta el secreto GOOGLE_SERVICES_JSON"
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
       # Sin caché de Gradle ni de configuración: las contraseñas no tienen que quedar guardadas.
       - name: Compilar y firmar
         env:
@@ -44,7 +54,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew --no-configuration-cache :app:assembleRelease
+        run: ./gradlew --no-configuration-cache -PlatestUrl=https://ovejas-y-ladrillos.web.app/latest.json :app:assembleRelease
       - name: Comprobar la firma y publicar
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,3 +67,23 @@ jobs:
       - name: Borrar la clave
         if: always()
         run: rm -f "$RUNNER_TEMP/clave.jks"
+
+  # Aparte, para que las herramientas de Firebase no corran donde está la clave.
+  avisar:
+    needs: publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Para entrar a Google sin guardar una credencial.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 hosting/crear_latest.py
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/482113740093/locations/global/workloadIdentityPools/github/providers/github
+          service_account: publicar@ovejas-y-ladrillos.iam.gserviceaccount.com
+      - run: npx --yes firebase-tools@16.0.1 deploy --only hosting --project ovejas-y-ladrillos --non-interactive

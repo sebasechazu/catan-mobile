@@ -54,10 +54,11 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
 ## Secretos de GitHub Actions
 El repositorio es público, así que esto no se sube (lo frena `.gitignore`) y se guarda en los secretos de GitHub:
 - **El keystore** y sus contraseñas, para firmar el APK: `KEYSTORE_BASE64` (el archivo en base64), `KEYSTORE_PASSWORD`, `KEY_ALIAS` y `KEY_PASSWORD`.
-- **`google-services.json`**, que la app necesita para compilar con Firebase. El flujo lo escribe en la carpeta de la app antes de compilar.
-- **La credencial para publicar en Firebase Hosting**, para actualizar `latest.json`.
+- **`google-services.json`**, en `GOOGLE_SERVICES_JSON`. El flujo lo escribe en la carpeta de la app antes de compilar. Sin él la app compila igual, pero no informa los cierres.
 
-**Publicar una versión:** subir `versionCode` y `versionName` en `app/build.gradle.kts` y, con eso en `main`, subir la etiqueta `v` + `versionName` (por ejemplo `v0.1.0`). El flujo corre las pruebas, firma el APK y lo publica como versión de prueba. Sin los cuatro secretos de la clave se detiene antes de publicar (`google-services.json` y Firebase Hosting se suman al integrar Firebase en la etapa 2).
+Para publicar en Firebase Hosting no hay ninguna credencial guardada: GitHub se identifica ante Google (*Workload Identity Federation*) con una cuenta de servicio que solo puede publicar en Hosting, y solo desde las etiquetas `v*` de este repositorio.
+
+**Publicar una versión:** subir `versionCode` y `versionName` en `app/build.gradle.kts` y, con eso en `main`, subir la etiqueta `v` + `versionName` (por ejemplo `v0.1.0`). Lo que trae la versión se escribe en `hosting/notas.txt`. El flujo corre las pruebas, firma el APK, lo publica como versión de prueba y al final actualiza `latest.json`. Sin los secretos se detiene antes de publicar.
 
 ## latest.json
 Existe desde la primera versión que se reparte, con todos sus campos:
@@ -77,7 +78,8 @@ Existe desde la primera versión que se reparte, con todos sus campos:
 - Si `versionCode` es mayor que el de la app, se ofrece actualizar (aviso que se puede cerrar).
 - Si además `protocolVersion` es distinta de la de la app, la actualización es **obligatoria para el online**: no se puede crear ni entrar a partidas nuevas, y las abiertas se pueden seguir hasta `protocoloAnteriorHasta` (ISO-8601 UTC, 7 días desde que se publicó). Después se bloquea todo lo online, salvo la reconexión y continuidad de una partida **en vivo** que ya estuviera activa en el momento en que se cumplió el plazo (el servidor la autoriza hasta que termine). Una app que quedó más de una `protocolVersion` atrás se bloquea enseguida. Contra la compu se puede jugar siempre.
 - Si no se puede leer `latest.json`, la app abre igual.
-- La dirección de `latest.json` se pasa al compilar: `-PlatestUrl=https://…/latest.json`. Sin ella, la app no busca versiones nuevas; así salen los APK de prueba.
+- La dirección de `latest.json` se pasa al compilar: `-PlatestUrl=https://…/latest.json`. El flujo de publicación usa `https://ovejas-y-ladrillos.web.app/latest.json`. Sin ella, la app no busca versiones nuevas; así salen las compilaciones locales.
+- Lo arma `hosting/crear_latest.py` con la versión de la app, la de las reglas y las notas.
 
 ## Modelo de datos (alto nivel)
 Entidades principales de `core`: `Board` (hexágonos axiales, vértices, aristas, puertos), `GameConfig` (jugadores, mapa, origen de números, reglas caseras, `protocolVersion`), `GameState` (fase, jugador activo, piezas, manos privadas, mazo, ladrón, ofertas de comercio, `pendingResponses`, `pauseVote`, `turnDeadlineAt`, `nextDeadlineAt`, `deadlineKind`, `compensatedOutageIds`, `turnId`, `stateVersion`, `rulesVersion`, `schemaVersion`, `processedCommandIds`), `GameCommand`, `GameEvent` y `PlayerGameView`.
