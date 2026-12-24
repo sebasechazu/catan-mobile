@@ -86,24 +86,23 @@ Los números de los títulos, como "Faltan (5)", no se cambian: dicen cuántas f
 
 ## Resumen
 
-**Pendientes al 2026-12-24 (4):** `avatar_rey.png`, `avatar_yorch.png`, `avatar_turco.png` y `avatar_gushtavo.png`.
+**Pendientes al 2026-12-24 (0):** todos los assets de la v1 están listos.
 
 | Tipo | Sirven | Para rehacer | Faltan |
 |---|---|---|---|
 | [Cartas](#cartas) | 8 | 0 | 0 |
 | [Recursos](#recursos) | 5 | 0 | 0 |
 | [Piezas en imagen](#piezas-en-imagen) | 5 | 0 | 0 |
-| [Avatares](#avatares) | 13 | 0 | 4 |
+| [Avatares](#avatares) | 17 | 0 | 0 |
 | [Icono de la app y de las notificaciones](#icono-de-la-app-y-de-las-notificaciones) | 2 | 0 | 0 |
 | [Efectos de sonido](#efectos-de-sonido) | 13 | 0 | 0 |
 | [Iconos propios](#iconos-propios) | 3 | 0 | 0 |
-| **Total** | **49** | **0** | **4** |
+| **Total** | **53** | **0** | **0** |
 
 **A tener en cuenta**
 - **Modelos 3D:** no se generan. Las piezas y los terrenos se arman por código ([más abajo](#se-arma-al-programar)).
 - **Sonidos:** el diseño nombra 8 y pide efectos "para todas las acciones". Los otros 5 salen de las reglas.
-- **Estado de la generación (2026-12-23, 13:40 ART):** se completaron y verificaron **49 de 50 assets** (incluyendo los 13 efectos de sonido `.ogg` mono 44,1 kHz y 13 de los 14 avatares 1024×1024 PNG). De esa tanda quedó **1 pendiente** (los tres rivales se sumaron después):
-  - **`avatar_rey.png`:** quedó pausado por el límite de cuota del generador, que ya se tendría que haber renovado. Al retomar: generarlo usando `assets/avatares/avatar_barba.png` como referencia (cuadrado 1:1, 1024×1024 PNG, fondo liso azul grisáceo, sin recortar).
+- **Estado de la generación (2026-12-24):** se completaron y verificaron los **53 de 53 assets** de la v1 (incluyendo `avatar_rey.png` y los 3 rivales personalizados `avatar_yorch.png`, `avatar_turco.png` y `avatar_gushtavo.png`).
 
 ## Cartas
 
@@ -176,9 +175,9 @@ Uno por cada rival, para que no compartan el robot. **La descripción la da el d
 
 | Archivo | Rival | Descripción | Estado |
 |---|---|---|---|
-| `avatar_yorch.png` | Yorch | A definir | Pendiente |
-| `avatar_turco.png` | Turco | A definir | Pendiente |
-| `avatar_gushtavo.png` | Gushtavo | A definir | Pendiente |
+| `avatar_yorch.png` | Yorch | *variante humorística del robot de `avatar_compu.png`: notablemente más alto y delgado, en tonalidad azul vivo con sutiles detalles luminosos celestes, cuello alargado y torso estilizado; la cabeza queda bien arriba en el encuadre (incluso saliendo la antena o la parte superior fuera del borde) para que se note su altura.* | Listo |
+| `avatar_turco.png` | Turco | *variante humorística del robot de `avatar_compu.png`: con gorro fez rojo ladeado con borla negra y antena asomando por un costado, bigote grande y enrulado pegado debajo de la pantalla, ojos luminosos pícaros guiñando, chaleco rojo con bordes dorados y un vasito de té turco humeante a la altura del pecho.* | Listo |
+| `avatar_gushtavo.png` | Gushtavo | *variante humorística del robot de `avatar_compu.png` con onda de programador: barba corta de 3 o 4 días, anteojos de marco oscuro, buzo con capucha y auriculares colgados al cuello, sosteniendo una notebook abierta con líneas de colores abstractas de código a la altura del pecho.* | Listo |
 
 ### Faltan: para elegir desde el principio (6)
 | Archivo | Descripción | Estado |
@@ -199,7 +198,7 @@ Siete de los 10 logros del [diseño §10](../docs/diseno.md#10-progreso-estadís
 | `avatar_mapache.png` | Ladrón profesional | *un mapache con capucha oscura, que sostiene una bolsita de arpillera a la altura del pecho.* | Listo |
 | `avatar_comandante.png` | Comandante | *un caballero con armadura plateada y casco abierto con penacho dorado, que deja ver la cara.* | Listo |
 | `avatar_mercader.png` | Mercader nato | *un mercader con sombrero de ala ancha que sostiene una balanza dorada chica a la altura del pecho.* | Listo |
-| `avatar_rey.png` | Rey de la banca | *un rey con corona y capa roja, que muestra una moneda dorada lisa a la altura del pecho.* | Pendiente |
+| `avatar_rey.png` | Rey de la banca | *un rey con corona y capa roja, que muestra una moneda dorada lisa a la altura del pecho.* | Listo |
 | `avatar_buho.png` | Estratega oculto | *un búho marrón con un antifaz violeta y mirada pícara.* | Listo |
 | `avatar_duelista.png` | Duelo en la isla | *una duelista con parche en el ojo y dos espadas de madera cruzadas detrás de la espalda.* | Listo |
 
