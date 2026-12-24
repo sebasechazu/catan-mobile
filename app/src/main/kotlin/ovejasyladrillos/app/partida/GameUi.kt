@@ -1,12 +1,19 @@
 package ovejasyladrillos.app.partida
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,29 +38,47 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.GLOW
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
+import ovejasyladrillos.app.tablero.calmFrames
+import ovejasyladrillos.app.tablero.glowAlpha
 import ovejasyladrillos.app.tablero.playerSymbol
 import ovejasyladrillos.app.tablero.symbolColor
 import ovejasyladrillos.core.DevCard
@@ -105,6 +130,16 @@ internal val DevCard.image: Int
         DevCard.VICTORY_POINT -> R.drawable.carta_punto_victoria
     }
 
+/** La cara de cada jugador. Un lugar sin elegir lleva el robot. */
+@DrawableRes
+internal fun avatarOf(name: String?): Int = when (name) {
+    Match.HUMAN -> R.drawable.avatar_oveja
+    "Yorch" -> R.drawable.avatar_yorch
+    "Turco" -> R.drawable.avatar_turco
+    "Gushtavo" -> R.drawable.avatar_gushtavo
+    else -> R.drawable.avatar_compu
+}
+
 /** Lo mismo que [action], con el ruidito de los botones. */
 @Composable
 internal fun withClick(action: () -> Unit): () -> Unit {
@@ -119,11 +154,14 @@ internal fun withClick(action: () -> Unit): () -> Unit {
 internal fun Icon(@DrawableRes icon: Int, size: Dp, tint: Color = Color.White, description: String? = null) =
     Image(painterResource(icon), description, Modifier.size(size), colorFilter = ColorFilter.tint(tint))
 
+/** El alto de los botones de la barra de arriba. */
+internal val ICON_BUTTON = 42.dp
+
 /** Botón chico, solo con un icono. */
 @Composable
 internal fun IconButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(42.dp).clip(Ui.Shape).background(Ui.PanelLight).border(1.dp, Ui.Line, Ui.Shape).clickable(onClick = onClick),
+        Modifier.size(ICON_BUTTON).clip(Ui.Shape).background(Ui.PanelLight).border(1.dp, Ui.Line, Ui.Shape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, 22.dp, description = description) }
 }
@@ -148,9 +186,10 @@ internal fun MainButton(
     badge: String? = null,
 ) {
     val ink = if (color == Ui.Accent) Ui.Ink else Color.White
+    val alpha = animateFloatAsState(if (enabled) 1f else 0.4f, tween(200), label = "encendido")
     Button(
         withClick(onClick),
-        modifier.height(46.dp).alpha(if (enabled) 1f else 0.4f),
+        modifier.height(46.dp).graphicsLayer { this.alpha = alpha.value },
         enabled = enabled,
         shape = Ui.Shape,
         colors = ButtonDefaults.buttonColors(color, ink, color, ink),
@@ -172,13 +211,28 @@ internal fun MainButton(
     }
 }
 
+/** Un borde dorado que late como las marcas del tablero, pero más leve. [description] lo cuenta a quien no lo ve. */
+@Composable
+internal fun Modifier.glowing(description: String): Modifier {
+    val pulse = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) { calmFrames { pulse.floatValue = glowAlpha(it) * 0.7f } }
+    return semantics { stateDescription = description }.drawWithContent {
+        drawContent()
+        // Se lee acá para redibujar solo el borde, sin rearmar el botón.
+        val width = 3.dp.toPx()
+        inset(width / 2) {
+            drawOutline(Ui.Shape.createOutline(size, layoutDirection, this), GLOW, pulse.floatValue, Stroke(width))
+        }
+    }
+}
+
 /** El símbolo de cada jugador sobre su color, para no depender solo del color. */
 @Composable
 internal fun PlayerBadge(player: Int, size: Dp, modifier: Modifier = Modifier) {
     val color = PLAYER_COLORS[player]
     Canvas(modifier.size(size)) {
         drawCircle(color)
-        drawCircle(Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+        drawCircle(Color.White, style = Stroke(1.5.dp.toPx()))
         val path = Path()
         playerSymbol(player).forEachIndexed { i, p ->
             val x = center.x + p.x * this.size.width * 0.28f
@@ -207,6 +261,42 @@ internal fun Die(value: Int, size: Dp, color: Color) {
 @Composable
 internal fun ResourceIcon(resource: Resource, size: Dp) =
     Image(painterResource(resource.image), resource.label, Modifier.size(size))
+
+/** Levanta apenas una carta mientras [isUp], con un rebote suave. */
+@Composable
+internal fun Modifier.lifted(isUp: Boolean): Modifier {
+    val lift by animateFloatAsState(
+        if (isUp) 1f else 0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "carta",
+    )
+    return graphicsLayer {
+        translationY = -4.dp.toPx() * lift
+        scaleX = 1f + 0.08f * lift
+        scaleY = scaleX
+    }
+}
+
+/** Se levanta mientras la tocan. No se queda con el toque: el botón que haya abajo anda igual. */
+@Composable
+internal fun Modifier.liftOnPress(): Modifier {
+    var isPressed by remember { mutableStateOf(false) }
+    var isUp by remember { mutableStateOf(false) }
+    LaunchedEffect(isPressed) {
+        // En un toque corto, que igual se llegue a ver.
+        if (!isPressed) delay(MIN_LIFT)
+        isUp = isPressed
+    }
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            isPressed = true
+            isUp = true
+            waitForUpOrCancellation()
+            isPressed = false
+        }
+    }.lifted(isUp)
+}
+
+private const val MIN_LIFT = 140L
 
 /** La cantidad, sobre la esquina de una carta. */
 @Composable
@@ -258,7 +348,8 @@ internal fun ResourcePicker(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ResourceIcon(resource, 28.dp)
+                    // La que se elige se levanta de la mesa.
+                    Box(Modifier.lifted(count > 0)) { ResourceIcon(resource, 28.dp) }
                     Text(
                         if (hand == null) resource.label.replaceFirstChar(Char::uppercase) else "Tenés ${hand[resource]}",
                         color = if (hand == null) Ui.Faded else Ui.Accent,
@@ -323,6 +414,19 @@ internal fun Choice(
 internal fun Label(text: String, modifier: Modifier = Modifier) = Text(
     text.uppercase(), modifier,
     color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.5.sp,
+)
+
+/** El globito con lo que dice un rival. No recibe toques. */
+@Composable
+internal fun SpeechBubble(text: String, modifier: Modifier = Modifier) = Text(
+    text,
+    modifier
+        .widthIn(max = 200.dp)
+        .background(Color.White, Ui.Shape)
+        .border(2.dp, Ui.Accent, Ui.Shape)
+        .padding(horizontal = 9.dp, vertical = 5.dp)
+        .semantics { liveRegion = LiveRegionMode.Polite },
+    color = Ui.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp,
 )
 
 /** Ventana sobre el tablero. Sin [onDismiss] hay que contestarla para seguir. */

@@ -12,20 +12,28 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.LANDING_TIME
+import ovejasyladrillos.app.tablero.LIGHT_TIME
+import ovejasyladrillos.app.tablero.ROBBER_TIME
+import ovejasyladrillos.app.tablero.ROLL_TIME
 import ovejasyladrillos.core.GameEvent
 
-/** [millis] es lo que se espera antes del siguiente, cuando una jugada tiene varios. */
-enum class Sound(@param:RawRes val file: Int, val millis: Long) {
+/** Lo que tarda en armarse la pieza antes de empezar a caer, medido en un celular. */
+private const val PREPARE_TIME = 190L
+
+/** [millis] es lo que se espera antes del siguiente, cuando una jugada tiene varios. [wait], lo que se espera para que suene. */
+enum class Sound(@param:RawRes val file: Int, val millis: Long, val wait: Long = 0) {
     CLICK(R.raw.click, 0),
-    DICE(R.raw.dados, 800),
+    DICE(R.raw.dados, ROLL_TIME.toLong()),
     COLLECT(R.raw.cobrar_recursos, 400),
+    HARVEST(R.raw.cobrar_recursos, 400, wait = LIGHT_TIME.toLong()),
     SEVEN(R.raw.siete, 800),
     DISCARD(R.raw.descarte, 350),
-    ROBBER(R.raw.mover_ladron, 500),
+    ROBBER(R.raw.mover_ladron, ROBBER_TIME.toLong()),
     STEAL(R.raw.robo, 400),
-    WOOD(R.raw.construir_madera, 400),
-    STONE(R.raw.construir_piedra, 700),
-    CARD(R.raw.carta_desarrollo, 350),
+    WOOD(R.raw.construir_madera, 400, wait = PREPARE_TIME + LANDING_TIME),
+    STONE(R.raw.construir_piedra, 700, wait = PREPARE_TIME + LANDING_TIME),
+    CARD(R.raw.carta_desarrollo, SHOW_TIME.toLong()),
     TRADE(R.raw.comercio, 400),
     TURN(R.raw.terminar_turno, 350),
     VICTORY(R.raw.victoria, 0),
@@ -35,7 +43,7 @@ enum class Sound(@param:RawRes val file: Int, val millis: Long) {
 val GameEvent.sounds: List<Sound>
     get() = when (this) {
         is GameEvent.DiceRolled -> if (roll.sum == 7) listOf(Sound.DICE, Sound.SEVEN) else listOf(Sound.DICE)
-        is GameEvent.ResourcesProduced -> if (gains.isEmpty()) emptyList() else listOf(Sound.COLLECT)
+        is GameEvent.ResourcesProduced -> if (gains.isEmpty()) emptyList() else listOf(Sound.HARVEST)
         is GameEvent.YearOfPlentyTaken, is GameEvent.MonopolyTaken -> listOf(Sound.COLLECT)
         is GameEvent.CardsDiscarded -> listOf(Sound.DISCARD)
         is GameEvent.RobberMoved -> listOf(Sound.ROBBER)
@@ -87,6 +95,7 @@ class Sounds(context: Context, private val scope: CoroutineScope) {
     fun play(sounds: List<Sound>) {
         scope.launch {
             for (sound in sounds) {
+                delay(sound.wait)
                 play(sound)
                 delay(sound.millis)
             }

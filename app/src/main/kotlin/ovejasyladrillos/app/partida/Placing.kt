@@ -1,5 +1,7 @@
 package ovejasyladrillos.app.partida
 
+import androidx.annotation.DrawableRes
+import ovejasyladrillos.app.R
 import ovejasyladrillos.app.tablero.BoardPieces
 import ovejasyladrillos.app.tablero.BoardTarget
 import ovejasyladrillos.core.Building
@@ -16,10 +18,25 @@ import ovejasyladrillos.core.robberVictims
 import ovejasyladrillos.core.settlementSpots
 
 /** Lo que se construye sobre el tablero. */
-enum class Piece(val label: String, val cost: ResourceCounts) {
-    ROAD("Camino", Rules.ROAD_COST),
-    SETTLEMENT("Poblado", Rules.SETTLEMENT_COST),
-    CITY("Ciudad", Rules.CITY_COST),
+enum class Piece(val label: String, val cost: ResourceCounts, @DrawableRes val image: Int, val request: String) {
+    ROAD("Camino", Rules.ROAD_COST, R.drawable.pieza_camino, "Colocá un camino"),
+    SETTLEMENT("Poblado", Rules.SETTLEMENT_COST, R.drawable.pieza_poblado, "Colocá un poblado"),
+    CITY("Ciudad", Rules.CITY_COST, R.drawable.pieza_ciudad, "Mejorá a ciudad"),
+}
+
+/** Lo que dice el cartelito de arriba, con las piezas que se pueden colocar. */
+data class PlaceNotice(val images: List<Int>, val text: String)
+
+/** Qué toca colocar en [spots], o en [chosen] si ya se eligió. Nada si no hay que colocar. */
+fun PlayerGameView.placeNotice(spots: List<BoardTarget>, chosen: BoardTarget?): PlaceNotice? {
+    val targets = if (chosen != null) listOf(chosen) else spots
+    if (targets.isEmpty()) return null
+    val pieces = targets.mapNotNull(::pieceAt).distinct().sorted()
+    return when (pieces.size) {
+        0 -> PlaceNotice(listOf(R.drawable.pieza_ladron), "Mové al ladrón")
+        1 -> PlaceNotice(listOf(pieces[0].image), pieces[0].request)
+        else -> PlaceNotice(pieces.map { it.image }, "Elegí dónde construir")
+    }
 }
 
 private fun PlayerGameView.spotsFor(piece: Piece): List<BoardTarget> = when (piece) {
@@ -73,9 +90,11 @@ fun PlayerGameView.commandAt(target: BoardTarget, victim: Int?): GameCommand = w
         else GameCommand.BuildSettlement(player, target.vertex)
 }
 
-/** Las piezas sobre el tablero, con la que se está por poner en [target] ya puesta. */
-fun PlayerGameView.piecesWith(target: BoardTarget?): BoardPieces = when (target) {
-    null -> BoardPieces(buildings, roads, robber)
+/** Las piezas que ya están sobre el tablero. */
+fun PlayerGameView.pieces() = BoardPieces(buildings, roads, robber)
+
+/** Cómo quedaría el tablero con la pieza que se está por poner en [target]. */
+fun PlayerGameView.piecesWith(target: BoardTarget): BoardPieces = when (target) {
     is BoardTarget.OnHex -> BoardPieces(buildings, roads, target.hex)
     is BoardTarget.OnEdge -> BoardPieces(buildings, roads + (target.edge to player), robber)
     is BoardTarget.OnVertex -> {

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.random.Random
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.CommandResult
 import ovejasyladrillos.core.DiceRoll
@@ -17,7 +18,6 @@ import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.SavedGame
 import ovejasyladrillos.core.SeededRng
 import ovejasyladrillos.core.viewFor
-import kotlin.random.Random
 
 /** Una partida de una persona contra la compu, en el celular. */
 class Match(start: GameState, private val rng: SeededRng) {
@@ -35,6 +35,24 @@ class Match(start: GameState, private val rng: SeededRng) {
 
     /** Lo que suena con la última jugada. */
     var lastSounds: List<Sound> = emptyList()
+        private set
+
+    private val banter = Banter(start.players.map { it.id }, human)
+
+    /** Lo último que dijo un rival. */
+    var said by mutableStateOf<Said?>(null)
+        private set
+
+    /** El último robo. */
+    var theft by mutableStateOf<Theft?>(null)
+        private set
+
+    /** Lo que se movió sobre la mesa en la última jugada que movió algo. */
+    var moves by mutableStateOf<TableMoves?>(null)
+        private set
+
+    /** El último premio que cambió de manos. */
+    var award by mutableStateOf<Award?>(null)
         private set
 
     /** Lo que fue pasando, de lo más viejo a lo más nuevo. */
@@ -61,8 +79,13 @@ class Match(start: GameState, private val rng: SeededRng) {
         val names = state.players.map { it.id }
         for (event in result.events) {
             if (event is GameEvent.DiceRolled) lastRoll = event.roll
+            if (event is GameEvent.CardStolen) theft = event.seenBy(human, names, id = (theft?.id ?: 0) + 1)
+            event.award(human, names, id = (award?.id ?: 0) + 1)?.let { award = it }
             event.describe(names, human, active)?.let(log::add)
         }
+        val steps = result.events.tableSteps(human)
+        if (steps.isNotEmpty()) moves = TableMoves((moves?.id ?: 0) + 1, steps)
+        banter.after(result.events, active, state.players.indices.map(state::totalPoints))?.let { said = it }
         lastSounds = result.events.flatMap { it.sounds }.distinct()
         if (log.size > MAX_LOG) log.removeRange(0, log.size - MAX_LOG)
         return null

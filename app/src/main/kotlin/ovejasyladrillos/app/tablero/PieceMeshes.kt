@@ -21,9 +21,38 @@ private const val FLOOR = GROUND + 0.04f
 /** Las sombras de las piezas van apenas por encima del piso y por debajo de los caminos. */
 private const val SHADE = GROUND + 0.006f
 
-fun pieceMeshes(buildings: Map<VertexId, Building>, roads: Map<EdgeId, Int>, robber: Hex) = ColoredMeshes().apply {
+/**
+ * Lo que ya está puesto y estaba en [settled]: lo nuevo todavía está cayendo. Va sin el ladrón, que se mueve aparte, y
+ * sin el poblado que [preview] muestra como ciudad: se verían los dos encimados.
+ */
+fun BoardPieces.standingMeshes(preview: BoardPieces?, settled: BoardPieces = this) = pieceMeshes(
+    this,
+    buildings.filter { (vertex, it) -> settled.buildings[vertex] == it && (preview == null || preview.buildings[vertex] == it) },
+    roads.filterKeys { it in settled.roads },
+    robber = null,
+)
+
+/** Lo que cae sobre [settled]. */
+internal fun BoardPieces.fallingMeshes(settled: BoardPieces): ColoredMeshes? =
+    if (hasNewPieces(settled)) copy(robber = settled.robber).previewMeshes(settled) else null
+
+/** Solo lo que esta vista previa cambia de [placed]. */
+fun BoardPieces.previewMeshes(placed: BoardPieces) = pieceMeshes(
+    this,
+    buildings.filter { (vertex, it) -> placed.buildings[vertex] != it },
+    roads - placed.roads.keys,
+    robber.takeIf { it != placed.robber },
+)
+
+/** Dibuja [buildings], [roads] y [robber]. [all] es todo el tablero, para saber cómo termina cada camino. */
+private fun pieceMeshes(
+    all: BoardPieces,
+    buildings: Map<VertexId, Building>,
+    roads: Map<EdgeId, Int>,
+    robber: Hex?,
+) = ColoredMeshes().apply {
     for ((edge, owner) in roads) {
-        val ends = edge.endpoints.map { roadEnd(edge, it, buildings, roads) }
+        val ends = edge.endpoints.map { roadEnd(edge, it, all.buildings, all.roads) }
         withShadow(SHADE) { addRoad(edge, owner, ends) }
     }
     for ((vertex, building) in buildings) {
@@ -31,7 +60,7 @@ fun pieceMeshes(buildings: Map<VertexId, Building>, roads: Map<EdgeId, Int>, rob
             if (building.isCity) addCity(vertex.point, building.owner) else addHouse(vertex.point, building.owner)
         }
     }
-    withShadow(SHADE) { addRobber(robber.center + Point(0.5f, -0.02f)) }
+    if (robber != null) withShadow(SHADE) { addRobber(robber.center + ROBBER_OFFSET) }
 }
 
 private fun ColoredMeshes.addHouse(p: Point, owner: Int) {
@@ -146,6 +175,15 @@ internal fun playerSymbol(owner: Int): List<Point> = when (owner) {
 }
 
 private val CENTER = Point(0f, 0f)
+
+/** El ladrón y su sombra, como si estuviera en el hexágono del centro. */
+internal fun robberMeshes(): Pair<ColoredMeshes, ColoredMeshes> {
+    val body = ColoredMeshes().apply { addRobber(ROBBER_OFFSET) }
+    return body to ColoredMeshes().apply { this[Palette.SHADOW].hullShadow(body.byColor.values, SHADE) }
+}
+
+/** A un costado del hexágono, para no tapar el número. */
+private val ROBBER_OFFSET = Point(0.5f, -0.02f)
 
 /** Bandido con capa, antifaz y sombrero. */
 private fun ColoredMeshes.addRobber(p: Point) {

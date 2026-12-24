@@ -66,13 +66,16 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
 
     private fun produce(number: Int) {
         val claims = List(state.players.size) { IntArray(Resource.entries.size) }
-        for (tile in state.board.tiles) {
-            val resource = tile.terrain.resource ?: continue
-            if (tile.number != number || tile.hex == state.robber) continue
+        // Lo que da cada hexágono, si la banca alcanza.
+        val producing = state.board.tiles.filter { it.terrain.resource != null && it.number == number && it.hex != state.robber }
+        val due = producing.map { tile ->
+            val amounts = IntArray(state.players.size)
             for (vertex in tile.hex.vertices) {
                 val building = state.buildings[vertex] ?: continue
-                claims[building.owner][resource.ordinal] += if (building.isCity) 2 else 1
+                amounts[building.owner] += if (building.isCity) 2 else 1
             }
+            amounts.forEachIndexed { player, amount -> claims[player][tile.terrain.resource!!.ordinal] += amount }
+            amounts
         }
         val unpaid = mutableSetOf<Resource>()
         for (resource in Resource.entries) {
@@ -91,7 +94,18 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
             .filterNot { it.second.isEmpty }
             .toMap()
         gains.forEach { (player, cards) -> takeFromBank(player, cards) }
-        events += GameEvent.ResourcesProduced(gains, unpaid)
+        // Si la banca no llega a pagarle todo a uno, las cartas salen de los primeros hexágonos.
+        val left = claims.map(IntArray::copyOf)
+        val sources = producing.mapIndexed { i, tile ->
+            val resource = tile.terrain.resource!!
+            val given = left.mapIndexed { player, claim ->
+                val amount = minOf(due[i][player], claim[resource.ordinal])
+                claim[resource.ordinal] -= amount
+                player to ResourceCounts.of(resource, amount)
+            }
+            HexProduction(tile.hex, given.filterNot { it.second.isEmpty }.toMap())
+        }
+        events += GameEvent.ResourcesProduced(gains, unpaid, sources)
     }
 
     private fun endTurn() {
@@ -186,10 +200,12 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
     }
 
     private fun collectInitialResources(vertex: VertexId) {
-        val resources = state.board.tilesAt(vertex).mapNotNull { it.terrain.resource }
-        val cards = ResourceCounts.build { resource -> resources.count { it == resource } }
+        val sources = state.board.tilesAt(vertex).mapNotNull { tile ->
+            tile.terrain.resource?.let { HexProduction(tile.hex, mapOf(active to ResourceCounts.of(it))) }
+        }
+        val cards = sources.fold(ResourceCounts.NONE) { sum, source -> sum + source.gains.getValue(active) }
         takeFromBank(active, cards)
-        events += GameEvent.ResourcesProduced(mapOf(active to cards))
+        events += GameEvent.ResourcesProduced(mapOf(active to cards), sources = sources)
     }
 
     private fun buildRoad(edge: EdgeId) {

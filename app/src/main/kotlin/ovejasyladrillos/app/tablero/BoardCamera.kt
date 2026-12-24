@@ -1,5 +1,6 @@
 package ovejasyladrillos.app.tablero
 
+import androidx.compose.ui.geometry.Offset
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
@@ -28,6 +29,18 @@ data class BoardCamera(val target: Point = HOME, val zoom: Float = 1f) {
         return Point(eye.x + right * t, eye.z + dirZ * t)
     }
 
+    /** En qué lugar de la pantalla se ve el punto [p], a la altura [y]. Puede caer afuera. */
+    fun screenAt(p: Point, y: Float, widthPx: Int, heightPx: Int): Offset {
+        val aspect = widthPx.toFloat() / heightPx
+        val (eye, eyeY) = eye(aspect)
+        val (x, down, z) = Triple(p.x - eye.x, y - eyeY, p.z - eye.z)
+        // Lo que queda atrás de la cámara no pasa: el tablero está siempre adelante.
+        val depth = (-down * SIN - z * COS).coerceAtLeast(0.1f)
+        val right = x / (depth * TAN_HALF_FOV * aspect)
+        val up = (down * COS - z * SIN) / (depth * TAN_HALF_FOV)
+        return Offset((right + 1) / 2 * widthPx, (1 - up) / 2 * heightPx)
+    }
+
     /** Mueve la mirada sin alejarse del tablero. A la vista completa no se mueve. */
     fun panBy(delta: Point): BoardCamera = copy(target = limit(target + delta, zoom))
 
@@ -53,12 +66,18 @@ data class BoardCamera(val target: Point = HOME, val zoom: Float = 1f) {
         private val TILT = Math.toRadians(58.0)
         private val SIN = sin(TILT).toFloat()
         private val COS = cos(TILT).toFloat()
-        private const val FIT_DEPTH = 17f
+        private const val FIT_DEPTH = 18.3f
         private const val FIT_WIDTH = 20f
         private const val MAX_X = 4f
         private const val MAX_Z = 3.2f
 
-        val HOME = Point(0f, 0.2f)
+        val HOME = Point(0f, -0.25f)
+
+        /** Cuánto correr hacia la cámara algo que está a la altura [y] para que se lo vea sobre su lugar del piso. */
+        fun towardsEye(y: Float): Float = y * COS / SIN
+
+        /** Cuánto agrandar algo que está en [p] para que en la vista completa se vea igual de grande en todos lados. */
+        fun sizeAt(p: Point): Float = 1f - (p.z - HOME.z) * COS / FIT_DEPTH
 
         /** Cuanto más cerca, más lejos del centro se puede mirar. Así, al alejar, vuelve al centro sin saltos. */
         private fun limit(p: Point, zoom: Float): Point {

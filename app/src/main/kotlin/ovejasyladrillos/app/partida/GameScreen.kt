@@ -1,10 +1,29 @@
 package ovejasyladrillos.app.partida
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -35,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,31 +69,50 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.BoardAction
 import ovejasyladrillos.app.tablero.BoardCameraState
 import ovejasyladrillos.app.tablero.BoardTarget
+import ovejasyladrillos.app.tablero.DICE_COLORS
 import ovejasyladrillos.app.tablero.InteractiveBoard
+import ovejasyladrillos.app.tablero.LIGHT_TIME
+import ovejasyladrillos.app.tablero.ROBBER_TIME
+import ovejasyladrillos.app.tablero.ROLL_TIME
 import ovejasyladrillos.app.tablero.rememberBoardCameraState
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.GameCommand
+import ovejasyladrillos.core.GameEvent
+import ovejasyladrillos.core.Hex
 import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.Resource
+import ovejasyladrillos.core.ResourceCounts
 import ovejasyladrillos.core.Rules
-import ovejasyladrillos.core.longestRoad
 
 /** Lo que espera la compu antes de cada jugada, para que se pueda seguir lo que hace. */
 private const val MOVE_PAUSE = 1_000L
 private const val ANSWER_PAUSE = 500L
+private const val BUBBLE_MIN = 1_800L
+private const val BUBBLE_REST = 1_000L
+/** El robo: cuánto se muestra la carta antes de volar y cuánto más queda el aviso. */
+private const val SHOW_CARD = 450L
+private const val NOTICE_TIME = 1_500L
+/** Lo que tarda en apoyarse el camino que da la Gran Ruta. */
+private const val AWARD_WAIT = 600L
 private const val SHOWN_LOG = 30
+/** Que se vea la jugada que ganó antes de abrir el final. */
+private const val END_PAUSE = 1_200L
 
 /** Las ventanas que abre la persona. Las que abre el juego (descarte, ofertas, final) salen del estado. */
 private sealed interface Panel {
@@ -84,16 +123,23 @@ private sealed interface Panel {
     data class Victim(val target: BoardTarget, val victims: List<Int>) : Panel
 }
 
+/** Qué botones van en la barra de abajo. */
+private data class BarState(val building: Boolean, val chosen: BoardTarget?) {
+    /** Solo se animan cuando cambia esto, y no al elegir otro lugar. */
+    val kind: Int get() = if (chosen != null) 2 else if (building) 1 else 0
+}
+
 @Composable
 fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: () -> Unit) {
     val view = match.view
     val me = view.player
     val names = view.players.map { it.id }
     var building by remember { mutableStateOf(false) }
-    var cardsOpen by rememberSaveable { mutableStateOf(true) }
+    var cardsOpen by rememberSaveable { mutableStateOf(false) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<BoardTarget?>(null) }
     var panel by remember { mutableStateOf<Panel?>(null) }
+    var detail by remember { mutableStateOf<Int?>(null) }
     val cameraState = rememberBoardCameraState()
     val sounds = LocalSounds.current
 
@@ -105,6 +151,81 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         panel = null
     }
 
+    // El robo: camina el ladrón, vuela la carta y queda un rato el aviso.
+    var arrived by remember { mutableStateOf(match.theft?.id) }
+    var flying by remember { mutableStateOf<Theft?>(null) }
+    var theftNotice by remember { mutableStateOf<PlaceNotice?>(null) }
+    val flight = remember { Animatable(0f) }
+    LaunchedEffect(match) {
+        snapshotFlow { match.theft }.filterNotNull().filter { it.id != arrived }.collect { theft ->
+            delay(ROBBER_TIME.toLong())
+            flight.snapTo(0f)
+            flying = theft
+            theftNotice = theft.notice()
+            // Quien participó llega a ver qué carta es.
+            if (theft.resource != null) delay(SHOW_CARD)
+            flight.animateTo(1f, tween(listOf(theft.card).flightTime(), easing = LinearEasing))
+            arrived = theft.id
+            flying = null
+            withTimeoutOrNull(NOTICE_TIME) { snapshotFlow { match.theft }.first { it?.id != arrived } }
+            theftNotice = null
+        }
+    }
+
+    // Lo demás que se mueve en la mesa: los dados, lo que se cobra y las cartas que van y vienen.
+    var movesDone by remember { mutableStateOf(match.moves?.id) }
+    var step by remember { mutableStateOf<TableStep?>(null) }
+    var cardNotice by remember { mutableStateOf<PlaceNotice?>(null) }
+    // Cada paso tiene el suyo: así el que termina no se ve de nuevo en el principio.
+    var stepProgress by remember { mutableStateOf(Animatable(0f)) }
+    var rolled by remember { mutableStateOf(match.moves?.id) }
+    var lit by remember { mutableStateOf(emptyList<Hex>()) }
+    val pending = match.moves?.takeIf { it.id != movesDone }
+    // Mientras ruedan los dados no se adelanta nada de lo que salió.
+    val isRolling = pending != null && pending.id != rolled && pending.steps.any { it is TableStep.Roll }
+    LaunchedEffect(match) {
+        snapshotFlow { match.moves }.filterNotNull().filter { it.id != movesDone }.collect { moves ->
+            for (next in moves.steps) {
+                val progress = Animatable(0f)
+                stepProgress = progress
+                step = next
+                val time = when (next) {
+                    is TableStep.Roll -> ROLL_TIME
+                    is TableStep.Light -> {
+                        lit = next.hexes
+                        LIGHT_TIME
+                    }
+                    is TableStep.Fly -> next.cards.flightTime()
+                    is TableStep.Show -> {
+                        val text = GameEvent.DevCardPlayed(next.player, next.card).describe(names, me, next.player)
+                        cardNotice = text?.let { PlaceNotice(emptyList(), it.text) }
+                        SHOW_TIME
+                    }
+                }
+                progress.animateTo(1f, tween(time, easing = LinearEasing))
+                if (next is TableStep.Roll) rolled = moves.id
+            }
+            step = null
+            lit = emptyList()
+            cardNotice = null
+            movesDone = moves.id
+        }
+    }
+
+    // La Gran Ruta y el Gran Ejército: cuando ya se vio la jugada, brilla la ficha y queda un rato el aviso.
+    var award by remember { mutableStateOf<Award?>(null) }
+    LaunchedEffect(match) {
+        // Un premio de antes de abrir la pantalla ya se festejó.
+        val old = match.award?.id
+        snapshotFlow { match.award }.filterNotNull().filter { it.id != old }.collect { taken ->
+            delay(AWARD_WAIT)
+            snapshotFlow { match.moves?.id == movesDone }.first { it }
+            award = taken
+            delay(NOTICE_TIME)
+            award = null
+        }
+    }
+
     LaunchedEffect(view.stateVersion) {
         val json = if (view.winner == null) match.toJson() else null
         withContext(NonCancellable + Dispatchers.IO) { if (json == null) saved.delete() else saved.save(json) }
@@ -112,87 +233,141 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     LaunchedEffect(view.stateVersion) {
         val command = withContext(Dispatchers.Default) { match.nextCommand() } ?: return@LaunchedEffect
         delay(if (view.tradeOffer != null) ANSWER_PAUSE else MOVE_PAUSE)
+        // Que se vea el robo entero, y que lleguen todas las cartas, antes de seguir.
+        snapshotFlow { match.theft?.id == arrived && match.moves?.id == movesDone }.first { it }
         check(match.play(command) == null) { "La compu hizo una jugada inválida: $command" }
         sounds?.play(match.lastSounds)
     }
     BackHandler {
         when {
             panel != null -> panel = null
+            detail != null -> detail = null
+            cardsOpen || logOpen -> { cardsOpen = false; logOpen = false }
             building || chosen != null -> { building = false; chosen = null }
             else -> panel = Panel.Leave
         }
     }
 
-    val spots = remember(view, building) { view.spots(building) }
-    val pieces = remember(view.buildings, view.roads, view.robber, chosen) { view.piecesWith(chosen) }
+    var showEnd by remember { mutableStateOf(false) }
+    LaunchedEffect(view.winner) {
+        if (view.winner == null) return@LaunchedEffect
+        delay(END_PAUSE)
+        showEnd = true
+    }
+
+    // El globito dura un rato, sin frenar la partida.
+    var bubble by remember { mutableStateOf<Said?>(null) }
+    LaunchedEffect(match) {
+        snapshotFlow { match.said }.filterNotNull().collect { said ->
+            bubble = said
+            delay(BUBBLE_MIN)
+            // Si ya hay otra frase, le deja el lugar.
+            withTimeoutOrNull(BUBBLE_REST) { snapshotFlow { match.said }.first { it != said } }
+            bubble = null
+        }
+    }
+
+    val spots = remember(view, building, isRolling) { if (isRolling) emptyList() else view.spots(building) }
+    val pieces = remember(view.buildings, view.roads, view.robber) { view.pieces() }
+    val preview = remember(pieces, chosen) { chosen?.let(view::piecesWith) }
+    val notice = remember(view, spots, chosen) { view.placeNotice(spots, chosen) }
 
     Box(Modifier.fillMaxSize().background(Ui.Bar)) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(match, prompt(view, names, building), cameraState) { panel = Panel.Leave }
-            // Los paneles le corren el lugar al tablero en vez de taparlo.
-            Row(Modifier.weight(1f).fillMaxWidth()) {
-                if (cardsOpen) {
-                    Drawer(WindowInsetsSides.Start) {
-                        MyCards(view) { panel = Panel.Cards }
-                        Players(view, names)
-                    }
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
-                    InteractiveBoard(
-                        board = view.board,
-                        pieces = pieces,
-                        spots = spots,
-                        chosen = chosen,
-                        cameraState = cameraState,
-                        onChoose = { chosen = it },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    DrawerTab(cardsOpen, atStart = true, name = "tus cartas") { cardsOpen = !cardsOpen }
-                    DrawerTab(logOpen, atStart = false, name = "las jugadas") { logOpen = !logOpen }
-                }
-                if (logOpen) {
-                    Drawer(WindowInsetsSides.End) {
-                        Label("Jugadas")
-                        EventLog(match.log, Modifier.weight(1f))
-                    }
+            TopBar(match, if (isRolling) "Tirando los dados" else prompt(view, names, building), isRolling, cameraState) { panel = Panel.Leave }
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                InteractiveBoard(
+                    board = view.board,
+                    pieces = pieces,
+                    preview = preview,
+                    spots = spots,
+                    chosen = chosen,
+                    cameraState = cameraState,
+                    onChoose = { chosen = it },
+                    modifier = Modifier.fillMaxSize(),
+                    action = remember(step, lit) {
+                        val progress = stepProgress
+                        val roll = (step as? TableStep.Roll)?.roll
+                        val isLight = step is TableStep.Light
+                        if (roll == null && lit.isEmpty()) null
+                        else BoardAction(roll, lit) { if (roll != null || isLight) progress.value else 1f }
+                    },
+                )
+                PlaceSign(award?.notice() ?: notice ?: theftNotice ?: cardNotice, Modifier.align(Alignment.TopCenter))
+                val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, pending, award, detail, { detail = it }, insets)
+                flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { cameraState.camera }, { flight.value }, insets) }
+                val progress = stepProgress
+                when (val current = step) {
+                    is TableStep.Fly -> FlyingCards(current.cards, view, { cameraState.camera }, { progress.value }, insets)
+                    is TableStep.Show -> ShownCard(current, view, { progress.value }, insets)
+                    // Eso pasa en el tablero mismo.
+                    is TableStep.Roll, is TableStep.Light, null -> Unit
                 }
             }
-            Row(
+            // Los botones que se van bajan y los nuevos suben.
+            AnimatedContent(
+                BarState(building, chosen),
                 Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                    .padding(horizontal = 12.dp)
-                    .height(58.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val target = chosen
-                when {
-                    target != null -> {
-                        if (building) view.pieceAt(target)?.let { BuildCost(it, whyNot = null) }
-                        MainButton("Cancelar", { chosen = null }, primary = false)
-                        MainButton(if (target is BoardTarget.OnHex) "Mover acá" else "Poner acá", {
-                            val victims = view.victimsAt(target)
-                            if (victims.size > 1) panel = Panel.Victim(target, victims)
-                            else play(view.commandAt(target, victims.singleOrNull()))
-                        })
+                    .height(58.dp)
+                    .clipToBounds(),
+                transitionSpec = {
+                    (slideInVertically(tween(220, delayMillis = 60)) { it } + fadeIn(tween(220, delayMillis = 60)))
+                        .togetherWith(slideOutVertically(tween(160)) { it } + fadeOut(tween(160)))
+                },
+                label = "botones",
+                contentKey = { it.kind },
+            ) { shown ->
+                // Mientras se van no hacen nada, aunque los toquen.
+                val isCurrent = shown.kind == BarState(building, chosen).kind
+                fun ifCurrent(action: () -> Unit): () -> Unit = { if (isCurrent) action() }
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val target = shown.chosen
+                    when {
+                        target != null -> {
+                            // Al confirmar, el lugar ya pasa a ofrecer otra cosa: que no cambie mientras se va.
+                            val piece = remember(target) { view.pieceAt(target) }
+                            if (shown.building) piece?.let { BuildCost(it, whyNot = null) }
+                            MainButton("Cancelar", ifCurrent { chosen = null }, primary = false)
+                            MainButton(if (target is BoardTarget.OnHex) "Mover acá" else "Poner acá", ifCurrent {
+                                val victims = view.victimsAt(target)
+                                if (victims.size > 1) panel = Panel.Victim(target, victims)
+                                else play(view.commandAt(target, victims.singleOrNull()))
+                            })
+                        }
+                        shown.building -> {
+                            for (piece in Piece.entries) BuildCost(piece, view.whyNot(piece))
+                            MainButton("Cancelar", ifCurrent { building = false }, primary = false)
+                        }
+                        else -> Actions(match, isRolling, { play(it) }, ifCurrent { building = true }, { panel = it })
                     }
-                    building -> {
-                        for (piece in Piece.entries) BuildCost(piece, view.whyNot(piece))
-                        MainButton("Cancelar", { building = false }, primary = false)
-                    }
-                    else -> Actions(match, { play(it) }, { building = true }, { panel = it })
                 }
             }
         }
+        // Los paneles ocupan todo el alto y se abren por encima, sin mover lo de abajo.
+        // El detalle de un jugador ocupa el lugar de las pestañas.
+        val showTabs = detail == null
+        SidePanel(cardsOpen, showTabs, atStart = true, name = "tus cartas", { cardsOpen = !cardsOpen }) {
+            MyCards(view, view.shownHand(pending)) { panel = Panel.Cards }
+        }
+        SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {
+            Label("Jugadas")
+            EventLog(match.log, Modifier.weight(1f))
+        }
 
         val offer = view.tradeOffer
-        val discard = (view.phase as? Phase.Discard)?.pending?.get(me)
+        val discard = (view.phase as? Phase.Discard)?.pending?.get(me)?.takeIf { !isRolling }
         when {
-            view.winner != null -> GameOverDialog(match, names, onLeave, onRematch)
+            view.winner != null -> if (showEnd) GameOverDialog(match, names, onLeave, onRematch)
             discard != null -> DiscardDialog(view, names, discard, ::play)
             offer != null && view.activePlayer != me -> offer.threads[me]?.let { thread ->
-                if (!thread.waitingForActive && view.hand.covers(thread.terms.activeGets)) AnswerDialog(view, names, offer.id, me, thread, ::play)
+                if (!thread.waitingForActive && view.hand.covers(thread.terms.activeGets)) AnswerDialog(view, names, offer.id, me, thread, match.said, play = ::play)
             }
             offer != null -> OwnOfferDialog(view, names, offer, ::play)
             else -> when (val open = panel) {
@@ -250,7 +425,7 @@ private fun prompt(view: PlayerGameView, names: List<String>, building: Boolean)
 
 /** Quién juega, qué se espera y los botones que no son jugadas. */
 @Composable
-private fun TopBar(match: Match, text: String, cameraState: BoardCameraState, onLeave: () -> Unit) {
+private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: BoardCameraState, onLeave: () -> Unit) {
     val view = match.view
     Row(
         Modifier
@@ -277,15 +452,22 @@ private fun TopBar(match: Match, text: String, cameraState: BoardCameraState, on
             color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         // Los dados del turno anterior no dicen nada en este.
-        if (view.hasRolled) match.lastRoll?.let {
-            Die(it.first, 28.dp, Color.White)
-            Die(it.second, 28.dp, Color(0xFFD9382E))
+        AnimatedVisibility(
+            view.hasRolled && !isRolling && match.lastRoll != null,
+            enter = fadeIn(tween(120)) + scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), initialScale = 0.5f),
+            exit = ExitTransition.None,
+        ) {
+            val roll = match.lastRoll ?: return@AnimatedVisibility
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Die(roll.first, 28.dp, DICE_COLORS[0])
+                Die(roll.second, 28.dp, DICE_COLORS[1])
+            }
         }
         val close = cameraState.camera.isClose
         MainButton(
             if (close) "Ver todo" else "Zoom",
             { if (close) cameraState.showAll() else cameraState.zoomIn() },
-            primary = false, icon = R.drawable.icono_zoom,
+            Modifier.height(ICON_BUTTON), primary = false, icon = R.drawable.icono_zoom,
         )
         SoundButton()
     }
@@ -293,36 +475,63 @@ private fun TopBar(match: Match, text: String, cameraState: BoardCameraState, on
 
 /** Las jugadas del turno. Las que ahora no se pueden hacer quedan apagadas. */
 @Composable
-private fun RowScope.Actions(match: Match, play: (GameCommand) -> Unit, onBuild: () -> Unit, open: (Panel) -> Unit) {
+private fun RowScope.Actions(match: Match, isRolling: Boolean, play: (GameCommand) -> Unit, onBuild: () -> Unit, open: (Panel) -> Unit) {
     val view = match.view
     val me = view.player
     val myTurn = view.activePlayer == me && view.phase == Phase.Turn && view.tradeOffer == null
-    val canAct = myTurn && view.hasRolled
+    val canAct = myTurn && view.hasRolled && !isRolling
     val canBuild = canAct && Piece.entries.any { view.whyNot(it) == null }
     val size = Modifier.weight(1f).widthIn(max = 142.dp)
-    val roll = match.lastRoll?.takeIf { view.hasRolled }?.sum?.toString()
+    val roll = match.lastRoll?.takeIf { view.hasRolled && !isRolling }?.sum?.toString()
     MainButton("Tirar", { play(GameCommand.RollDice(me)) }, size, myTurn && !view.hasRolled, icon = R.drawable.icono_dados, badge = roll)
-    MainButton("Construir", onBuild, size, canAct, color = Ui.Green, icon = R.drawable.icono_construir, badge = if (canBuild) "✓" else null)
+    val buildSize = if (canBuild) size.glowing("Te alcanza para construir") else size
+    MainButton("Construir", onBuild, buildSize, canAct, color = Ui.Green, icon = R.drawable.icono_construir)
     MainButton("Comerciar", { open(Panel.Trade) }, size, canAct, color = Ui.Blue, icon = R.drawable.icono_comerciar)
     val cards = view.devCards.size + view.newDevCards.size
     MainButton("Desarrollo", { open(Panel.Cards) }, size, color = Ui.Purple, icon = R.drawable.icono_desarrollo, badge = "$cards".takeIf { cards > 0 })
     MainButton("Terminar", { play(GameCommand.EndTurn(me)) }, size, canAct, color = Ui.Red, icon = R.drawable.icono_terminar)
 }
 
+/** El cartelito de arriba: qué pieza toca colocar, el último robo, la carta que se jugó o un premio. No recibe toques. */
+@Composable
+private fun PlaceSign(notice: PlaceNotice?, modifier: Modifier) {
+    // Mientras se va, sigue mostrando lo último.
+    var last by remember { mutableStateOf(notice) }
+    if (notice != null) last = notice
+    AnimatedVisibility(
+        notice != null,
+        modifier,
+        enter = slideInVertically(tween(220)) { -it } + fadeIn(tween(220)),
+        exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(180)),
+    ) {
+        val shown = last ?: return@AnimatedVisibility
+        Row(
+            Modifier
+                .padding(top = 6.dp)
+                .background(Ui.Panel, Ui.Shape)
+                .border(1.dp, Ui.Accent, Ui.Shape)
+                .padding(start = 8.dp, end = 12.dp, top = 3.dp, bottom = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (image in shown.images) Image(painterResource(image), null, Modifier.size(32.dp))
+            Text(
+                shown.text, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1,
+            )
+        }
+    }
+}
+
 /** Lo que cuesta [piece], y por qué no se puede si no se puede. */
 @Composable
 private fun BuildCost(piece: Piece, whyNot: String?) {
-    val image = when (piece) {
-        Piece.ROAD -> R.drawable.pieza_camino
-        Piece.SETTLEMENT -> R.drawable.pieza_poblado
-        Piece.CITY -> R.drawable.pieza_ciudad
-    }
     Row(
         Modifier.height(48.dp).background(Ui.PanelLight, Ui.Shape).alpha(if (whyNot == null) 1f else 0.6f).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(painterResource(image), null, Modifier.size(34.dp))
+        Image(painterResource(piece.image), null, Modifier.size(34.dp))
         Column {
             Text(
                 if (whyNot == null) piece.label else "${piece.label}: ${whyNot.lowercase()}",
@@ -333,13 +542,39 @@ private fun BuildCost(piece: Piece, whyNot: String?) {
     }
 }
 
-/** Panel al costado del tablero. */
+/** Un panel al costado, con la pestaña que lo muestra y lo esconde pegada al borde. */
+@Composable
+private fun BoxScope.SidePanel(
+    open: Boolean,
+    showTab: Boolean,
+    atStart: Boolean,
+    name: String,
+    onToggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(
+        Modifier.align(if (atStart) Alignment.CenterStart else Alignment.CenterEnd).fillMaxHeight(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!atStart) SlidingTab(open || showTab, open, atStart, name, onToggle)
+        AnimatedVisibility(
+            open,
+            enter = expandHorizontally(expandFrom = if (atStart) Alignment.End else Alignment.Start),
+            exit = shrinkHorizontally(shrinkTowards = if (atStart) Alignment.End else Alignment.Start),
+        ) { Drawer(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End, content) }
+        if (atStart) SlidingTab(open || showTab, open, atStart, name, onToggle)
+    }
+}
+
 @Composable
 private fun Drawer(side: WindowInsetsSides, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxHeight()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(side))
+            .background(Ui.Panel)
+            // Lo que se toca en el panel no llega a lo que tapa.
+            .clickable(remember { MutableInteractionSource() }, indication = null) {}
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(side + WindowInsetsSides.Vertical))
             .width(256.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -347,19 +582,29 @@ private fun Drawer(side: WindowInsetsSides, content: @Composable ColumnScope.() 
     )
 }
 
+/** La pestaña, que entra y sale deslizándose por el borde de la pantalla. */
+@Composable
+private fun SlidingTab(visible: Boolean, open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit) {
+    val side = if (atStart) -1 else 1
+    AnimatedVisibility(
+        visible,
+        enter = slideInHorizontally(tween(220)) { it * side } + fadeIn(tween(220)),
+        exit = slideOutHorizontally(tween(180)) { it * side } + fadeOut(tween(180)),
+    ) { DrawerTab(open, atStart, name, onToggle) }
+}
+
 /** La pestaña que muestra y esconde un panel. */
 @Composable
-private fun BoxScope.DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit) {
+private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit) {
     // Con el panel escondido, que no quede debajo de la cámara del celular.
     val insets = WindowInsets.safeDrawing.only(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End)
     Box(
         Modifier
-            .align(if (atStart) Alignment.CenterStart else Alignment.CenterEnd)
             .clip(
                 if (atStart) RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)
                 else RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
             )
-            .background(Ui.Bar)
+            .background(Ui.Panel)
             .clickable(onClick = withClick(onToggle))
             .then(if (open) Modifier else Modifier.windowInsetsPadding(insets))
             .size(32.dp, 72.dp),
@@ -373,27 +618,27 @@ private fun BoxScope.DrawerTab(open: Boolean, atStart: Boolean, name: String, on
 }
 
 @Composable
-private fun ColumnScope.MyCards(view: PlayerGameView, onDevCards: () -> Unit) {
+private fun ColumnScope.MyCards(view: PlayerGameView, hand: ResourceCounts, onDevCards: () -> Unit) {
     val devCards = view.devCards.size + view.newDevCards.size
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Label("Mis cartas")
-        Text("${view.hand.total}", color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 15.sp)
+        Text("${hand.total}", color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 15.sp)
     }
-    for (row in listOf(Resource.entries.take(3), Resource.entries.drop(3))) {
+    for (row in Resource.entries.chunked(2)) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (resource in row) {
-                val count = view.hand[resource]
+                val count = hand[resource]
                 HandCard(count, "$count ${resource.label}", resource.color) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Image(painterResource(resource.image), null, Modifier.weight(1f, fill = false).size(38.dp))
+                        Image(painterResource(resource.image), null, Modifier.weight(1f, fill = false).size(62.dp))
                         Text(
                             resource.label.replaceFirstChar(Char::uppercase),
-                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 14.sp,
+                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp,
                         )
                     }
                 }
             }
-            if (row.size < 3) {
+            if (row.size < 2) {
                 HandCard(devCards, "$devCards cartas de desarrollo", Color(0xFF3B0764), onDevCards) {
                     Image(
                         painterResource(R.drawable.carta_desarrollo_dorso), null,
@@ -414,7 +659,7 @@ private fun RowScope.HandCard(
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(10.dp)
-    Box(Modifier.weight(1f).fillMaxHeight().alpha(if (count == 0) 0.45f else 1f)) {
+    Box(Modifier.weight(1f).fillMaxHeight().liftOnPress().alpha(if (count == 0) 0.45f else 1f)) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -427,54 +672,6 @@ private fun RowScope.HandCard(
             contentAlignment = Alignment.Center,
         ) { content() }
         CountBadge(count, Modifier.align(Alignment.TopEnd).clearAndSetSemantics {})
-    }
-}
-
-/** Lo que se sabe de cada uno: puntos, cartas, cartas de desarrollo, caballeros y ruta. */
-@Composable
-private fun Players(view: PlayerGameView, names: List<String>) {
-    Label("Jugadores", Modifier.padding(top = 2.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        view.players.forEachIndexed { i, player ->
-            val points = if (i == view.player) view.totalPoints else view.visiblePoints(i)
-            val road = remember(view.roads, view.buildings) { view.longestRoad(i) }
-            val shape = RoundedCornerShape(8.dp)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Ui.PanelLight.copy(alpha = 0.6f), shape)
-                    .border(1.dp, if (i == view.activePlayer) Ui.Accent else Ui.Line, shape)
-                    .padding(horizontal = 5.dp, vertical = 2.dp)
-                    .clearAndSetSemantics {
-                        contentDescription = "${names[i]}: $points puntos, ${player.handSize} cartas, " +
-                            "${player.devCardCount} de desarrollo, ${player.playedKnights} caballeros, ruta de $road"
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlayerBadge(i, 16.dp)
-                Text(
-                    names[i], Modifier.weight(1f).padding(start = 4.dp),
-                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1,
-                )
-                Stat(R.drawable.icono_mazo, player.handSize)
-                Stat(R.drawable.icono_desarrollo, player.devCardCount)
-                Stat(R.drawable.icono_escudo, player.playedKnights, view.largestArmyHolder == i)
-                Stat(R.drawable.icono_ruta, road, view.longestRoadHolder == i)
-                Text(
-                    "$points PV", Modifier.width(36.dp),
-                    color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 17.sp, textAlign = TextAlign.End, maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Stat(icon: Int, value: Int, best: Boolean = false) {
-    val color = if (best) Ui.Accent else Ui.Faded
-    Row(Modifier.width(27.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, 11.dp, color)
-        Text("$value", color = color, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1)
     }
 }
 

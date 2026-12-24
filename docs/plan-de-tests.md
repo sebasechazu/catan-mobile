@@ -325,7 +325,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
     - **Falta:** Ya se marca dónde construir y qué alcanza. Los turnos de la compu van paso a paso, con una pausa entre jugadas, pero falta animarlos (RF-22).
 - [ ] **A03. El tablero y los paneles son cómodos en horizontal.** (RF-28, RF-29, RNF-02)
     - **Éxito:** Doble toque acerca y vuelve. Pellizcar acerca y aleja de a poco, sin pasarse de los límites. El chat y las cartas se esconden. Los jugadores se ven en las esquinas y el detalle se abre al tocarlos.
-    - **Fallo:** Al arrastrar, el tablero no se sale de sus límites. La cámara no gira. Con un panel abierto, no quedan tapados ni el tablero ni las fichas.
+    - **Fallo:** Al arrastrar, el tablero no se sale de sus límites. La cámara no gira. Al abrir un panel, el tablero, las fichas y las barras no se mueven.
 - [ ] **A04. Se puede jugar con la paleta daltónica y la letra grande.** (RNF-07)
     - **Éxito:** Los símbolos distinguen a los jugadores sin mirar el color.
     - **Fallo:** Con un diseño de piezas especial, el color y el símbolo se siguen viendo. Con la letra grande, ningún texto ni botón queda cortado o tapado.
