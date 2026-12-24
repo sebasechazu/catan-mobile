@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,14 +58,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ovejasyladrillos.app.FitText
 import ovejasyladrillos.app.Nunito
-import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.partida.CardsRow
 import ovejasyladrillos.app.partida.Icon
 import ovejasyladrillos.app.partida.IconButton
 import ovejasyladrillos.app.partida.Label
 import ovejasyladrillos.app.partida.Piece
+import ovejasyladrillos.app.partida.ScreenBar
 import ovejasyladrillos.app.partida.Ui
 import ovejasyladrillos.app.partida.withClick
 import ovejasyladrillos.core.ResourceCounts
@@ -99,18 +101,7 @@ internal fun RulebookScreen(onClose: () -> Unit) {
             // Lo que se toca acá no llega a la partida.
             .clickable(remember { MutableInteractionSource() }, indication = null) { focus.clearFocus() },
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-                .padding(horizontal = 16.dp)
-                .height(58.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(R.drawable.icono_izquierda, "Cerrar el reglamento", withClick(onClose))
-            Text("Reglamento", color = Ui.Accent, fontFamily = PixelifySans, fontWeight = FontWeight.Bold, fontSize = 28.sp, maxLines = 1)
-            Spacer(Modifier.weight(1f))
+        ScreenBar("Reglamento", "Cerrar el reglamento", onClose) {
             SearchField(query, { query = it }, focus::clearFocus)
         }
         Row(
@@ -154,8 +145,14 @@ internal fun RulebookScreen(onClose: () -> Unit) {
             ) {
                 Label(shown.title)
                 if (shown.showsCosts) Costs()
-                for (rule in shown.rules) {
-                    Text(rule.marked(query), color = Color.White, fontSize = 14.sp, lineHeight = 18.sp)
+                key(shown) {
+                    FitText {
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            for (rule in shown.rules) {
+                                Text(rule.marked(query), color = Color.White, fontSize = 14.sp, lineHeight = 18.sp)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -209,7 +206,7 @@ private fun RowScope.SectionTab(title: String, selected: Boolean, onClick: () ->
     ) {
         Text(
             title, color = if (selected) Ui.Ink else Color.White, fontWeight = FontWeight.Black,
-            fontSize = 13.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            fontSize = 13.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
     }
 }

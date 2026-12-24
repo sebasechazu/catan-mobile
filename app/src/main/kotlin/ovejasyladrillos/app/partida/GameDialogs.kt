@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -151,7 +152,7 @@ internal fun TokensDialog(view: PlayerGameView, names: List<String>, canAct: Boo
 @Composable
 private fun TokenAction(title: String, about: String, whyNot: String?, button: String, color: Color = Ui.Accent, onClick: () -> Unit) {
     Column(
-        Modifier.width(210.dp).height(150.dp).background(Ui.PanelLight, Ui.Shape).border(1.dp, Ui.Line, Ui.Shape).padding(10.dp),
+        Modifier.width(210.dp).height(150.dp * LocalDensity.current.fontScale).background(Ui.PanelLight, Ui.Shape).border(1.dp, Ui.Line, Ui.Shape).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 18.sp)

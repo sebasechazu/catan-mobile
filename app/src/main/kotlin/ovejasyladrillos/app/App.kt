@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ovejasyladrillos.app.ajustes.Settings
+import ovejasyladrillos.app.ajustes.SettingsScreen
 import ovejasyladrillos.app.partida.GameScreen
 import ovejasyladrillos.app.partida.LocalSounds
 import ovejasyladrillos.app.partida.Match
@@ -25,11 +27,11 @@ import ovejasyladrillos.app.reglamento.RulebookScreen
 import ovejasyladrillos.app.tutorial.Lesson
 
 @Composable
-fun App() {
+fun App(settings: Settings) {
     val context = LocalContext.current
     val folder = context.filesDir
     val scope = rememberCoroutineScope()
-    val sounds = remember { Sounds(context.applicationContext, scope) }
+    val sounds = remember { Sounds(context.applicationContext, settings, scope) }
     DisposableEffect(sounds) { onDispose(sounds::release) }
     val saved = remember { SavedMatch(folder) }
     var pending by remember { mutableStateOf<Match?>(null) }
@@ -38,6 +40,7 @@ fun App() {
 
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
 
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var lesson by remember { mutableStateOf<Lesson?>(null) }
 
     val match = playing
@@ -46,11 +49,14 @@ fun App() {
         if (learning != null) {
             // No toca la partida guardada.
             GameScreen(learning.match, saved = null, isPaused = rulesOpen, onLeave = { lesson = null }, lesson = learning)
+        } else if (settingsOpen) {
+            SettingsScreen(settings) { settingsOpen = false }
         } else if (match == null) {
             NewGameScreen(
                 hasSaved = pending != null,
                 onContinue = { playing = pending },
                 onTutorial = { lesson = Lesson() },
+                onSettings = { settingsOpen = true },
                 onStart = { config, rivals -> playing = Match.start(config, rivals) },
             )
         } else {

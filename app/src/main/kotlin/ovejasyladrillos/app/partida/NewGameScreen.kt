@@ -53,7 +53,7 @@ import ovejasyladrillos.core.GameConfig
 
 /** Armar una partida contra la compu, eligiendo quién ocupa cada lugar. */
 @Composable
-fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onTutorial: () -> Unit, onStart: (GameConfig, List<String>) -> Unit) {
+fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onTutorial: () -> Unit, onSettings: () -> Unit, onStart: (GameConfig, List<String>) -> Unit) {
     var players by remember { mutableIntStateOf(4) }
     // Un lugar por rival. Al bajar la cantidad se recuerdan los que sobran, por si vuelven.
     var seats by remember { mutableStateOf(List<String?>(3) { null }) }
@@ -86,7 +86,7 @@ fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onTutorial: () -> U
             if (hasSaved) MainButton("Seguir la partida", onContinue, color = Ui.Blue)
             MainButton("Tutorial", onTutorial, primary = false, icon = R.drawable.icono_tutorial)
             RulesButton()
-            SoundButton()
+            IconButton(R.drawable.icono_ajustes, "Abrir la configuración", withClick(onSettings))
         }
         Row(
             Modifier
@@ -94,10 +94,10 @@ fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onTutorial: () -> U
                 .fillMaxWidth()
                 .hexagons()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Section("Cantidad de jugadores") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for ((count, icon) in PLAYER_ICONS) {
@@ -135,7 +135,7 @@ fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onTutorial: () -> U
                     )
                 }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Section("Tablero") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Choice("Principiantes", config.boardType == BoardType.BEGINNER, {
@@ -201,10 +201,10 @@ fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onTutorial: () -> U
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(Ui.Panel, Ui.Shape).border(1.dp, Ui.Line, Ui.Shape).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        Modifier.fillMaxWidth().background(Ui.Panel, Ui.Shape).border(1.dp, Ui.Line, Ui.Shape).padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Label(title)
         content()
@@ -244,7 +244,7 @@ private fun HouseRule(name: String, about: String, isOn: Boolean, onChange: (Boo
 }
 
 /** El fondo azul con hexágonos apenas marcados. */
-private fun Modifier.hexagons() = drawWithCache {
+internal fun Modifier.hexagons() = drawWithCache {
     val radius = 34.dp.toPx()
     val halfWidth = radius * 0.866f
     val path = Path()

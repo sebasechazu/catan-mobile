@@ -574,7 +574,8 @@ private fun RowScope.Actions(
     MainButton("Construir", onBuild, buildSize, canAct && isOn(LessonButton.BUILD), color = Ui.Green, icon = R.drawable.icono_construir)
     MainButton("Comerciar", { open(Panel.Trade) }, sizeOf(LessonButton.TRADE, canAct), canAct && isOn(LessonButton.TRADE), color = Ui.Blue, icon = R.drawable.icono_comerciar)
     val cards = view.devCards.size + view.newDevCards.size
-    val wide = if (view.isDuel) Modifier.weight(1.3f) else size
+    // El nombre más largo, y con número.
+    val wide = Modifier.weight(1.3f).widthIn(max = 170.dp)
     MainButton("Desarrollo", { open(Panel.Cards) }, wide, lesson == null, color = Ui.Purple, icon = R.drawable.icono_desarrollo, badge = "$cards".takeIf { cards > 0 })
     if (view.isDuel) {
         val tokens = view.players[me].tokens

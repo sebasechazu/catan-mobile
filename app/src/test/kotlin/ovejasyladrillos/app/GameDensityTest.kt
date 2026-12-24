@@ -15,4 +15,12 @@ class GameDensityTest {
             assertTrue(height / density.density >= 410.9f, "$width x $height queda baja")
         }
     }
+
+    @Test
+    fun `la letra grande agranda solo la letra`() {
+        val normal = gameDensity(2400, 1080)
+        val large = gameDensity(2400, 1080, isTextLarge = true)
+        assertEquals(normal.density, large.density)
+        assertEquals(LARGE_TEXT, large.fontScale)
+    }
 }

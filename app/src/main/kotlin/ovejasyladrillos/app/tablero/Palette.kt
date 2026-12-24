@@ -1,10 +1,25 @@
 package ovejasyladrillos.app.tablero
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import ovejasyladrillos.core.Terrain
 
-val PLAYER_COLORS = listOf(Color(0xFFE11D48), Color(0xFF2563EB), Color(0xFF16A34A), Color(0xFFF59E0B))
+/** Los colores de los jugadores, en el orden en que se sientan. */
+enum class PlayerPalette(val label: String, val colors: List<Color>) {
+    STANDARD("Estándar", listOf(Color(0xFFE11D48), Color(0xFF2563EB), Color(0xFF16A34A), Color(0xFFF59E0B))),
+
+    /** De la paleta Okabe-Ito, que se distingue con cualquier daltonismo. */
+    COLORBLIND("Daltónica", listOf(Color(0xFFD55E00), Color(0xFF0072B2), Color(0xFF009E73), Color(0xFFCC79A7))),
+}
+
+/** La que se usa en toda la app. La cambian los ajustes. */
+internal var playerPalette by mutableStateOf(PlayerPalette.STANDARD)
+
+val PLAYER_COLORS: List<Color>
+    get() = playerPalette.colors
 
 internal object Palette {
     val SEA = Color(0xFF1C86C9)
