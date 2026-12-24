@@ -93,9 +93,14 @@ fun BoardScene(
     // Mientras se calcula lo nuevo se sigue viendo lo anterior.
     val ground by produceState<ReadyBoard?>(null, board) { value = withContext(Dispatchers.Default) { readyBoard(board) } }
     // Las piezas y la vista previa cambian juntas: al confirmar, la pieza no parpadea.
-    val standing by produceState<ReadyPieces?>(null, pieces, preview) {
+    var settled by remember(board) { mutableStateOf(pieces) }
+    val standing by produceState<ReadyPieces?>(null, pieces, settled, preview) {
         value = withContext(Dispatchers.Default) {
-            ReadyPieces(pieces.standingMeshes(preview).ready(), preview?.previewMeshes(pieces)?.ready())
+            ReadyPieces(
+                pieces.standingMeshes(preview, settled).ready(),
+                preview?.previewMeshes(pieces)?.ready(),
+                pieces.fallingMeshes(settled)?.ready()?.let { ReadyDrop(it, lands = pieces) },
+            )
         }
     }
     val robber by produceState<Pair<Map<Color, ReadyMesh>, Map<Color, ReadyMesh>>?>(null) {
@@ -110,12 +115,12 @@ fun BoardScene(
     val invalidator = remember { RenderInvalidator() }
     // Los barcos se mecen todo el tiempo. Solo se dibuja a pleno cuando se mueve la cámara o el ladrón.
     var isLively by remember { mutableStateOf(false) }
-    LaunchedEffect(camera, pieces.robber) {
+    LaunchedEffect(camera, pieces) {
         isLively = true
         delay(LIVELY_TIME)
         isLively = false
     }
-    val robberFigure = remember { RobberFigure(pieces.robber) }
+    val robberFigure = remember { MovingFigure(pieces.robber.center) }
     LaunchedEffect(pieces.robber) {
         val from = robberFigure.at
         val to = pieces.robber.center
@@ -125,6 +130,17 @@ fun BoardScene(
             robberFigure.moveTo(point, height)
             invalidator.requestRender()
         }
+    }
+    // Las piezas nuevas caen y rebotan apenas.
+    val drop = standing?.drop
+    val falling = remember(drop) { MovingFigure(Point(0f, 0f), dropHeight(0f)) }
+    LaunchedEffect(drop) {
+        if (drop == null) return@LaunchedEffect
+        Animatable(0f).animateTo(1f, tween(DROP_TIME, easing = LinearEasing)) {
+            falling.moveTo(Point(0f, 0f), dropHeight(value))
+            invalidator.requestRender()
+        }
+        settled = drop.lands
     }
 
     SceneView(
@@ -159,6 +175,11 @@ fun BoardScene(
         }
         MeshGroup(standing?.placed) { root, ready -> root.add(engine, materials, ready) }
         MeshGroup(standing?.preview) { root, ready -> root.add(engine, materials, ready, PREVIEW_ALPHA) }
+        MeshGroup(drop?.body) { root, ready ->
+            root.add(engine, materials, ready)
+            falling.attachBody(root)
+        }
+        MeshGroup(drop?.shadow) { root, ready -> root.add(engine, materials, ready) }
         MeshGroup(robber?.first) { root, ready ->
             root.add(engine, materials, ready)
             robberFigure.attachBody(root)
@@ -224,7 +245,13 @@ internal const val GLOW_PERIOD = 1.4f
 private const val PREVIEW_PRIORITY = 5
 private const val PREVIEW_ALPHA = 0.85f
 
-private class ReadyPieces(val placed: Map<Color, ReadyMesh>, val preview: Map<Color, ReadyMesh>?)
+private class ReadyPieces(val placed: Map<Color, ReadyMesh>, val preview: Map<Color, ReadyMesh>?, val drop: ReadyDrop?)
+
+/** Piezas que están cayendo. Al apoyarse, el tablero queda como en [lands]. */
+private class ReadyDrop(meshes: Map<Color, ReadyMesh>, val lands: BoardPieces) {
+    val body = meshes - Palette.SHADOW
+    val shadow = meshes.filterKeys { it == Palette.SHADOW }
+}
 
 private class ReadyMarks(val spots: Map<Color, ReadyMesh>, val glow: ReadyMesh?)
 

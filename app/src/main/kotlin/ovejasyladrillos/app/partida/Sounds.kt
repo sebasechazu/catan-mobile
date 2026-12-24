@@ -12,11 +12,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.LANDING_TIME
 import ovejasyladrillos.app.tablero.ROBBER_TIME
 import ovejasyladrillos.core.GameEvent
 
-/** [millis] es lo que se espera antes del siguiente, cuando una jugada tiene varios. */
-enum class Sound(@param:RawRes val file: Int, val millis: Long) {
+/** Lo que tarda en armarse la pieza antes de empezar a caer, medido en un celular. */
+private const val PREPARE_TIME = 190L
+
+/** [millis] es lo que se espera antes del siguiente, cuando una jugada tiene varios. [wait], lo que se espera para que suene. */
+enum class Sound(@param:RawRes val file: Int, val millis: Long, val wait: Long = 0) {
     CLICK(R.raw.click, 0),
     DICE(R.raw.dados, 800),
     COLLECT(R.raw.cobrar_recursos, 400),
@@ -24,8 +28,8 @@ enum class Sound(@param:RawRes val file: Int, val millis: Long) {
     DISCARD(R.raw.descarte, 350),
     ROBBER(R.raw.mover_ladron, ROBBER_TIME.toLong()),
     STEAL(R.raw.robo, 400),
-    WOOD(R.raw.construir_madera, 400),
-    STONE(R.raw.construir_piedra, 700),
+    WOOD(R.raw.construir_madera, 400, wait = PREPARE_TIME + LANDING_TIME),
+    STONE(R.raw.construir_piedra, 700, wait = PREPARE_TIME + LANDING_TIME),
     CARD(R.raw.carta_desarrollo, 350),
     TRADE(R.raw.comercio, 400),
     TURN(R.raw.terminar_turno, 350),
@@ -88,6 +92,7 @@ class Sounds(context: Context, private val scope: CoroutineScope) {
     fun play(sounds: List<Sound>) {
         scope.launch {
             for (sound in sounds) {
+                delay(sound.wait)
                 play(sound)
                 delay(sound.millis)
             }

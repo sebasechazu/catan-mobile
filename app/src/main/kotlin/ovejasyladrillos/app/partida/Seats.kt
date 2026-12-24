@@ -1,6 +1,8 @@
 package ovejasyladrillos.app.partida
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,8 +36,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +51,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.sin
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.core.PlayerGameView
@@ -134,6 +145,7 @@ private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, corner: Co
     val name = view.players[player].id
     val points = view.visiblePoints(player)
     val isActive = player == view.activePlayer
+    val pulse = rememberTurnPulse(isActive)
     val avatar = @Composable {
         Box {
             Image(
@@ -145,6 +157,7 @@ private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, corner: Co
     }
     Row(
         Modifier
+            .turnPulse { pulse.value }
             .clip(CircleShape)
             .background(Ui.Panel)
             .border(
@@ -183,6 +196,44 @@ private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, corner: Co
         if (!corner.isStart) avatar()
     }
 }
+
+/** De 0 a 1 cada vez que a este jugador le empieza el turno. Quieto está en 1. */
+@Composable
+private fun rememberTurnPulse(isActive: Boolean): Animatable<Float, AnimationVector1D> {
+    val pulse = remember { Animatable(1f) }
+    // Al abrir la partida no empieza ningún turno.
+    var wasActive by remember { mutableStateOf(isActive) }
+    LaunchedEffect(isActive) {
+        if (isActive && !wasActive) {
+            pulse.snapTo(0f)
+            wasActive = true
+            pulse.animateTo(1f, tween(TURN_PULSE_TIME))
+        }
+        wasActive = isActive
+    }
+    return pulse
+}
+
+/** La ficha se agranda apenas y suelta un aro dorado que se abre y se apaga. */
+private fun Modifier.turnPulse(progress: () -> Float): Modifier = graphicsLayer {
+    val scale = 1f + 0.07f * sin(PI * progress()).toFloat()
+    scaleX = scale
+    scaleY = scale
+}.drawBehind {
+    val p = progress()
+    if (p >= 1f) return@drawBehind
+    val spread = 14.dp.toPx() * p
+    drawRoundRect(
+        Ui.Accent,
+        Offset(-spread, -spread),
+        Size(size.width + 2 * spread, size.height + 2 * spread),
+        CornerRadius(size.height / 2 + spread),
+        Stroke(4.dp.toPx()),
+        alpha = 1f - p,
+    )
+}
+
+private const val TURN_PULSE_TIME = 480
 
 /** Todo lo que se sabe de un jugador. */
 @Composable

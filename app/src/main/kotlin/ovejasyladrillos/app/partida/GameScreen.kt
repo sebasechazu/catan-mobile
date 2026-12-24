@@ -1,6 +1,7 @@
 package ovejasyladrillos.app.partida
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -12,6 +13,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -96,6 +98,8 @@ private const val SHOW_CARD = 450L
 private const val FLIGHT_TIME = 550
 private const val NOTICE_TIME = 1_500L
 private const val SHOWN_LOG = 30
+/** Que se vea la jugada que ganó antes de abrir el final. */
+private const val END_PAUSE = 1_200L
 
 /** Las ventanas que abre la persona. Las que abre el juego (descarte, ofertas, final) salen del estado. */
 private sealed interface Panel {
@@ -104,6 +108,12 @@ private sealed interface Panel {
     data object Leave : Panel
     data class Card(val card: DevCard) : Panel
     data class Victim(val target: BoardTarget, val victims: List<Int>) : Panel
+}
+
+/** Qué botones van en la barra de abajo. */
+private data class BarState(val building: Boolean, val chosen: BoardTarget?) {
+    /** Solo se animan cuando cambia esto, y no al elegir otro lugar. */
+    val kind: Int get() = if (chosen != null) 2 else if (building) 1 else 0
 }
 
 @Composable
@@ -171,6 +181,13 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         }
     }
 
+    var showEnd by remember { mutableStateOf(false) }
+    LaunchedEffect(view.winner) {
+        if (view.winner == null) return@LaunchedEffect
+        delay(END_PAUSE)
+        showEnd = true
+    }
+
     // El globito dura un rato, sin frenar la partida.
     var bubble by remember { mutableStateOf<Said?>(null) }
     LaunchedEffect(match) {
@@ -207,31 +224,48 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                 Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, detail, { detail = it }, insets)
                 flying?.let { StolenCard(it, view, { flight.value }, insets) }
             }
-            Row(
+            // Los botones que se van bajan y los nuevos suben.
+            AnimatedContent(
+                BarState(building, chosen),
                 Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                    .padding(horizontal = 12.dp)
-                    .height(58.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val target = chosen
-                when {
-                    target != null -> {
-                        if (building) view.pieceAt(target)?.let { BuildCost(it, whyNot = null) }
-                        MainButton("Cancelar", { chosen = null }, primary = false)
-                        MainButton(if (target is BoardTarget.OnHex) "Mover acá" else "Poner acá", {
-                            val victims = view.victimsAt(target)
-                            if (victims.size > 1) panel = Panel.Victim(target, victims)
-                            else play(view.commandAt(target, victims.singleOrNull()))
-                        })
+                    .height(58.dp)
+                    .clipToBounds(),
+                transitionSpec = {
+                    (slideInVertically(tween(220, delayMillis = 60)) { it } + fadeIn(tween(220, delayMillis = 60)))
+                        .togetherWith(slideOutVertically(tween(160)) { it } + fadeOut(tween(160)))
+                },
+                label = "botones",
+                contentKey = { it.kind },
+            ) { shown ->
+                // Mientras se van no hacen nada, aunque los toquen.
+                val isCurrent = shown.kind == BarState(building, chosen).kind
+                fun ifCurrent(action: () -> Unit): () -> Unit = { if (isCurrent) action() }
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val target = shown.chosen
+                    when {
+                        target != null -> {
+                            // Al confirmar, el lugar ya pasa a ofrecer otra cosa: que no cambie mientras se va.
+                            val piece = remember(target) { view.pieceAt(target) }
+                            if (shown.building) piece?.let { BuildCost(it, whyNot = null) }
+                            MainButton("Cancelar", ifCurrent { chosen = null }, primary = false)
+                            MainButton(if (target is BoardTarget.OnHex) "Mover acá" else "Poner acá", ifCurrent {
+                                val victims = view.victimsAt(target)
+                                if (victims.size > 1) panel = Panel.Victim(target, victims)
+                                else play(view.commandAt(target, victims.singleOrNull()))
+                            })
+                        }
+                        shown.building -> {
+                            for (piece in Piece.entries) BuildCost(piece, view.whyNot(piece))
+                            MainButton("Cancelar", ifCurrent { building = false }, primary = false)
+                        }
+                        else -> Actions(match, { play(it) }, ifCurrent { building = true }, { panel = it })
                     }
-                    building -> {
-                        for (piece in Piece.entries) BuildCost(piece, view.whyNot(piece))
-                        MainButton("Cancelar", { building = false }, primary = false)
-                    }
-                    else -> Actions(match, { play(it) }, { building = true }, { panel = it })
                 }
             }
         }
@@ -249,7 +283,7 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         val offer = view.tradeOffer
         val discard = (view.phase as? Phase.Discard)?.pending?.get(me)
         when {
-            view.winner != null -> GameOverDialog(match, names, onLeave, onRematch)
+            view.winner != null -> if (showEnd) GameOverDialog(match, names, onLeave, onRematch)
             discard != null -> DiscardDialog(view, names, discard, ::play)
             offer != null && view.activePlayer != me -> offer.threads[me]?.let { thread ->
                 if (!thread.waitingForActive && view.hand.covers(thread.terms.activeGets)) AnswerDialog(view, names, offer.id, me, thread, match.said, play = ::play)

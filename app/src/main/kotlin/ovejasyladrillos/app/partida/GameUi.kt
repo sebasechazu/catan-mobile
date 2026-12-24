@@ -1,6 +1,8 @@
 package ovejasyladrillos.app.partida
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -47,6 +49,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -173,9 +176,10 @@ internal fun MainButton(
     badge: String? = null,
 ) {
     val ink = if (color == Ui.Accent) Ui.Ink else Color.White
+    val alpha = animateFloatAsState(if (enabled) 1f else 0.4f, tween(200), label = "encendido")
     Button(
         withClick(onClick),
-        modifier.height(46.dp).alpha(if (enabled) 1f else 0.4f),
+        modifier.height(46.dp).graphicsLayer { this.alpha = alpha.value },
         enabled = enabled,
         shape = Ui.Shape,
         colors = ButtonDefaults.buttonColors(color, ink, color, ink),

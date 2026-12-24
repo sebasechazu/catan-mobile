@@ -2,7 +2,6 @@ package ovejasyladrillos.app.tablero
 
 import io.github.sceneview.math.Position
 import io.github.sceneview.node.Node
-import ovejasyladrillos.core.Hex
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -21,11 +20,10 @@ internal fun robberHop(from: Point, to: Point, progress: Float): Pair<Point, Flo
     return from + (to - from) * progress to abs(sin(PI * hops * progress)).toFloat() * HOP_HEIGHT
 }
 
-/** El ladrón sobre el tablero. Su sombra va aparte porque se queda en el piso cuando salta. */
-internal class RobberFigure(start: Hex) {
-    var at: Point = start.center
+/** Algo que se mueve sobre el tablero, como el ladrón. Su sombra va aparte porque se queda en el piso cuando sube. */
+internal class MovingFigure(start: Point, private var height: Float = 0f) {
+    var at: Point = start
         private set
-    private var height = 0f
     private var body: List<Node> = emptyList()
     private var shadow: List<Node> = emptyList()
 

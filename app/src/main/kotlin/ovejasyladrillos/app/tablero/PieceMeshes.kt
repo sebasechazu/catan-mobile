@@ -21,9 +21,20 @@ private const val FLOOR = GROUND + 0.04f
 /** Las sombras de las piezas van apenas por encima del piso y por debajo de los caminos. */
 private const val SHADE = GROUND + 0.006f
 
-/** Lo que ya está puesto, sin el ladrón, que se mueve aparte. No incluye el poblado que [preview] muestra como ciudad: se verían los dos encimados. */
-fun BoardPieces.standingMeshes(preview: BoardPieces?) =
-    pieceMeshes(this, buildings.filter { (vertex, it) -> preview == null || preview.buildings[vertex] == it }, roads, robber = null)
+/**
+ * Lo que ya está puesto y estaba en [settled]: lo nuevo todavía está cayendo. Va sin el ladrón, que se mueve aparte, y
+ * sin el poblado que [preview] muestra como ciudad: se verían los dos encimados.
+ */
+fun BoardPieces.standingMeshes(preview: BoardPieces?, settled: BoardPieces = this) = pieceMeshes(
+    this,
+    buildings.filter { (vertex, it) -> settled.buildings[vertex] == it && (preview == null || preview.buildings[vertex] == it) },
+    roads.filterKeys { it in settled.roads },
+    robber = null,
+)
+
+/** Lo que cae sobre [settled]. */
+internal fun BoardPieces.fallingMeshes(settled: BoardPieces): ColoredMeshes? =
+    if (hasNewPieces(settled)) copy(robber = settled.robber).previewMeshes(settled) else null
 
 /** Solo lo que esta vista previa cambia de [placed]. */
 fun BoardPieces.previewMeshes(placed: BoardPieces) = pieceMeshes(
