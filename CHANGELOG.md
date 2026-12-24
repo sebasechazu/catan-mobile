@@ -39,6 +39,7 @@
 - Avatares propios para cada rival de la compu.
 - Etapa 1.5 (`docs/etapas.md`) con las 8 mejoras de interfaz de la partida, definidas en detalle. RF-22 y A02 pasan de la etapa 1 a esta.
 - Pruebas automáticas en GitHub con cada pull request, y publicación del APK firmado como versión de prueba al subir una etiqueta `v*`.
+- Informe de cierres con Crashlytics en las versiones publicadas, y `latest.json` en Firebase Hosting, que se actualiza al publicar.
 - Identificador de la app (`com.ovejasyladrillos`), secretos de GitHub Actions y lo que necesita la etapa 0 (Firebase en el plan pago y un celular modesto).
 
 ### Cambiado

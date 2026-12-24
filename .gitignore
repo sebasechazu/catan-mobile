@@ -43,6 +43,7 @@ captures/
 
 # Firebase
 .firebase/
+hosting/public/
 .runtimeconfig.json
 firebase-debug.log*
 firestore-debug.log*
