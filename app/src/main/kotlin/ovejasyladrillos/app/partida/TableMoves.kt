@@ -119,6 +119,12 @@ internal fun TableMoves.arrivingCards(player: Int): ResourceCounts = steps.filte
     .mapNotNull { (it.face as? CardFace.OfResource)?.resource }
     .fold(ResourceCounts.NONE) { sum, resource -> sum + ResourceCounts.of(resource) }
 
+/** La mano sin las cartas que todavía están volando. Nunca baja de cero si ya se gastaron. */
+internal fun PlayerGameView.shownHand(moves: TableMoves?): ResourceCounts {
+    val arriving = moves?.arrivingCards(player) ?: return hand
+    return ResourceCounts.build { (hand[it] - arriving[it]).coerceAtLeast(0) }
+}
+
 /** Con más cartas que estas en el mismo camino, las que sobran no se dibujan. */
 private const val MAX_IN_LINE = 5
 private const val CARD_TIME = 420

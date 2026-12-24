@@ -3,6 +3,8 @@ package ovejasyladrillos.app.partida
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.Resource
+import ovejasyladrillos.core.ResourceCounts
+import ovejasyladrillos.core.TradeTerms
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,5 +55,15 @@ class PhrasesTest {
         val said = assertNotNull(banter.after(GameEvent.GameWon(1), active = 1))
         assertEquals(2, said.player)
         assertTrue(said.text in PHRASES.getValue("Yorch").getValue(Moment.LOSE))
+    }
+
+    @Test
+    fun `si un momento tiene una sola frase igual habla dos veces seguidas`() {
+        val banter = banter()
+        val deal = GameEvent.TradeCompleted(1, active = 2, rival = 1, TradeTerms(ResourceCounts.of(Resource.WOOL), ResourceCounts.of(Resource.ORE)))
+        val first = assertNotNull(banter.after(deal, active = 2))
+        val second = assertNotNull(banter.after(deal, active = 2))
+        assertEquals(2, second.player)
+        assertEquals(first.text, second.text)
     }
 }

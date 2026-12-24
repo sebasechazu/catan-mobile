@@ -56,8 +56,9 @@ internal class Banter(private val names: List<String>, private val human: Int, p
             .filter { it.first != human }
             .maxByOrNull { it.second } ?: return null
         if (moment <= Moment.BUILD && random.nextBoolean()) return null
-        // La misma frase no sale dos veces seguidas.
-        val text = PHRASES[names[player]]?.get(moment).orEmpty().filter { it != last[player] }.randomOrNull(random) ?: return null
+        // La misma frase no sale dos veces seguidas, salvo que sea la única para ese momento.
+        val options = PHRASES[names[player]]?.get(moment).orEmpty()
+        val text = options.filter { it != last[player] }.ifEmpty { options }.randomOrNull(random) ?: return null
         last[player] = text
         return Said(count++, player, text)
     }

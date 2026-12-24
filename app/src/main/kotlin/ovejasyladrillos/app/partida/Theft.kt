@@ -18,10 +18,12 @@ internal fun Theft.notice() = PlaceNotice(listOf(resource?.image ?: R.drawable.p
 
 /** Cuántas cartas se muestran en la ficha de [player]: las que están en camino, por un robo o en [moves], se suman al llegar. */
 internal fun PlayerGameView.shownCards(player: Int, flying: Theft?, moves: TableMoves? = null): Int =
-    players[player].handSize - (moves?.arriving(player) ?: 0) + when (player) {
-        flying?.thief -> -1
-        flying?.victim -> 1
-        else -> 0
-    }
+    (
+        players[player].handSize - (moves?.arriving(player) ?: 0) + when (player) {
+            flying?.thief -> -1
+            flying?.victim -> 1
+            else -> 0
+        }
+        ).coerceAtLeast(0)
 
 internal val Theft.card: FlyingCard get() = FlyingCard(victim, thief, CardFace.OfResource(resource))

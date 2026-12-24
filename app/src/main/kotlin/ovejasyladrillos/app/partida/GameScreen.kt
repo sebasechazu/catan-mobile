@@ -354,7 +354,7 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         // El detalle de un jugador ocupa el lugar de las pestañas.
         val showTabs = detail == null
         SidePanel(cardsOpen, showTabs, atStart = true, name = "tus cartas", { cardsOpen = !cardsOpen }) {
-            MyCards(view, view.hand - (pending?.arrivingCards(me) ?: ResourceCounts.NONE)) { panel = Panel.Cards }
+            MyCards(view, view.shownHand(pending)) { panel = Panel.Cards }
         }
         SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {
             Label("Jugadas")

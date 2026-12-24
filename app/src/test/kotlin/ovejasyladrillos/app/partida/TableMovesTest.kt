@@ -85,10 +85,15 @@ class TableMovesTest {
     }
 
     @Test
-    fun `la ficha suma las cartas cuando llegan`() {
-        val view = Match.start(GameConfig(), listOf("Turco", "Yorch"), seed = 1).view
+    fun `la ficha suma las cartas cuando llegan y nunca baja de cero`() {
+        val start = Match.start(GameConfig(), listOf("Turco", "Yorch"), seed = 1).view
+        val view = start.copy(players = start.players.map { it.copy(handSize = 2) })
         val moves = TableMoves(1, listOf(TableStep.Fly(listOf(FlyingCard(1, 2, wool), FlyingCard(null, 0, CardFace.Development)))))
         assertEquals(listOf(0, 0, -1), view.players.indices.map { view.shownCards(it, null, moves) - view.players[it].handSize })
+        assertEquals(0, start.shownCards(2, null, moves))
+        // Si ya gastó la carta antes de que llegue, la mano mostrada queda en cero y no falla.
+        val arriving = TableMoves(2, listOf(TableStep.Fly(listOf(FlyingCard(null, 0, wool)))))
+        assertEquals(ResourceCounts.NONE, start.shownHand(arriving))
     }
 
     @Test
