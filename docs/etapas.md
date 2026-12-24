@@ -107,6 +107,10 @@ Cada punto está definido en el [detalle](#1-jugadores-alrededor-del-tablero) de
 - Lo que se repite en cada turno es corto para que varios turnos seguidos de la compu no se hagan largos.
 - Al cerrarla, conviene hacer una comprobación rápida de fluidez en el celular de referencia para detectar a tiempo si el ambiente 3D baja de 30 FPS (la medición formal de A14 y C08 queda al cierre de la etapa 2).
 
+**Detalles técnicos a resolver:**
+- **De qué hexágono sale cada carta (punto 4):** hoy `ResourcesProduced` dice cuánto cobró cada jugador, pero no desde qué hexágono. Ese detalle lo tiene que informar `core`, con su prueba: la app no lo recalcula, porque ahí entran el ladrón y la banca corta. El mismo evento sale con las cartas del segundo poblado, sin tirada de dados.
+- **Movimiento continuo en el tablero (puntos 3 a 8):** hoy `BoardScene` dibuja solo cuando algo cambia (`FrameRatePolicy.OnDemand`) y rearma todas las piezas juntas. Lo que se mueve (pieza que cae, ladrón, botecitos, agua, marcas que laten) va en nodos propios que cambian de posición o de escala, sin rearmar mallas en cada cuadro. Se redibuja seguido solo mientras algo se mueve y con la partida a la vista: en segundo plano se frena.
+
 ### 1. Jugadores alrededor del tablero
 
 Referencia visual acordada: pantalla **5. Tablero y turno** de [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) (probar con 4 jugadores y con el momento *Duelo en la isla*).
