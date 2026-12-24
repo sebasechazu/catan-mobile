@@ -277,6 +277,7 @@ internal fun AnswerDialog(
     offerId: Int,
     rival: Int,
     thread: TradeThread,
+    said: Said? = null,
     play: (GameCommand) -> Unit,
 ) {
     val me = view.player
@@ -298,6 +299,8 @@ internal fun AnswerDialog(
                 )
             }
         } else {
+            // La ventana tapa las fichas: lo que dice va acá.
+            if (said?.player == other) Quote(said, names)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TradeSide("Te da", gets, Ui.Green)
                 TradeSide("Te pide", gives, Ui.Red)
@@ -336,7 +339,7 @@ internal fun OwnOfferDialog(view: PlayerGameView, names: List<String>, offer: Tr
     // Primero contestan todos: alguno puede aceptar la oferta como está.
     val countered = offer.threads.entries.firstOrNull { it.value.waitingForActive }
     if (countered != null && offer.threads.values.all { it.waitingForActive }) {
-        AnswerDialog(view, names, offer.id, countered.key, countered.value, play)
+        AnswerDialog(view, names, offer.id, countered.key, countered.value, play = play)
         return
     }
     GameDialog("Esperando respuesta") {
@@ -355,9 +358,10 @@ internal fun GameOverDialog(match: Match, names: List<String>, onLeave: () -> Un
     fun place(player: Int) = if (player == winner) 1 else 2 + points.indices.count { it != winner && points[it] > points[player] }
 
     GameDialog(if (winner == match.human) "¡Ganaste!" else "¡Ganó ${names[winner]}!") {
+        match.said?.let { Quote(it, names) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             for (player in listOf(order[1], order[0], order[2])) {
-                PodiumStep(player, names[player], place(player), points[player], isHuman = player == match.human)
+                PodiumStep(player, names[player], place(player), points[player])
             }
         }
         order.getOrNull(3)?.let { player ->
@@ -379,15 +383,24 @@ internal fun GameOverDialog(match: Match, names: List<String>, onLeave: () -> Un
     }
 }
 
+/** Lo que dice un rival, con su cara. */
 @Composable
-private fun PodiumStep(player: Int, name: String, place: Int, points: Int, isHuman: Boolean) {
+private fun Quote(said: Said, names: List<String>) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(avatarOf(names[said.player])), null, Modifier.size(34.dp).clip(CircleShape))
+        SpeechBubble(said.text)
+    }
+}
+
+@Composable
+private fun PodiumStep(player: Int, name: String, place: Int, points: Int) {
     val (height, color) = when (place) {
         1 -> 110.dp to Ui.Accent
         2 -> 82.dp to Ui.Faded
         else -> 66.dp to Color(0xFFC2410C)
     }
     Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        PlayerAvatar(player, isHuman, if (place == 1) 60.dp else 48.dp)
+        PlayerAvatar(player, name, if (place == 1) 60.dp else 48.dp)
         Text(name, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 18.sp)
         Column(
             Modifier
@@ -405,10 +418,10 @@ private fun PodiumStep(player: Int, name: String, place: Int, points: Int, isHum
 }
 
 @Composable
-private fun PlayerAvatar(player: Int, isHuman: Boolean, size: Dp) {
+private fun PlayerAvatar(player: Int, name: String, size: Dp) {
     Box {
         Image(
-            painterResource(if (isHuman) R.drawable.avatar_oveja else R.drawable.avatar_compu),
+            painterResource(avatarOf(name)),
             null,
             Modifier.size(size).clip(CircleShape).border(3.dp, PLAYER_COLORS[player], CircleShape),
         )

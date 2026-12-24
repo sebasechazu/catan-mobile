@@ -43,7 +43,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -104,6 +106,16 @@ internal val DevCard.image: Int
         DevCard.MONOPOLY -> R.drawable.carta_monopolio
         DevCard.VICTORY_POINT -> R.drawable.carta_punto_victoria
     }
+
+/** La cara de cada jugador. Un lugar sin elegir lleva el robot. */
+@DrawableRes
+internal fun avatarOf(name: String?): Int = when (name) {
+    Match.HUMAN -> R.drawable.avatar_oveja
+    "Yorch" -> R.drawable.avatar_yorch
+    "Turco" -> R.drawable.avatar_turco
+    "Gushtavo" -> R.drawable.avatar_gushtavo
+    else -> R.drawable.avatar_compu
+}
 
 /** Lo mismo que [action], con el ruidito de los botones. */
 @Composable
@@ -323,6 +335,19 @@ internal fun Choice(
 internal fun Label(text: String, modifier: Modifier = Modifier) = Text(
     text.uppercase(), modifier,
     color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.5.sp,
+)
+
+/** El globito con lo que dice un rival. No recibe toques. */
+@Composable
+internal fun SpeechBubble(text: String, modifier: Modifier = Modifier) = Text(
+    text,
+    modifier
+        .widthIn(max = 200.dp)
+        .background(Color.White, Ui.Shape)
+        .border(2.dp, Ui.Accent, Ui.Shape)
+        .padding(horizontal = 9.dp, vertical = 5.dp)
+        .semantics { liveRegion = LiveRegionMode.Polite },
+    color = Ui.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp,
 )
 
 /** Ventana sobre el tablero. Sin [onDismiss] hay que contestarla para seguir. */

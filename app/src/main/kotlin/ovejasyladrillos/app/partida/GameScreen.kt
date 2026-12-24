@@ -1,10 +1,14 @@
 package ovejasyladrillos.app.partida
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -35,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,14 +54,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.tablero.BoardCameraState
 import ovejasyladrillos.app.tablero.BoardTarget
@@ -68,11 +75,12 @@ import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.Resource
 import ovejasyladrillos.core.Rules
-import ovejasyladrillos.core.longestRoad
 
 /** Lo que espera la compu antes de cada jugada, para que se pueda seguir lo que hace. */
 private const val MOVE_PAUSE = 1_000L
 private const val ANSWER_PAUSE = 500L
+private const val BUBBLE_MIN = 1_800L
+private const val BUBBLE_REST = 1_000L
 private const val SHOWN_LOG = 30
 
 /** Las ventanas que abre la persona. Las que abre el juego (descarte, ofertas, final) salen del estado. */
@@ -90,10 +98,11 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     val me = view.player
     val names = view.players.map { it.id }
     var building by remember { mutableStateOf(false) }
-    var cardsOpen by rememberSaveable { mutableStateOf(true) }
+    var cardsOpen by rememberSaveable { mutableStateOf(false) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<BoardTarget?>(null) }
     var panel by remember { mutableStateOf<Panel?>(null) }
+    var detail by remember { mutableStateOf<Int?>(null) }
     val cameraState = rememberBoardCameraState()
     val sounds = LocalSounds.current
 
@@ -118,8 +127,22 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     BackHandler {
         when {
             panel != null -> panel = null
+            detail != null -> detail = null
+            cardsOpen || logOpen -> { cardsOpen = false; logOpen = false }
             building || chosen != null -> { building = false; chosen = null }
             else -> panel = Panel.Leave
+        }
+    }
+
+    // El globito dura un rato, sin frenar la partida.
+    var bubble by remember { mutableStateOf<Said?>(null) }
+    LaunchedEffect(match) {
+        snapshotFlow { match.said }.filterNotNull().collect { said ->
+            bubble = said
+            delay(BUBBLE_MIN)
+            // Si ya hay otra frase, le deja el lugar.
+            withTimeoutOrNull(BUBBLE_REST) { snapshotFlow { match.said }.first { it != said } }
+            bubble = null
         }
     }
 
@@ -129,33 +152,20 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     Box(Modifier.fillMaxSize().background(Ui.Bar)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(match, prompt(view, names, building), cameraState) { panel = Panel.Leave }
-            // Los paneles le corren el lugar al tablero en vez de taparlo.
-            Row(Modifier.weight(1f).fillMaxWidth()) {
-                if (cardsOpen) {
-                    Drawer(WindowInsetsSides.Start) {
-                        MyCards(view) { panel = Panel.Cards }
-                        Players(view, names)
-                    }
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
-                    InteractiveBoard(
-                        board = view.board,
-                        pieces = pieces,
-                        spots = spots,
-                        chosen = chosen,
-                        cameraState = cameraState,
-                        onChoose = { chosen = it },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    DrawerTab(cardsOpen, atStart = true, name = "tus cartas") { cardsOpen = !cardsOpen }
-                    DrawerTab(logOpen, atStart = false, name = "las jugadas") { logOpen = !logOpen }
-                }
-                if (logOpen) {
-                    Drawer(WindowInsetsSides.End) {
-                        Label("Jugadas")
-                        EventLog(match.log, Modifier.weight(1f))
-                    }
-                }
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                InteractiveBoard(
+                    board = view.board,
+                    pieces = pieces,
+                    spots = spots,
+                    chosen = chosen,
+                    cameraState = cameraState,
+                    onChoose = { chosen = it },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Seats(
+                    view, bubble, detail, { detail = it },
+                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                )
             }
             Row(
                 Modifier
@@ -185,6 +195,16 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                 }
             }
         }
+        // Los paneles ocupan todo el alto y se abren por encima, sin mover lo de abajo.
+        // El detalle de un jugador ocupa el lugar de las pestañas.
+        val showTabs = detail == null
+        SidePanel(cardsOpen, showTabs, atStart = true, name = "tus cartas", { cardsOpen = !cardsOpen }) {
+            MyCards(view) { panel = Panel.Cards }
+        }
+        SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {
+            Label("Jugadas")
+            EventLog(match.log, Modifier.weight(1f))
+        }
 
         val offer = view.tradeOffer
         val discard = (view.phase as? Phase.Discard)?.pending?.get(me)
@@ -192,7 +212,7 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
             view.winner != null -> GameOverDialog(match, names, onLeave, onRematch)
             discard != null -> DiscardDialog(view, names, discard, ::play)
             offer != null && view.activePlayer != me -> offer.threads[me]?.let { thread ->
-                if (!thread.waitingForActive && view.hand.covers(thread.terms.activeGets)) AnswerDialog(view, names, offer.id, me, thread, ::play)
+                if (!thread.waitingForActive && view.hand.covers(thread.terms.activeGets)) AnswerDialog(view, names, offer.id, me, thread, match.said, play = ::play)
             }
             offer != null -> OwnOfferDialog(view, names, offer, ::play)
             else -> when (val open = panel) {
@@ -333,13 +353,39 @@ private fun BuildCost(piece: Piece, whyNot: String?) {
     }
 }
 
-/** Panel al costado del tablero. */
+/** Un panel al costado, con la pestaña que lo muestra y lo esconde pegada al borde. */
+@Composable
+private fun BoxScope.SidePanel(
+    open: Boolean,
+    showTab: Boolean,
+    atStart: Boolean,
+    name: String,
+    onToggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(
+        Modifier.align(if (atStart) Alignment.CenterStart else Alignment.CenterEnd).fillMaxHeight(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!atStart && (open || showTab)) DrawerTab(open, atStart, name, onToggle)
+        AnimatedVisibility(
+            open,
+            enter = expandHorizontally(expandFrom = if (atStart) Alignment.End else Alignment.Start),
+            exit = shrinkHorizontally(shrinkTowards = if (atStart) Alignment.End else Alignment.Start),
+        ) { Drawer(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End, content) }
+        if (atStart && (open || showTab)) DrawerTab(open, atStart, name, onToggle)
+    }
+}
+
 @Composable
 private fun Drawer(side: WindowInsetsSides, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxHeight()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(side))
+            .background(Ui.Panel)
+            // Lo que se toca en el panel no llega a lo que tapa.
+            .clickable(remember { MutableInteractionSource() }, indication = null) {}
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(side + WindowInsetsSides.Vertical))
             .width(256.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -349,17 +395,16 @@ private fun Drawer(side: WindowInsetsSides, content: @Composable ColumnScope.() 
 
 /** La pestaña que muestra y esconde un panel. */
 @Composable
-private fun BoxScope.DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit) {
+private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit) {
     // Con el panel escondido, que no quede debajo de la cámara del celular.
     val insets = WindowInsets.safeDrawing.only(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End)
     Box(
         Modifier
-            .align(if (atStart) Alignment.CenterStart else Alignment.CenterEnd)
             .clip(
                 if (atStart) RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)
                 else RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
             )
-            .background(Ui.Bar)
+            .background(Ui.Panel)
             .clickable(onClick = withClick(onToggle))
             .then(if (open) Modifier else Modifier.windowInsetsPadding(insets))
             .size(32.dp, 72.dp),
@@ -379,21 +424,21 @@ private fun ColumnScope.MyCards(view: PlayerGameView, onDevCards: () -> Unit) {
         Label("Mis cartas")
         Text("${view.hand.total}", color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 15.sp)
     }
-    for (row in listOf(Resource.entries.take(3), Resource.entries.drop(3))) {
+    for (row in Resource.entries.chunked(2)) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (resource in row) {
                 val count = view.hand[resource]
                 HandCard(count, "$count ${resource.label}", resource.color) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Image(painterResource(resource.image), null, Modifier.weight(1f, fill = false).size(38.dp))
+                        Image(painterResource(resource.image), null, Modifier.weight(1f, fill = false).size(62.dp))
                         Text(
                             resource.label.replaceFirstChar(Char::uppercase),
-                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 14.sp,
+                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp,
                         )
                     }
                 }
             }
-            if (row.size < 3) {
+            if (row.size < 2) {
                 HandCard(devCards, "$devCards cartas de desarrollo", Color(0xFF3B0764), onDevCards) {
                     Image(
                         painterResource(R.drawable.carta_desarrollo_dorso), null,
@@ -427,54 +472,6 @@ private fun RowScope.HandCard(
             contentAlignment = Alignment.Center,
         ) { content() }
         CountBadge(count, Modifier.align(Alignment.TopEnd).clearAndSetSemantics {})
-    }
-}
-
-/** Lo que se sabe de cada uno: puntos, cartas, cartas de desarrollo, caballeros y ruta. */
-@Composable
-private fun Players(view: PlayerGameView, names: List<String>) {
-    Label("Jugadores", Modifier.padding(top = 2.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        view.players.forEachIndexed { i, player ->
-            val points = if (i == view.player) view.totalPoints else view.visiblePoints(i)
-            val road = remember(view.roads, view.buildings) { view.longestRoad(i) }
-            val shape = RoundedCornerShape(8.dp)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Ui.PanelLight.copy(alpha = 0.6f), shape)
-                    .border(1.dp, if (i == view.activePlayer) Ui.Accent else Ui.Line, shape)
-                    .padding(horizontal = 5.dp, vertical = 2.dp)
-                    .clearAndSetSemantics {
-                        contentDescription = "${names[i]}: $points puntos, ${player.handSize} cartas, " +
-                            "${player.devCardCount} de desarrollo, ${player.playedKnights} caballeros, ruta de $road"
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlayerBadge(i, 16.dp)
-                Text(
-                    names[i], Modifier.weight(1f).padding(start = 4.dp),
-                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1,
-                )
-                Stat(R.drawable.icono_mazo, player.handSize)
-                Stat(R.drawable.icono_desarrollo, player.devCardCount)
-                Stat(R.drawable.icono_escudo, player.playedKnights, view.largestArmyHolder == i)
-                Stat(R.drawable.icono_ruta, road, view.longestRoadHolder == i)
-                Text(
-                    "$points PV", Modifier.width(36.dp),
-                    color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 17.sp, textAlign = TextAlign.End, maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Stat(icon: Int, value: Int, best: Boolean = false) {
-    val color = if (best) Ui.Accent else Ui.Faded
-    Row(Modifier.width(27.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, 11.dp, color)
-        Text("$value", color = color, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1)
     }
 }
 

@@ -99,10 +99,9 @@ Cada punto está definido en el [detalle](#1-jugadores-alrededor-del-tablero) de
 **Necesita antes:**
 - La partida de la etapa 1, que ya se juega entera.
 - Pasar a la app los avatares de los rivales, que ya están listos en [assets/README.md](../assets/README.md#avatares). Los sonidos ya están en la app.
-- Las frases de Yorch, Turco y Gushtavo, que faltan escribir. Solo frenan los globitos.
 
 **Para tener en cuenta en todos los puntos:**
-- No hay scroll y ningún panel, aviso, globito o barra de acciones tapa el tablero ni las fichas de las esquinas, incluso con letra grande (RNF-07).
+- No hay scroll y ningún aviso, globito o barra de acciones tapa el tablero ni las fichas de las esquinas, incluso con letra grande (RNF-07). Los paneles retráctiles sí se abren por encima.
 - Las animaciones van en una cola visual separada del estado guardado: si se cierra la app a mitad de una animación, la partida sigue consistente al volver.
 - Lo que se repite en cada turno es corto para que varios turnos seguidos de la compu no se hagan largos.
 - Al cerrarla, conviene hacer una comprobación rápida de fluidez en el celular de referencia para detectar a tiempo si el ambiente 3D baja de 30 FPS (la medición formal de A14 y C08 queda al cierre de la etapa 2).
@@ -116,9 +115,9 @@ Cada punto está definido en el [detalle](#1-jugadores-alrededor-del-tablero) de
 Referencia visual acordada: pantalla **5. Tablero y turno** de [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) (probar con 4 jugadores y con el momento *Duelo en la isla*).
 
 - **Ubicación en las esquinas del tablero (horizontal):**
-  - **4 jugadores:** rivales en arriba-izquierda, arriba-derecha y abajo-izquierda; jugador local en abajo-derecha.
-  - **3 jugadores:** rivales en arriba-izquierda y arriba-derecha; jugador local en abajo-derecha (abajo-izquierda libre).
-  - **2 jugadores (*Duelo en la isla*):** rival en arriba-izquierda (deja arriba-centro libre para las fichas de comercio) y jugador local en abajo-derecha. Los neutrales no ocupan esquina.
+  - **4 jugadores:** rivales en arriba-izquierda, arriba-derecha y abajo-derecha; jugador local siempre en abajo-izquierda.
+  - **3 jugadores:** rivales en arriba-izquierda y arriba-derecha; jugador local en abajo-izquierda (abajo-derecha libre).
+  - **2 jugadores (*Duelo en la isla*):** rival en arriba-izquierda (deja arriba-centro libre para las fichas de comercio) y jugador local en abajo-izquierda. Los neutrales no ocupan esquina.
 - **Ficha compacta (prioriza espacio para el tablero):**
   - Avatar circular con borde del color del jugador y su símbolo (`● ▲ ■ ◆`) cuando está activo.
   - Solo lo esencial a la vista: nombre corto, **puntos visibles** y **cantidad de cartas** (con ícono de mazo).
@@ -129,8 +128,8 @@ Referencia visual acordada: pantalla **5. Tablero y turno** de [maqueta-ovejas-y
 - **Relación con los paneles retráctiles y barras:**
   - El panel izquierdo queda solo para **Mis cartas** (se quita la lista de jugadores).
   - El panel derecho mantiene **Chat / últimas jugadas**.
-  - Ambos paneles arrancan cerrados para despejar el tablero; al abrir cualquiera de los dos, el tablero y las fichas de ese lado se corren hacia adentro para no quedar tapados.
-  - La ficha del jugador local (abajo-derecha) queda ubicada por encima o al costado de la barra de acciones rápidas, sin pisarse con los botones ni al agrandar la letra.
+  - Ambos paneles arrancan cerrados para despejar el tablero; al abrirlos ocupan todo el alto de la pantalla, por encima del contenido y sin moverlo.
+  - La ficha del jugador local (abajo-izquierda) queda ubicada por encima o al costado de la barra de acciones rápidas, sin pisarse con los botones ni al agrandar la letra.
 - **Conexión con otros puntos:** la ficha de cada jugador (en especial su contador de cartas) pasa a ser el destino de las cartas que vuelan al cobrar recursos (punto 4) y al robar con el ladrón (punto 6).
 
 ### 2. Rivales personalizados
@@ -140,7 +139,9 @@ Referencia visual acordada: pantalla **5. Tablero y turno** de [maqueta-ovejas-y
 - **Frases al jugar:**
   - En su turno dicen una frase corta con personalidad propia, mostrada en un globito breve junto a su avatar (punto 1).
   - El globito dura unos segundos y se va solo, sin frenar el ritmo de la partida ni tapar el tablero (y sin bloquear los toques).
-  - **Por escribir más adelante:** el listado de frases de cada uno (por ejemplo: al arrancar turno o tirar dados, al construir, al mover el ladrón/robar, al comerciar y al ganar/perder), con variedad para que no se repitan seguido.
+  - **Turco** es el comerciante y saluda con "maquinón"; **Yorch** es el más bueno y saluda con "hermano"; **Gushtavo** es el malvado, saluda con "pibe" y usa términos de informática. Las frases están en `Phrases.kt`.
+  - Hablan siempre al robar, al ofrecer o cerrar un cambio y al terminar la partida; al empezar el turno y al construir, solo a veces. No repiten la misma frase dos veces seguidas.
+  - Si una ventana tapa la ficha (una oferta o el final), la frase se muestra en la ventana.
 
 ### 3 y 4. Dados y cobro de recursos
 

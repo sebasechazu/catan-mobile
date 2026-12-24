@@ -1,0 +1,228 @@
+package ovejasyladrillos.app.partida
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ovejasyladrillos.app.R
+import ovejasyladrillos.app.tablero.PLAYER_COLORS
+import ovejasyladrillos.core.PlayerGameView
+
+/** Una esquina del tablero. */
+internal enum class Corner(val isTop: Boolean, val isStart: Boolean) {
+    TOP_START(true, true),
+    TOP_END(true, false),
+    BOTTOM_START(false, true),
+    BOTTOM_END(false, false),
+}
+
+/** Dónde va cada jugador: [me] abajo a la izquierda y los rivales en las otras, siguiendo la ronda. */
+internal fun corners(players: Int, me: Int): Map<Int, Corner> =
+    (0 until players).associate { turns -> (me + turns) % players to SEATS[turns] }
+
+private val SEATS = listOf(Corner.BOTTOM_START, Corner.TOP_START, Corner.TOP_END, Corner.BOTTOM_END)
+
+/** Los jugadores en las esquinas del tablero, con lo que dice [said]. El detalle de [selected] se abre al lado de su ficha. */
+@Composable
+internal fun BoxScope.Seats(
+    view: PlayerGameView,
+    said: Said?,
+    selected: Int?,
+    onSelect: (Int?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (selected != null) {
+        // Tocar afuera cierra el detalle, sin elegir nada en el tablero.
+        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null) { onSelect(null) })
+    }
+    Box(modifier.matchParentSize().padding(8.dp)) {
+        for ((player, corner) in corners(view.players.size, view.player)) {
+            val isOpen = player == selected
+            val phrase = said?.text?.takeIf { said.player == player && selected == null }
+            Column(
+                Modifier.align(
+                    when (corner) {
+                        Corner.TOP_START -> Alignment.TopStart
+                        Corner.TOP_END -> Alignment.TopEnd
+                        Corner.BOTTOM_START -> Alignment.BottomStart
+                        Corner.BOTTOM_END -> Alignment.BottomEnd
+                    },
+                ),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = if (corner.isStart) Alignment.Start else Alignment.End,
+            ) {
+                if (isOpen && !corner.isTop) SeatDetail(view, player) { onSelect(null) }
+                if (phrase != null && !corner.isTop) SpeechBubble(phrase)
+                PlayerSeat(view, player, corner, isOpen) { onSelect(if (isOpen) null else player) }
+                if (phrase != null && corner.isTop) SpeechBubble(phrase)
+                if (isOpen && corner.isTop) SeatDetail(view, player) { onSelect(null) }
+            }
+        }
+    }
+}
+
+/** Lo esencial de un jugador: quién es, sus puntos visibles y cuántas cartas tiene. */
+@Composable
+private fun PlayerSeat(view: PlayerGameView, player: Int, corner: Corner, isOpen: Boolean, onClick: () -> Unit) {
+    val name = view.players[player].id
+    val cards = view.players[player].handSize
+    val points = view.visiblePoints(player)
+    val isActive = player == view.activePlayer
+    val avatar = @Composable {
+        Box {
+            Image(
+                painterResource(avatarOf(name)), null,
+                Modifier.size(42.dp).clip(CircleShape).background(Ui.PanelLight).border(3.dp, PLAYER_COLORS[player], CircleShape),
+            )
+            PlayerBadge(player, 17.dp, Modifier.align(if (corner.isStart) Alignment.BottomEnd else Alignment.BottomStart))
+        }
+    }
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(Ui.Panel)
+            .border(
+                if (isActive) 3.dp else 1.dp,
+                if (isActive) Ui.Accent else if (isOpen) Color.White else Ui.Line,
+                CircleShape,
+            )
+            .clickable(onClick = withClick(onClick))
+            .clearAndSetSemantics {
+                contentDescription = "$name: $points puntos, $cards cartas" +
+                    (if (isActive) ", está jugando" else "") + if (isOpen) ". Cerrar detalle" else ". Ver detalle"
+            }
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (corner.isStart) avatar()
+        Column(
+            // El lado redondeado se come lugar: ahí va más aire.
+            if (corner.isStart) Modifier.padding(end = 9.dp) else Modifier.padding(start = 9.dp),
+            horizontalAlignment = if (corner.isStart) Alignment.Start else Alignment.End,
+        ) {
+            Text(
+                name, Modifier.widthIn(max = 84.dp),
+                color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 16.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("$points PV", color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Icon(R.drawable.icono_mazo, 13.dp, Ui.Faded)
+                    Text("$cards", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1)
+                }
+            }
+        }
+        if (!corner.isStart) avatar()
+    }
+}
+
+/** Todo lo que se sabe de un jugador. */
+@Composable
+private fun SeatDetail(view: PlayerGameView, player: Int, onClose: () -> Unit) {
+    val isMe = player == view.player
+    val public = view.players[player]
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        Modifier
+            .width(264.dp)
+            .background(Ui.Panel, shape)
+            .border(1.dp, Color(0x4DFFFFFF), shape)
+            // Tocar adentro no la cierra.
+            .clickable(remember { MutableInteractionSource() }, indication = null) {}
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            PlayerBadge(player, 18.dp)
+            Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Text(
+                    public.id, Modifier.weight(1f, fill = false),
+                    color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(if (isMe) "Jugador" else "Compu", color = Ui.Faded, fontSize = 12.sp, maxLines = 1)
+            }
+            Box(
+                Modifier.size(32.dp).clip(CircleShape).clickable(onClick = withClick(onClose)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(R.drawable.icono_cerrar, 16.dp, description = "Cerrar") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Stat("Puntos", "${view.visiblePoints(player)} PV", color = Ui.Accent)
+            Stat("Cartas", "${public.handSize}", R.drawable.icono_mazo)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Stat("Caballeros", "${public.playedKnights}", R.drawable.icono_escudo)
+            Stat("Caminos", "${view.roads.values.count { it == player }}", R.drawable.icono_ruta)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Stat("Desarrollo", "${public.devCardCount}", R.drawable.icono_desarrollo)
+            // Los puntos de las cartas propias no los ve nadie más.
+            val hidden = view.totalPoints - view.visiblePoints(player)
+            if (isMe && hidden > 0) Stat("Ocultos", "+$hidden PV", color = Ui.Accent)
+        }
+        val hasRoad = view.longestRoadHolder == player
+        val hasArmy = view.largestArmyHolder == player
+        if (hasRoad || hasArmy) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (hasRoad) Award("Gran Ruta +2", Ui.Green)
+                if (hasArmy) Award("Gran Ejército +2", Ui.Purple)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Stat(label: String, value: String, icon: Int? = null, color: Color = Color.White) {
+    Row(
+        Modifier
+            .weight(1f)
+            .background(Ui.PanelLight, RoundedCornerShape(8.dp))
+            .padding(horizontal = 7.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) Icon(icon, 12.dp, Ui.Faded)
+        Text(
+            label, Modifier.weight(1f),
+            color = Ui.Faded, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Text(value, color = color, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun RowScope.Award(text: String, color: Color) = Text(
+    text,
+    Modifier.weight(1f).background(color.copy(alpha = 0.55f), RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
+    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1,
+)

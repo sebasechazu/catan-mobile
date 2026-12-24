@@ -101,9 +101,9 @@ fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onStart: (GameConfi
                     }
                     Section("Lugares") {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Seat(Match.HUMAN, R.drawable.avatar_oveja, onClick = null, Modifier.weight(1f))
+                            Seat(Match.HUMAN, avatarOf(Match.HUMAN), onClick = null, Modifier.weight(1f))
                             rivals.forEachIndexed { i, name ->
-                                Seat(name, R.drawable.avatar_compu, { choosing = i }, Modifier.weight(1f))
+                                Seat(name, avatarOf(name), { choosing = i }, Modifier.weight(1f))
                             }
                         }
                     }
@@ -164,7 +164,7 @@ fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onStart: (GameConfi
         GameDialog("¿Quién se sienta acá?", onDismiss = { choosing = null }) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (name in Bot.NAMES.filter { it == seats[seat] || it !in rivals }) {
-                    Seat(name, R.drawable.avatar_compu, { choose(name) }, Modifier.width(96.dp))
+                    Seat(name, avatarOf(name), { choose(name) }, Modifier.width(96.dp))
                 }
             }
             if (seats[seat] != null) MainButton("Dejar libre", { choose(null) }, primary = false)

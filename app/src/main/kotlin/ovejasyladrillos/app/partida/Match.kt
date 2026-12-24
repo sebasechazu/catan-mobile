@@ -37,6 +37,12 @@ class Match(start: GameState, private val rng: SeededRng) {
     var lastSounds: List<Sound> = emptyList()
         private set
 
+    private val banter = Banter(start.players.map { it.id }, human)
+
+    /** Lo último que dijo un rival. */
+    var said by mutableStateOf<Said?>(null)
+        private set
+
     /** Lo que fue pasando, de lo más viejo a lo más nuevo. */
     val log = mutableStateListOf<LogLine>()
 
@@ -63,6 +69,7 @@ class Match(start: GameState, private val rng: SeededRng) {
             if (event is GameEvent.DiceRolled) lastRoll = event.roll
             event.describe(names, human, active)?.let(log::add)
         }
+        banter.after(result.events, active, state.players.indices.map(state::totalPoints))?.let { said = it }
         lastSounds = result.events.flatMap { it.sounds }.distinct()
         if (log.size > MAX_LOG) log.removeRange(0, log.size - MAX_LOG)
         return null
