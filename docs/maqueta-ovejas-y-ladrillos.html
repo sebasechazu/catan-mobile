@@ -26,6 +26,19 @@
     }
     .large-font .scale-text { font-size: 1.125rem !important; line-height: 1.35 !important; }
     .large-font .scale-sm { font-size: 0.92rem !important; line-height: 1.25 !important; }
+    @keyframes diceTumble {
+      0%   { transform: translateY(-44px) scale(0.7) rotate(-28deg); opacity: 0; }
+      35%  { transform: translateY(6px) scale(1.08) rotate(14deg); opacity: 1; }
+      55%  { transform: translateY(-10px) scale(0.96) rotate(-8deg); }
+      75%  { transform: translateY(2px) scale(1.02) rotate(3deg); }
+      100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes popIn {
+      0%   { transform: translateY(6px) scale(0.92); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .dice-tumble { animation: diceTumble 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .pop-in { animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6">
@@ -49,6 +62,7 @@
       <button data-moment="abandon" class="moment-btn px-3 py-2 rounded-lg border whitespace-nowrap font-medium">Abandonar</button>
       <button data-moment="update" class="moment-btn px-3 py-2 rounded-lg border whitespace-nowrap font-medium">Actualización obligatoria</button>
       <button data-moment="duel" class="moment-btn px-3 py-2 rounded-lg border whitespace-nowrap font-medium">Duelo en la isla</button>
+      <button data-moment="robber" class="moment-btn px-3 py-2 rounded-lg border whitespace-nowrap font-medium">Ladrón y robo</button>
     </div>
 
     <!-- Horizontal Phone Viewport -->
@@ -425,6 +439,11 @@
                   <span id="board-clock" class="text-[11px] font-bold">17:20:41</span>
                   <span id="board-clock-frozen" class="hidden px-1.5 py-0.5 rounded bg-sky-400/20 text-sky-200 text-[10px] font-black leading-none">FRENADO</span>
                 </div>
+                <div id="top-dice-pill" class="h-8 px-2 rounded-lg bg-slate-900/95 border border-white/15 inline-flex items-center gap-1 shrink-0 transition-transform duration-200" title="Última tirada">
+                  <span id="top-die-1" class="w-5 h-5 rounded bg-rose-600 text-white font-black text-[11px] inline-flex items-center justify-center shadow-inner">5</span>
+                  <span id="top-die-2" class="w-5 h-5 rounded bg-amber-400 text-slate-950 font-black text-[11px] inline-flex items-center justify-center shadow-inner">3</span>
+                  <span id="top-die-sum" class="text-[11px] font-black text-amber-300 pl-0.5">8</span>
+                </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" id="btn-board-offer" onclick="openTradeModal('receive')" class="retro-btn relative h-8 px-2.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-amber-400/60 text-amber-200 font-bold inline-flex items-center gap-1.5">
@@ -461,6 +480,18 @@
                 <canvas id="board-3d" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
                 <svg id="board-svg" viewBox="-260 -215 520 430" class="w-full h-full board-stage hidden"></svg>
               </div>
+
+              <!-- Compact player avatars around the board (tap for details) -->
+              <div id="board-seats" class="absolute inset-y-0 left-0 right-0 z-20 pointer-events-none transition-all duration-200"></div>
+
+              <!-- Top compact banner: placement prompt (idea 5) or robber/event toast (idea 6) -->
+              <div id="board-notice" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-30 pointer-events-auto"></div>
+
+              <!-- Animated dice stage over board center (idea 3) -->
+              <div id="dice-stage" class="hidden absolute inset-0 z-25 pointer-events-none flex items-center justify-center"></div>
+
+              <!-- Flying resource / stolen cards layer (ideas 4 & 6) -->
+              <div id="fly-layer" class="absolute inset-0 z-25 pointer-events-none overflow-hidden"></div>
 
               <!-- Duelo en la isla: fichas de comercio y tirada doble -->
               <div id="duel-panel" class="hidden absolute top-2 left-0 right-0 z-20 pointer-events-none">
@@ -588,10 +619,6 @@
                       <span class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-slate-950 border border-amber-300 text-amber-300 text-[11px] font-black flex items-center justify-center shadow">1</span>
                     </div>
                   </div>
-                </div>
-                <div class="space-y-2 pt-3 border-t border-white/15">
-                  <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Jugadores</div>
-                  <div id="board-players-list" class="space-y-1.5 text-xs"></div>
                 </div>
               </div>
               <button type="button" id="toggle-left" onclick="toggleLeftDrawer()" class="absolute -right-7 top-1/2 -translate-y-1/2 w-7 h-16 bg-slate-950/95 hover:bg-slate-800 text-amber-300 rounded-r-xl border-y border-r border-white/20 flex items-center justify-center shadow-xl" title="Mostrar/ocultar cartas">
@@ -962,16 +989,16 @@
       standard: {
         name: 'Estándar',
         players: [
-          { name: 'Sebas', symbol: '●', color: '#e11d48', pts: 6, cards: 9, knights: 2, type: 'Tú' },
-          { name: 'Nico',  symbol: '▲', color: '#2563eb', pts: 5, cards: 4, knights: 1, type: 'Amigo' },
-          { name: 'Fer',   symbol: '■', color: '#16a34a', pts: 7, cards: 6, knights: 3, type: 'Amigo' },
-          { name: 'IA',    symbol: '◆', color: '#f59e0b', pts: 4, cards: 3, knights: 0, type: 'Bot' }
+          { name: 'Sebas', symbol: '●', color: '#e11d48', pts: 6, cards: 9, knights: 2, roads: 5, devCards: 1, type: 'Tú' },
+          { name: 'Nico',  symbol: '▲', color: '#2563eb', pts: 5, cards: 4, knights: 1, roads: 4, devCards: 1, type: 'Amigo' },
+          { name: 'Fer',   symbol: '■', color: '#16a34a', pts: 7, cards: 6, knights: 3, roads: 6, devCards: 0, type: 'Amigo', longestRoad: true, largestArmy: true },
+          { name: 'Yorch', symbol: '◆', color: '#f59e0b', pts: 4, cards: 3, knights: 0, roads: 3, devCards: 2, type: 'Bot' }
         ],
         duel: [
-          { name: 'Sebas',     symbol: '●', color: '#e11d48', pts: 5, cards: 9, knights: 2, type: 'Tú' },
-          { name: 'Martín',    symbol: '▲', color: '#2563eb', pts: 6, cards: 4, knights: 1, type: 'Amigo' },
-          { name: 'Neutral 1', symbol: '■', color: '#16a34a', pts: 1, cards: 0, knights: 0, type: 'Neutral' },
-          { name: 'Neutral 2', symbol: '◆', color: '#f59e0b', pts: 1, cards: 0, knights: 0, type: 'Neutral' }
+          { name: 'Sebas',     symbol: '●', color: '#e11d48', pts: 5, cards: 9, knights: 2, roads: 5, devCards: 1, type: 'Tú' },
+          { name: 'Martín',    symbol: '▲', color: '#2563eb', pts: 6, cards: 4, knights: 1, roads: 6, devCards: 1, type: 'Amigo', longestRoad: true },
+          { name: 'Neutral 1', symbol: '■', color: '#16a34a', pts: 1, cards: 0, knights: 0, roads: 2, devCards: 0, type: 'Neutral' },
+          { name: 'Neutral 2', symbol: '◆', color: '#f59e0b', pts: 1, cards: 0, knights: 0, roads: 2, devCards: 0, type: 'Neutral' }
         ],
         terrain: {
           WOOD: '#2d6a4f', WOOL: '#74c69d', GRAIN: '#f4c430',
@@ -981,16 +1008,16 @@
       okabe: {
         name: 'Okabe-Ito',
         players: [
-          { name: 'Sebas', symbol: '●', color: '#d55e00', pts: 6, cards: 9, knights: 2, type: 'Tú' },
-          { name: 'Nico',  symbol: '▲', color: '#0072b2', pts: 5, cards: 4, knights: 1, type: 'Amigo' },
-          { name: 'Fer',   symbol: '■', color: '#009e73', pts: 7, cards: 6, knights: 3, type: 'Amigo' },
-          { name: 'IA',    symbol: '◆', color: '#cc79a7', pts: 4, cards: 3, knights: 0, type: 'Bot' }
+          { name: 'Sebas', symbol: '●', color: '#d55e00', pts: 6, cards: 9, knights: 2, roads: 5, devCards: 1, type: 'Tú' },
+          { name: 'Nico',  symbol: '▲', color: '#0072b2', pts: 5, cards: 4, knights: 1, roads: 4, devCards: 1, type: 'Amigo' },
+          { name: 'Fer',   symbol: '■', color: '#009e73', pts: 7, cards: 6, knights: 3, roads: 6, devCards: 0, type: 'Amigo', longestRoad: true, largestArmy: true },
+          { name: 'Yorch', symbol: '◆', color: '#cc79a7', pts: 4, cards: 3, knights: 0, roads: 3, devCards: 2, type: 'Bot' }
         ],
         duel: [
-          { name: 'Sebas',     symbol: '●', color: '#d55e00', pts: 5, cards: 9, knights: 2, type: 'Tú' },
-          { name: 'Martín',    symbol: '▲', color: '#0072b2', pts: 6, cards: 4, knights: 1, type: 'Amigo' },
-          { name: 'Neutral 1', symbol: '■', color: '#009e73', pts: 1, cards: 0, knights: 0, type: 'Neutral' },
-          { name: 'Neutral 2', symbol: '◆', color: '#cc79a7', pts: 1, cards: 0, knights: 0, type: 'Neutral' }
+          { name: 'Sebas',     symbol: '●', color: '#d55e00', pts: 5, cards: 9, knights: 2, roads: 5, devCards: 1, type: 'Tú' },
+          { name: 'Martín',    symbol: '▲', color: '#0072b2', pts: 6, cards: 4, knights: 1, roads: 6, devCards: 1, type: 'Amigo', longestRoad: true },
+          { name: 'Neutral 1', symbol: '■', color: '#009e73', pts: 1, cards: 0, knights: 0, roads: 2, devCards: 0, type: 'Neutral' },
+          { name: 'Neutral 2', symbol: '◆', color: '#cc79a7', pts: 1, cards: 0, knights: 0, roads: 2, devCards: 0, type: 'Neutral' }
         ],
         terrain: {
           WOOD: '#006d5b', WOOL: '#8dd3c7', GRAIN: '#f0e442',
@@ -1017,8 +1044,16 @@
       showSymbols: true,
       zoomed: false,
       showBuild: false,
-      leftOpen: true,
-      rightOpen: true,
+      leftOpen: false,
+      rightOpen: false,
+      selectedSeat: null,
+      highlightNum: null,
+      previewSpot: null,
+      placedSpots: [],
+      bubbles: {},
+      noticeTimer: null,
+      diceAnimBusy: false,
+      robberAnim: null,
       boardMode: '3d',
       piecesOnly: false,
       lobbyReady: [true, true, false, true],
@@ -1141,24 +1176,118 @@
       svg.innerHTML = out;
       svg.style.transform = state.zoomed ? 'scale(1.95) translate(0px, -10px)' : 'scale(1)';
 
-      // Active chip + players list
+      // Active chip + compact corner seats around the board
       const p0 = curPlayers(pal)[match.active];
       const chip = document.getElementById('active-player-chip');
       chip.style.background = p0.color;
       chip.textContent = `${state.showSymbols ? p0.symbol + ' ' : ''}${p0.name}`;
 
-      document.getElementById('board-players-list').innerHTML = curPlayers(pal).map((pl, i) => `
-        <div class="flex items-center justify-between bg-slate-900/90 border border-white/10 rounded-lg px-2 py-1.5">
-          <span class="flex items-center gap-1.5 font-bold text-slate-100 min-w-0 truncate">
-            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-black shrink-0" style="background:${pl.color};color:#fff">${state.showSymbols ? pl.symbol : ''}</span>
-            <span class="truncate">${match.spectator && i === 0 ? 'Compu (por Sebas)' : pl.name}</span>
-          </span>
-          ${pl.type === 'Neutral' ? `<span class="text-[10px] font-bold text-slate-400 shrink-0">no juega</span>` : `<span class="text-[11px] font-bold text-slate-300 shrink-0 inline-flex items-center gap-1.5">
-            <span class="text-amber-300">${pl.pts} PV</span>
-            <span class="inline-flex items-center gap-0.5 text-slate-300">${i === 0 ? handTotal() : (match.duel ? match.rivalCards : pl.cards)}<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg></span>
-          </span>`}
-        </div>
-      `).join('');
+      renderBoardSeats(pal);
+    }
+
+    function toggleSeatDetail(idx, ev) {
+      if (ev) ev.stopPropagation();
+      state.selectedSeat = state.selectedSeat === idx ? null : idx;
+      renderBoardSeats(PALETTES[state.palette]);
+    }
+
+    function closeSeatDetail() {
+      if (state.selectedSeat !== null) {
+        state.selectedSeat = null;
+        renderBoardSeats(PALETTES[state.palette]);
+      }
+    }
+
+    function renderBoardSeats(pal) {
+      const wrap = document.getElementById('board-seats');
+      if (!wrap) return;
+      const players = curPlayers(pal);
+      // 4 players: rivals in top-left, top-right, bottom-left; you in bottom-right.
+      // 2 players (Duelo): rival in top-left (leaves top-center free for Fichas), you in bottom-right.
+      const seats = match.duel
+        ? [
+            { idx: 1, pos: 'top-2.5 left-3', pop: 'top-full left-0 mt-1.5', align: 'left' },
+            { idx: 0, pos: 'bottom-2.5 right-3', pop: 'bottom-full right-0 mb-1.5', align: 'right' }
+          ]
+        : [
+            { idx: 1, pos: 'top-2.5 left-3', pop: 'top-full left-0 mt-1.5', align: 'left' },
+            { idx: 2, pos: 'top-2.5 right-3', pop: 'top-full right-0 mt-1.5', align: 'right' },
+            { idx: 3, pos: 'bottom-2.5 left-3', pop: 'bottom-full left-0 mb-1.5', align: 'left' },
+            { idx: 0, pos: 'bottom-2.5 right-3', pop: 'bottom-full right-0 mb-1.5', align: 'right' }
+          ];
+
+      wrap.innerHTML = seats.map(s => {
+        const pl = players[s.idx];
+        const isActive = s.idx === match.active;
+        const isSelected = state.selectedSeat === s.idx;
+        const cardCount = s.idx === 0 ? handTotal() : (match.duel ? match.rivalCards : pl.cards);
+        const displayName = match.spectator && s.idx === 0 ? 'Compu (vos)' : pl.name;
+        const isRight = s.align === 'right';
+        const bubbleText = state.bubbles[s.idx];
+        return `
+          <div id="seat-${s.idx}" class="absolute ${s.pos} pointer-events-auto">
+            ${bubbleText ? `
+              <div class="pop-in pointer-events-none absolute ${s.pop} z-30 max-w-[175px] bg-white text-slate-900 border-2 border-amber-400 rounded-2xl px-2.5 py-1.5 shadow-xl text-[10px] font-bold leading-snug whitespace-normal">
+                ${bubbleText}
+              </div>
+            ` : ''}
+            <button type="button" onclick="toggleSeatDetail(${s.idx}, event)"
+              class="group flex ${isRight ? 'flex-row-reverse' : 'flex-row'} items-center gap-1.5 bg-slate-950/85 hover:bg-slate-900/95 backdrop-blur-md border ${isActive ? 'border-amber-400 ring-2 ring-amber-400/50' : isSelected ? 'border-sky-400 ring-2 ring-sky-400/40' : 'border-white/20'} rounded-full ${isRight ? 'pl-2.5 pr-1' : 'pl-1 pr-2.5'} py-1 shadow-xl transition-all"
+              title="Ver detalle de ${displayName}">
+              <div class="relative shrink-0">
+                <div class="w-9 h-9 rounded-full overflow-hidden border-[2.5px] bg-slate-800 shadow" style="border-color:${pl.color}">
+                  ${PLAYER_AVATARS[s.idx % PLAYER_AVATARS.length]}
+                </div>
+                ${state.showSymbols ? `<span class="absolute -bottom-0.5 ${isRight ? '-left-0.5' : '-right-0.5'} w-4 h-4 rounded-full text-[9px] font-black flex items-center justify-center border border-slate-950 shadow" style="background:${pl.color};color:#fff">${pl.symbol}</span>` : ''}
+              </div>
+              <div class="flex flex-col ${isRight ? 'items-end' : 'items-start'} leading-tight">
+                <span class="text-[10px] font-black text-white max-w-[68px] truncate">${displayName}</span>
+                <div class="flex items-center gap-1.5 text-[10px] font-bold">
+                  <span class="text-amber-300">${pl.pts} PV</span>
+                  <span class="inline-flex items-center gap-0.5 text-slate-200">${cardCount}<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg></span>
+                </div>
+              </div>
+            </button>
+            ${isSelected ? `
+              <div onclick="event.stopPropagation()" class="absolute ${s.pop} z-40 w-52 bg-slate-950/95 backdrop-blur-md text-white border border-white/20 rounded-2xl p-2.5 shadow-2xl text-[11px] space-y-2">
+                <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-black shrink-0" style="background:${pl.color};color:#fff">${state.showSymbols ? pl.symbol : ''}</span>
+                    <span class="font-black truncate">${displayName}</span>
+                    <span class="text-[10px] text-slate-400 shrink-0">${pl.type}</span>
+                  </div>
+                  <button type="button" onclick="closeSeatDetail()" class="text-slate-400 hover:text-white font-black text-xs px-1" aria-label="Cerrar">✕</button>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <div class="bg-slate-900/90 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-between">
+                    <span class="text-slate-400 text-[10px]">Puntos</span>
+                    <span class="font-black text-amber-300">${pl.pts} PV</span>
+                  </div>
+                  <div class="bg-slate-900/90 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-between">
+                    <span class="text-slate-400 text-[10px]">Cartas</span>
+                    <span class="font-black text-white">${cardCount}</span>
+                  </div>
+                  <div class="bg-slate-900/90 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-between">
+                    <span class="text-slate-400 text-[10px] inline-flex items-center gap-1"><svg class="w-3 h-3 text-purple-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V7l-8-4z"/></svg>Caball.</span>
+                    <span class="font-black text-white">${s.idx === 0 ? match.knights : pl.knights}</span>
+                  </div>
+                  <div class="bg-slate-900/90 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-between">
+                    <span class="text-slate-400 text-[10px] inline-flex items-center gap-1"><svg class="w-3 h-3 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18h4a3 3 0 0 0 0-6h-1a3 3 0 0 1 0-6h4"/></svg>Caminos</span>
+                    <span class="font-black text-white">${pl.roads}</span>
+                  </div>
+                </div>
+                ${(pl.longestRoad || pl.largestArmy || pl.devCards > 0) ? `
+                  <div class="flex flex-wrap gap-1 pt-0.5">
+                    ${pl.longestRoad ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">Gran Ruta +2</span>` : ''}
+                    ${pl.largestArmy ? `<span class="px-1.5 py-0.5 rounded bg-purple-500/20 border border-purple-400/40 text-purple-200 text-[10px] font-bold">Gran Ejército +2</span>` : ''}
+                    ${pl.devCards > 0 ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-white/10 text-slate-300 text-[10px] font-bold">${pl.devCards} desarrollo</span>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
     }
 
     function getLobbyPaletteColors() {
@@ -1961,12 +2090,229 @@
 
     // --- Duelo en la isla: tirada doble y fichas de comercio ---
     const DUEL_ROLLS = [[8, 5], [6, 6, 10], [4, 9]];
+    const DEMO_ROLLS = [[5, 3], [4, 2], [5, 4], [6, 5], [3, 4]];
+    const RIVAL_LINES = {
+      1: ['¡Justo lo que precisaba!', 'A ver si sale un 6...', '¡Linda tirada!'],
+      2: ['Ese número me sirve.', 'Voy juntando para ciudad.', '¡Bien ahí!'],
+      3: ['¡Ese número me viene bárbaro!', 'Calculando próxima jugada...', '¡Cuidado con mis caminos!']
+    };
     let duelRollIdx = 0;
-    function rollDice() {
-      if (!match.duel) return;
-      match.roll = DUEL_ROLLS[duelRollIdx % DUEL_ROLLS.length];
-      duelRollIdx += 1;
+    let demoRollIdx = 0;
+
+    function showSeatBubble(idx, text, ms = 2600) {
+      state.bubbles[idx] = text;
+      renderBoardSeats(PALETTES[state.palette]);
+      setTimeout(() => {
+        if (state.bubbles[idx] === text) {
+          delete state.bubbles[idx];
+          renderBoardSeats(PALETTES[state.palette]);
+        }
+      }, ms);
+    }
+
+    function showBoardNotice(html, ms = 0) {
+      const el = document.getElementById('board-notice');
+      if (!el) return;
+      clearTimeout(state.noticeTimer);
+      if (!html) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+      el.innerHTML = `<div class="pop-in bg-slate-950/92 backdrop-blur-md text-white border border-amber-400/60 rounded-2xl px-3 py-1.5 shadow-2xl flex items-center gap-2 text-xs">${html}</div>`;
+      el.classList.remove('hidden');
+      if (ms > 0) {
+        state.noticeTimer = setTimeout(() => {
+          if (!state.showBuild) { el.classList.add('hidden'); el.innerHTML = ''; }
+        }, ms);
+      }
+    }
+
+    function renderBuildNotice() {
+      if (!state.showBuild) { showBoardNotice(null); return; }
+      const houseIcon = `<svg class="w-4 h-4 text-emerald-300 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 3 10.5V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.5L12 3z"/></svg>`;
+      if (state.previewSpot !== null) {
+        showBoardNotice(`
+          ${houseIcon}
+          <span class="font-bold">¿Poner poblado acá?</span>
+          <button type="button" onclick="confirmBuildSpot()" class="retro-btn px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white font-black text-[11px] border border-emerald-300/60">Poner acá</button>
+          <button type="button" onclick="cancelBuildSpot()" class="retro-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] border border-white/15">Cancelar</button>
+        `);
+      } else {
+        showBoardNotice(`
+          ${houseIcon}
+          <span class="font-bold text-emerald-200">Colocá un poblado</span>
+          <span class="text-slate-300 text-[11px]">— tocá una marca verde en el tablero</span>
+        `);
+      }
+    }
+
+    function selectBuildSpot(idx) {
+      if (!state.showBuild) return;
+      state.previewSpot = idx;
+      renderBuildNotice();
+      renderBoard();
+    }
+
+    function cancelBuildSpot() {
+      state.previewSpot = null;
+      renderBuildNotice();
+      renderBoard();
+    }
+
+    function confirmBuildSpot() {
+      if (state.previewSpot === null) return;
+      const spot = BUILD_SPOTS[state.previewSpot];
+      state.placedSpots.push({ q: spot[0], r: spot[1], bornAt: performance.now() });
+      state.previewSpot = null;
+      state.showBuild = false;
+      document.getElementById('btn-build').classList.remove('ring-2', 'ring-lime-300');
+      showBoardNotice(`<span class="font-black text-emerald-300">¡Poblado construido!</span>`, 1800);
       applyMatch();
+      renderBoard();
+    }
+
+    function spawnFlyingCard(fromX, fromY, toEl, imgSrc, label = '', faceDown = false, delayMs = 0) {
+      const layer = document.getElementById('fly-layer');
+      if (!layer || !toEl) return;
+      const lr = layer.getBoundingClientRect();
+      const tr = toEl.getBoundingClientRect();
+      const tx = tr.left + tr.width / 2 - lr.left;
+      const ty = tr.top + tr.height / 2 - lr.top;
+      const card = document.createElement('div');
+      card.className = 'absolute w-8 h-10 rounded-lg border-2 shadow-xl flex items-center justify-center pointer-events-none';
+      card.style.cssText = `left:${fromX - 16}px;top:${fromY - 20}px;transition:transform 0.52s cubic-bezier(0.22,1,0.36,1),opacity 0.52s ease;background:${faceDown ? '#4c1d95' : '#fef3c7'};border-color:${faceDown ? '#fbbf24' : '#f59e0b'};`;
+      card.innerHTML = faceDown
+        ? `<div class="w-4 h-4 rounded-full border border-amber-300/80 bg-amber-400/30"></div>`
+        : (imgSrc ? `<img src="${imgSrc}" class="w-6 h-6 object-contain" alt="${label}">` : `<span class="text-[9px] font-black text-slate-900">${label}</span>`);
+      layer.appendChild(card);
+      setTimeout(() => {
+        card.style.transform = `translate(${(tx - fromX).toFixed(1)}px, ${(ty - fromY).toFixed(1)}px) scale(0.55)`;
+        card.style.opacity = '0.25';
+      }, 30 + delayMs);
+      setTimeout(() => card.remove(), 620 + delayMs);
+    }
+
+    function dieFaceSvg(n, bg, pip) {
+      const pips = {
+        1: [[12,12]], 2: [[7,7],[17,17]], 3: [[7,7],[12,12],[17,17]],
+        4: [[7,7],[17,7],[7,17],[17,17]], 5: [[7,7],[17,7],[12,12],[7,17],[17,17]],
+        6: [[7,6],[17,6],[7,12],[17,12],[7,18],[17,18]]
+      }[n] || [[12,12]];
+      return `<svg class="w-12 h-12 drop-shadow-xl" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="${bg}" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"/>
+        ${pips.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.1" fill="${pip}"/>`).join('')}
+      </svg>`;
+    }
+
+    function rollDice() {
+      if (state.diceAnimBusy) return;
+      if (match.duel) {
+        match.roll = DUEL_ROLLS[duelRollIdx % DUEL_ROLLS.length];
+        duelRollIdx += 1;
+        applyMatch();
+        return;
+      }
+      state.diceAnimBusy = true;
+      const [d1, d2] = DEMO_ROLLS[demoRollIdx % DEMO_ROLLS.length];
+      demoRollIdx += 1;
+      const sum = d1 + d2;
+      const stage = document.getElementById('dice-stage');
+      stage.innerHTML = `
+        <div id="dice-pair" class="flex items-center gap-3 transition-all duration-300">
+          <div class="dice-tumble">${dieFaceSvg(d1, '#e11d48', '#ffffff')}</div>
+          <div class="dice-tumble" style="animation-delay:60ms">${dieFaceSvg(d2, '#fbbf24', '#0f172a')}</div>
+        </div>
+      `;
+      stage.classList.remove('hidden');
+
+      // 1) After short bounce (~780ms), glide dice up to top bar
+      setTimeout(() => {
+        const pair = document.getElementById('dice-pair');
+        if (pair) {
+          pair.style.transform = 'translate(-120px, -135px) scale(0.32)';
+          pair.style.opacity = '0';
+        }
+      }, 780);
+
+      // 2) Update top bar + highlight matching hexes
+      setTimeout(() => {
+        stage.classList.add('hidden');
+        stage.innerHTML = '';
+        document.getElementById('top-die-1').textContent = d1;
+        document.getElementById('top-die-2').textContent = d2;
+        document.getElementById('top-die-sum').textContent = sum;
+        document.getElementById('last-roll').textContent = sum;
+        const pill = document.getElementById('top-dice-pill');
+        pill.classList.add('scale-110', 'border-amber-400');
+        setTimeout(() => pill.classList.remove('scale-110', 'border-amber-400'), 350);
+
+        if (sum === 7) {
+          state.diceAnimBusy = false;
+          triggerRobberDemo();
+          return;
+        }
+
+        state.highlightNum = sum;
+        renderBoard();
+
+        // 3) Fly resource cards from board center toward collecting players
+        const layer = document.getElementById('fly-layer');
+        const lr = layer.getBoundingClientRect();
+        const cx = lr.width * 0.5;
+        const cy = lr.height * 0.48;
+        const matchingHexes = BEGINNER_HEXES.filter(h => h.number === sum && !(h.q === match.robber.q && h.r === match.robber.r));
+        const resKey = (matchingHexes[0] && matchingHexes[0].terrain) || 'BRICK';
+        const resImg = RESOURCE_IMG[resKey];
+        const pal = PALETTES[state.palette];
+        // Sebas (0) and Yorch (3) or Nico (1) collect in this demo
+        const receivers = [0, (demoRollIdx % 2 === 0 ? 3 : 1)];
+        receivers.forEach((pIdx, k) => {
+          const seatEl = document.getElementById(`seat-${pIdx}`);
+          spawnFlyingCard(cx + (k ? 24 : -24), cy, seatEl, resImg, resKey, false, k * 90);
+          setTimeout(() => {
+            if (pIdx === 0 && match.hand[resKey] !== undefined) match.hand[resKey] += 1;
+            else if (pal.players[pIdx]) pal.players[pIdx].cards += 1;
+            applyMatch();
+            renderBoardSeats(pal);
+          }, 480 + k * 90);
+        });
+        const talkerIdx = receivers[1];
+        const lines = RIVAL_LINES[talkerIdx];
+        if (lines) showSeatBubble(talkerIdx, lines[demoRollIdx % lines.length], 2400);
+
+        setTimeout(() => {
+          state.highlightNum = null;
+          state.diceAnimBusy = false;
+          renderBoard();
+        }, 1250);
+      }, 1050);
+    }
+
+    function triggerRobberDemo() {
+      const from = { q: match.robber.q, r: match.robber.r };
+      const target = (from.q === -1 && from.r === 0) ? { q: 0, r: -1 } : { q: -1, r: 0 };
+      state.robberAnim = { from, to: target, start: performance.now(), dur: 650 };
+      showSeatBubble(3, 'A ver qué tenés en la mano...', 2600);
+      setTimeout(() => {
+        match.robber = target;
+        state.robberAnim = null;
+        renderBoard();
+        const victimEl = document.getElementById('seat-0');
+        const thiefEl = document.getElementById('seat-3');
+        const layer = document.getElementById('fly-layer');
+        if (victimEl && thiefEl && layer) {
+          const lr = layer.getBoundingClientRect();
+          const vr = victimEl.getBoundingClientRect();
+          spawnFlyingCard(vr.left + vr.width / 2 - lr.left, vr.top + vr.height / 2 - lr.top, thiefEl, RESOURCE_IMG.WOOL, 'Lana', false, 0);
+        }
+        setTimeout(() => {
+          if (match.hand.WOOL > 0) match.hand.WOOL -= 1;
+          PALETTES[state.palette].players[3].cards += 1;
+          applyMatch();
+          renderBoardSeats(PALETTES[state.palette]);
+          showBoardNotice(`
+            <img src="${RESOURCE_IMG.WOOL}" class="w-4 h-4 object-contain shrink-0" alt="Lana">
+            <span><b class="text-amber-300">Yorch</b> te robó <b>1 lana</b></span>
+          `, 2800);
+        }, 420);
+      }, 680);
     }
     function tokenCost() {
       const [me, rival] = curPlayers(PALETTES[state.palette]);
@@ -2110,8 +2456,13 @@
       currentMoment = null;
       state.updateRequired = false;
       state.showBuild = false;
+      state.selectedSeat = null;
+      state.previewSpot = null;
+      state.highlightNum = null;
+      state.bubbles = {};
+      showBoardNotice(null);
       document.getElementById('btn-build').classList.remove('ring-2', 'ring-lime-300');
-      setDrawers(true, true);
+      setDrawers(false, false);
     }
     function startMoment(name) {
       resetMoments();
@@ -2127,6 +2478,7 @@
         if (name !== 'abandon') setDrawers(false, false);
         if (name === 'discard') openDiscard();
         if (name === 'abandon') openAbandonModal();
+        if (name === 'robber') setTimeout(() => triggerRobberDemo(), 220);
       }
       currentMoment = name;
       paintMoments();
@@ -2235,27 +2587,41 @@
         : 'h-full px-2.5 rounded-md font-bold text-slate-200 hover:text-white hover:bg-slate-800 inline-flex items-center gap-1';
       renderBoard();
     });
+    const BUILD_SPOTS = [[0,-1],[1,0],[-1,2]];
+    let buildSpotsScreen = [];
     document.getElementById('btn-build').addEventListener('click', () => {
       state.showBuild = !state.showBuild;
+      if (!state.showBuild) state.previewSpot = null;
       document.getElementById('btn-build').classList.toggle('ring-2', state.showBuild);
       document.getElementById('btn-build').classList.toggle('ring-lime-300', state.showBuild);
+      renderBuildNotice();
       applyMatch();
       renderBoard();
     });
-    function toggleLeftDrawer() {
-      state.leftOpen = !state.leftOpen;
+    function syncDrawersVisual() {
       document.getElementById('drawer-left').style.transform = state.leftOpen ? 'translateX(0)' : 'translateX(-100%)';
       document.getElementById('toggle-left').innerHTML = state.leftOpen
         ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
         : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
-    }
-    function toggleRightDrawer() {
-      state.rightOpen = !state.rightOpen;
       document.getElementById('drawer-right').style.transform = state.rightOpen ? 'translateX(0)' : 'translateX(100%)';
       document.getElementById('toggle-right').innerHTML = state.rightOpen
         ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>'
         : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+      const seats = document.getElementById('board-seats');
+      if (seats) {
+        seats.style.left = state.leftOpen ? '15rem' : '0px';
+        seats.style.right = state.rightOpen ? '15rem' : '0px';
+      }
     }
+    function toggleLeftDrawer() {
+      state.leftOpen = !state.leftOpen;
+      syncDrawersVisual();
+    }
+    function toggleRightDrawer() {
+      state.rightOpen = !state.rightOpen;
+      syncDrawersVisual();
+    }
+    document.getElementById('board-container').addEventListener('click', () => closeSeatDetail());
     function sendChatMessage(text) {
       const box = document.getElementById('board-chat-messages');
       if (!box || !text.trim()) return;
@@ -2509,7 +2875,12 @@
                 drawList.push({ depth: depth + 10, draw: () => poly3d(pts, shadeCol(cols.side, sh), 'rgba(0,0,0,0.14)', 0.5) });
               }
               const td = top.reduce((s, p) => s + p.depth, 0) / 6;
-              drawList.push({ depth: td + 2, draw: () => poly3d(top, cols.top, cols.rim, 1.4) });
+              const isHighlighted = state.highlightNum !== null && hx.number === state.highlightNum && !(hx.q === match.robber.q && hx.r === match.robber.r);
+              const hlPulse = isHighlighted ? (0.55 + 0.45 * Math.sin(t3d * 10)) : 0;
+              drawList.push({ depth: td + 2, draw: () => {
+                poly3d(top, cols.top, isHighlighted ? '#fde047' : cols.rim, isHighlighted ? 3.2 : 1.4);
+                if (isHighlighted) poly3d(top, `rgba(253,224,71,${(0.28 * hlPulse).toFixed(2)})`, 'transparent', 0);
+              }});
 
               if (hx.terrain === 'WOOD') {
                 cone3d(cx - 10, 0, cz - 8, 7, 17, '#1b4332', w, h, drawList, 5);
@@ -2528,7 +2899,7 @@
               } else if (hx.terrain === 'DESERT') {
                 // el desierto queda vacío si el ladrón está en otro lado
               }
-              if (hx.q === match.robber.q && hx.r === match.robber.r) {
+              if (!state.robberAnim && hx.q === match.robber.q && hx.r === match.robber.r) {
                 const bob = Math.sin(t3d * 3) * 1.2;
                 const rx = hx.number === null ? cx : cx + 17;
                 box3d(rx, 0, cz, 12, 3, 12, '#334155', '#1e293b', w, h, drawList);
@@ -2539,12 +2910,14 @@
               if (hx.number !== null) {
                 const np = proj3d(cx, 2, cz + 11, w, h);
                 const red = hx.number === 6 || hx.number === 8;
+                const chipGlow = state.highlightNum === hx.number && !(hx.q === match.robber.q && hx.r === match.robber.r);
                 drawList.push({
                   depth: np.depth - 7,
                   draw: () => {
-                    const rad = 9.5 * np.scale;
+                    const rad = (chipGlow ? 11.5 + Math.sin(t3d * 12) * 1.4 : 9.5) * np.scale;
                     ctx3d.beginPath(); ctx3d.arc(np.x, np.y, rad, 0, Math.PI * 2);
-                    ctx3d.fillStyle = '#fffdf7'; ctx3d.fill(); ctx3d.strokeStyle = '#b45309'; ctx3d.lineWidth = 1.2; ctx3d.stroke();
+                    ctx3d.fillStyle = chipGlow ? '#fef08a' : '#fffdf7'; ctx3d.fill();
+                    ctx3d.strokeStyle = chipGlow ? '#f59e0b' : '#b45309'; ctx3d.lineWidth = chipGlow ? 2.4 : 1.2; ctx3d.stroke();
                     ctx3d.fillStyle = red ? '#dc2626' : '#0f172a';
                     ctx3d.font = `900 ${Math.max(8, 10 * np.scale)}px sans-serif`;
                     ctx3d.textAlign = 'center'; ctx3d.textBaseline = 'middle';
@@ -2556,6 +2929,59 @@
 
             const [pl0, pl1, pl2, pl3] = curPlayers(pal);
             const hPos = (q, r) => ({ x: R3 * Math.sqrt(3) * (q + r / 2), z: R3 * 1.5 * r });
+
+            // Animated hopping robber (idea 6)
+            if (state.robberAnim) {
+              const ra = state.robberAnim;
+              const u = Math.min(1, (performance.now() - ra.start) / ra.dur);
+              const pA = hPos(ra.from.q, ra.from.r);
+              const pB = hPos(ra.to.q, ra.to.r);
+              const rx = pA.x + (pB.x - pA.x) * u + (ra.to.q === 0 && ra.to.r === 0 ? 0 : 17 * u);
+              const rz = pA.z + (pB.z - pA.z) * u;
+              const hopY = Math.abs(Math.sin(u * Math.PI * 3)) * 18;
+              box3d(rx, hopY, rz, 12, 3, 12, '#334155', '#1e293b', w, h, drawList);
+              box3d(rx, 3 + hopY, rz, 9, 12, 9, '#475569', '#1e293b', w, h, drawList);
+              cone3d(rx, 15 + hopY, rz, 6.5, 9, '#1e293b', w, h, drawList, 5);
+            }
+
+            // 3D Ports: wooden pier + gently bobbing boat + readable sign (idea 7)
+            const PORT_RES_COL = { WOOD: '#2d6a4f', WOOL: '#74c69d', GRAIN: '#f4c430', BRICK: '#c85a32', ORE: '#94a3b8' };
+            BEGINNER_PORTS.forEach((pt, idx) => {
+              const c = hPos(pt.landHex.q, pt.landHex.r);
+              const [ox, oy] = SIDE_OFFSET[pt.side];
+              const px = c.x + ox * (R3 * 1.18);
+              const pz = c.z + oy * (R3 * 1.18);
+              // Wooden pier
+              box3d(c.x + ox * (R3 * 0.92), -3, c.z + oy * (R3 * 0.92), 9, 3, 9, '#92400e', '#78350f', w, h, drawList);
+              // Gently bobbing toy boat
+              const bob = Math.sin(t3d * 2.2 + idx) * 1.3;
+              box3d(px, -4 + bob, pz, 11, 3.5, 6, '#b45309', '#78350f', w, h, drawList);
+              cone3d(px, -0.5 + bob, pz, 3.5, 9, '#f8fafc', w, h, drawList, 4);
+              // Crisp sign above boat
+              const sp = proj3d(px, 11 + bob, pz, w, h);
+              drawList.push({
+                depth: sp.depth - 9,
+                draw: () => {
+                  const sw = 28 * sp.scale, sh = 12 * sp.scale;
+                  ctx3d.fillStyle = 'rgba(15,23,42,0.92)';
+                  ctx3d.strokeStyle = 'rgba(255,255,255,0.65)';
+                  ctx3d.lineWidth = 1;
+                  ctx3d.beginPath();
+                  ctx3d.roundRect(sp.x - sw / 2, sp.y - sh / 2, sw, sh, 4 * sp.scale);
+                  ctx3d.fill(); ctx3d.stroke();
+                  if (pt.res) {
+                    ctx3d.beginPath();
+                    ctx3d.arc(sp.x - sw * 0.28, sp.y, 3 * sp.scale, 0, Math.PI * 2);
+                    ctx3d.fillStyle = PORT_RES_COL[pt.res] || '#fff';
+                    ctx3d.fill();
+                  }
+                  ctx3d.fillStyle = '#fef3c7';
+                  ctx3d.font = `900 ${Math.max(7, 8 * sp.scale)}px sans-serif`;
+                  ctx3d.textAlign = 'center'; ctx3d.textBaseline = 'middle';
+                  ctx3d.fillText(pt.label, pt.res ? sp.x + sw * 0.14 : sp.x, sp.y + 0.5);
+                }
+              });
+            });
             const c0 = hPos(0, -1), c1 = hPos(1, -1), c2 = hPos(0, 1), c3 = hPos(-1, 1);
 
             [
@@ -2580,18 +3006,35 @@
             settlement3d(c2.x + 20, 0, c2.z - 16, pl2.color, pl2.symbol, w, h, drawList, 0.9);
             settlement3d(c3.x - 20, 0, c3.z - 14, pl3.color, pl3.symbol, w, h, drawList, 0.9);
 
+            // Newly placed settlements (with drop-in bounce)
+            state.placedSpots.forEach(ps => {
+              const p = hPos(ps.q, ps.r);
+              const age = Math.min(1, (performance.now() - ps.bornAt) / 380);
+              const dropY = age < 1 ? Math.abs(Math.cos(age * Math.PI * 1.5)) * (1 - age) * 24 : 0;
+              settlement3d(p.x + 19, dropY, p.z + 14, pl0.color, pl0.symbol, w, h, drawList, 0.9);
+            });
+
+            buildSpotsScreen = [];
             if (state.showBuild) {
-              [[0,-1],[1,0],[-1,2]].forEach(([q,r]) => {
+              const pulse = 0.78 + 0.25 * Math.sin(t3d * 5.5);
+              BUILD_SPOTS.forEach(([q, r], idx) => {
+                if (state.placedSpots.some(ps => ps.q === q && ps.r === r)) return;
                 const p = hPos(q, r);
                 const bp = proj3d(p.x + 19, 3, p.z + 14, w, h);
-                drawList.push({
-                  depth: bp.depth - 14,
-                  draw: () => {
-                    ctx3d.beginPath(); ctx3d.arc(bp.x, bp.y, 7.5 * bp.scale, 0, Math.PI * 2);
-                    ctx3d.fillStyle = 'rgba(34,197,94,0.45)'; ctx3d.fill();
-                    ctx3d.strokeStyle = '#4ade80'; ctx3d.lineWidth = 2; ctx3d.stroke();
-                  }
-                });
+                buildSpotsScreen.push({ idx, x: bp.x, y: bp.y, r: 16 * bp.scale });
+                if (state.previewSpot === idx) {
+                  // Translucent-style preview piece hovering slightly before confirm
+                  settlement3d(p.x + 19, 4 + Math.sin(t3d * 6) * 1.5, p.z + 14, '#4ade80', pl0.symbol, w, h, drawList, 0.95);
+                } else {
+                  drawList.push({
+                    depth: bp.depth - 14,
+                    draw: () => {
+                      ctx3d.beginPath(); ctx3d.arc(bp.x, bp.y, 8.5 * pulse * bp.scale, 0, Math.PI * 2);
+                      ctx3d.fillStyle = 'rgba(34,197,94,0.45)'; ctx3d.fill();
+                      ctx3d.strokeStyle = '#86efac'; ctx3d.lineWidth = 2.4; ctx3d.stroke();
+                    }
+                  });
+                }
               });
             }
 
@@ -2603,13 +3046,23 @@
       requestAnimationFrame(frame3d);
     }
 
-    canvas3d.addEventListener('pointerdown', e => { dragging3d = true; lastX3d = e.clientX; lastY3d = e.clientY; });
+    let dragMoved3d = false;
+    canvas3d.addEventListener('pointerdown', e => { dragging3d = true; dragMoved3d = false; lastX3d = e.clientX; lastY3d = e.clientY; });
     window.addEventListener('pointerup', () => dragging3d = false);
     window.addEventListener('pointermove', e => {
       if (!dragging3d || state.boardMode !== '3d') return;
+      if (Math.abs(e.clientX - lastX3d) > 3 || Math.abs(e.clientY - lastY3d) > 3) dragMoved3d = true;
       camYaw += (e.clientX - lastX3d) * 0.008;
       camTilt = Math.max(25, Math.min(78, camTilt + (e.clientY - lastY3d) * 0.25));
       lastX3d = e.clientX; lastY3d = e.clientY;
+    });
+    canvas3d.addEventListener('click', e => {
+      if (dragMoved3d || !state.showBuild || state.boardMode !== '3d') return;
+      const rect = canvas3d.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const hit = buildSpotsScreen.find(s => Math.hypot(mx - s.x, my - s.y) <= Math.max(18, s.r));
+      if (hit) { e.stopPropagation(); selectBuildSpot(hit.idx); }
     });
 
     document.getElementById('btn-view-3d').addEventListener('click', () => {
@@ -2624,6 +3077,7 @@
     });
 
     syncBoardViewMode();
+    syncDrawersVisual();
     requestAnimationFrame(frame3d);
 
     // Start on Login screen to showcase the new clean design & assets
