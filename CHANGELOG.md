@@ -35,6 +35,7 @@
 - El juego se ve igual aunque el celular tenga la letra o la pantalla agrandadas.
 - Pantallas como la maqueta: cartas y jugadas en paneles que se esconden, barra de arriba, botones de colores y **Construir** marcando los lugares en el tablero. Nada necesita scroll.
 - El tablero se arma en segundo plano: abrir una partida ya no congela la pantalla varios segundos.
+- Identificador de la app (`com.ovejasyladrillos`), secretos de GitHub Actions y lo que necesita la etapa 0 (Firebase en el plan pago y un celular modesto).
 
 ### Cambiado
 - No actualizar la app ya no frena el reloj ni reemplaza a las 24 h: la versión anterior sirve 7 días para las partidas abiertas.
@@ -67,6 +68,7 @@
 - Al tocar una esquina para construir un poblado o una ciudad ya no se elige el camino de al lado.
 - La compu acepta también los cambios que le dan igual, si le emparejan la mano y quien ofrece no le va ganando.
 - Las ventanas de comercio y de descarte muestran cuántas cartas tenés de cada recurso.
+- La revancha online se prueba en la etapa 3, donde se construye, y no recién en la 5.
 
 ### Quitado
 - Alternativas repetidas en `arquitectura.md` (siguen en las decisiones 0002 y 0003).

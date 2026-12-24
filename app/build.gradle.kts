@@ -8,7 +8,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.sebasechazu.ovejasyladrillos"
+        applicationId = "com.ovejasyladrillos"
         minSdk = 28
         targetSdk = 37
         versionCode = 1

@@ -34,7 +34,10 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 - **Presencia** con Realtime Database: cuánto tarda el servidor en enterarse de que una app se cerró de golpe, también con dos celulares.
 - **Región:** cuánto tarda una jugada desde Argentina con todo en `us-central1`. Se confirma antes de crear el Firestore definitivo, porque después no se puede cambiar.
 
-**Necesita antes:** la clave para firmar la app, creada y con copia de respaldo fuera de GitHub. Tiene que ser siempre la misma desde el primer APK.
+**Necesita antes:**
+- La clave para firmar la app, creada y con copia de respaldo fuera de GitHub. Tiene que ser siempre la misma desde el primer APK.
+- Firebase en el plan pago (Blaze), con tarjeta y la alerta de \$1, porque Cloud Run lo pide. Ahí se registra la app con su identificador, `com.ovejasyladrillos`, y el SHA-1 de la clave. Google no deja repetir esa combinación en dos proyectos: si el de esta etapa es solo de prueba, hay que quitarla de ahí antes de registrarla en el definitivo.
+- Un celular con Android 9 y 3 GB de RAM, o lo más parecido que se consiga, para medir el rendimiento.
 
 ---
 
@@ -58,7 +61,7 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 **Necesita antes:**
 - La etapa 0.
 - De la lista de [assets/README.md](../assets/README.md): las cartas, incluidas Gran Ruta y Gran Ejército, los recursos y las piezas que hay que rehacer, y el icono de la app. El tablero y las piezas en 3D se arman por código ([decisión 0002](decisiones/0002-motor-3d.md)).
-- El flujo de GitHub Actions que compila, corre las pruebas del motor, firma con el keystore guardado en los secretos de GitHub y publica el APK en Releases (RF-41). En esta etapa sale como **versión de prueba** (*pre-release*) y no se les pasa a los amigos: todavía no avisa de versiones nuevas ni asegura conservar los datos.
+- El flujo de GitHub Actions que compila, corre las pruebas del motor, firma con el keystore guardado en los secretos de GitHub y publica el APK en Releases (RF-41). Desde la etapa 2 necesita también `google-services.json`, que no está en el repositorio ([arquitectura](arquitectura.md#secretos-de-github-actions)). En esta etapa sale como **versión de prueba** (*pre-release*) y no se les pasa a los amigos: todavía no avisa de versiones nuevas ni asegura conservar los datos.
 
 ## Etapa 2. Juego completo sin internet
 
@@ -98,11 +101,11 @@ Orden para construir la v1 de a partes, empezando por jugar contra la compu sin 
 
 **Se adelanta:**
 - Requisitos: ofertas en vivo (RF-19) y las de la compu en vivo (RF-20), tiempo vencido y reemplazo en vivo (RF-08), invitar dentro de la app y por link (RF-33), y que solo jueguen juntas las versiones compatibles (RF-43).
-- Pruebas: C06 en vivo, M42 sin el ranking, O02 sin notificaciones ni resumen, O04 y A07 sin el chat, O07 y O24 en vivo, O14 con una sola partida en vivo, y O15 sin el reloj de partidas por turnos.
+- Pruebas: C06 en vivo, M42 sin el ranking, O02 sin notificaciones ni resumen, O04 y A07 sin el chat, O07 y O24 en vivo, O14 con una sola partida en vivo, O15 sin el reloj de partidas por turnos, y la revancha online de A08.
 
 **Necesita antes:**
 - La etapa 2, porque todo lo que ganó el invitado se pasa a la cuenta de Google.
-- Firebase en el plan pago, con tarjeta, alerta de $1 y corte automático en $5, y el servidor con verificación de tokens, comandos con `commandId` y `stateVersion`, presencia en Realtime Database y el barrido por minuto de Cloud Scheduler ([decisión 0003](decisiones/0003-backend-firebase-cloud-run.md), [arquitectura](arquitectura.md)).
+- El proyecto de Firebase definitivo en el plan pago, con tarjeta, alerta de \$1 y corte automático en \$5, y el servidor con verificación de tokens, comandos con `commandId` y `stateVersion`, presencia en Realtime Database y el barrido por minuto de Cloud Scheduler ([decisión 0003](decisiones/0003-backend-firebase-cloud-run.md), [arquitectura](arquitectura.md)).
 - La página web que abre el link de invitación.
 
 ## Etapa 4. En vivo completo

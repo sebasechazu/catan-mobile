@@ -51,6 +51,12 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
 - **¿Cómo se agregan las expansiones como módulos?** El motor funciona como un reducer determinista `(GameState, GameCommand, Rng) -> Result<Pair<GameState, List<GameEvent>>>` con hooks de reglas (`RuleSet`). Los eventos alimentan animaciones 3D, efectos de sonido, resumen al entrar, estadísticas y logros.
 - **¿Cómo funciona la distribución por APK y los links de invitación?** GitHub Actions compila, corre las pruebas del motor, firma con el keystore guardado en los secretos de GitHub (con otra copia fuera de GitHub), publica el APK en GitHub Releases y actualiza `latest.json` en Firebase Hosting; la app lee `latest.json` al abrirse y ofrece abrir la descarga en el navegador. Se separa `appVersion` de `protocolVersion`. Los links de invitación usan App Links con página web de respaldo en Firebase Hosting.
 
+## Secretos de GitHub Actions
+El repositorio es público, así que esto no se sube (lo frena `.gitignore`) y se guarda en los secretos de GitHub:
+- **El keystore** y sus contraseñas, para firmar el APK.
+- **`google-services.json`**, que la app necesita para compilar con Firebase. El flujo lo escribe en la carpeta de la app antes de compilar.
+- **La credencial para publicar en Firebase Hosting**, para actualizar `latest.json`.
+
 ## latest.json
 Existe desde la primera versión que se reparte, con todos sus campos:
 
