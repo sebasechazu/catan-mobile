@@ -44,7 +44,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":catan-core"))
+    implementation(project(":core"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)

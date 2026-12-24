@@ -1,11 +1,6 @@
 # Ciudades y Caballeros
 
-Resumen propio, en español, para programar. Se juega **encima** de las reglas del [juego base](base.md): acá solo van los cambios. Ante cualquier duda manda el reglamento oficial.
-
-**Fuentes oficiales**
-- Reglamento y almanaque (edición 2020): https://www.catan.com/sites/default/files/2021-06/catan_c_k_2020_rule_book_200708.pdf
-- Ampliación 5-6: https://www.catan.com/sites/default/files/2021-08/catan_c_k_5-6_2020_rules.pdf
-- Variante oficial para 2 jugadores: https://www.catan.com/sites/default/files/2021-07/Catan%20for%202%20-%20Cities%20and%20Knights.pdf
+Resumen propio, en español, para programar. Se juega **encima** de las reglas del [juego base](base.md): acá solo van los cambios.
 
 Jugadores: 3-4 (5-6 con la ampliación). **Se gana con 13 puntos** en tu propio turno.
 
@@ -24,7 +19,7 @@ Jugadores: 3-4 (5-6 con la ampliación). **Se gana con 13 puntos** en tu propio 
 |---|---|
 | Cartas de materia prima | 36: 12 papel, 12 tela, 12 moneda |
 | Cartas de progreso | 54: 18 comercio (amarillo), 18 política (azul), 18 ciencia (verde) |
-| Cartas "Defensor de Catán" | 6 (1 punto cada una) |
+| Cartas "Defensor de la isla" | 6 (1 punto cada una) |
 | Tablas de mejoras de ciudad | 1 por jugador |
 | Metrópolis | 3 (una por área) |
 | Mercader | 1 |
@@ -130,9 +125,9 @@ El efecto de cada carta está en el almanaque; hay que pasarlo a una tabla de ef
 ## 11. Ataque bárbaro
 Cuando el barco llega al final del recorrido:
 1. **Fuerza bárbara** = cantidad total de ciudades en el tablero (las metrópolis cuentan).
-2. **Fuerza de Catán** = suma de la fuerza de todos los caballeros **activos** de todos.
+2. **Fuerza defensiva** = suma de la fuerza de todos los caballeros **activos** de todos.
 3. **Si ganan los bárbaros:** entre los jugadores que tienen al menos una ciudad sin metrópolis, el que aportó **menos** fuerza (puede ser 0) pierde una ciudad, que vuelve a ser poblado. Si hay empate, pierden todos los empatados. **Cada afectado elige qué ciudad pierde.**
-4. **Si gana Catán:** el que más fuerza aportó recibe 1 carta "Defensor de Catán" (1 punto). Si hay empate, no hay carta: cada empatado toma 1 carta de progreso del color que elija.
+4. **Si gana la isla:** el que más fuerza aportó recibe 1 carta "Defensor de la isla" (1 punto). Si hay empate, no hay carta: cada empatado toma 1 carta de progreso del color que elija.
 5. Después, el barco vuelve al inicio y **todos los caballeros quedan desactivados**.
 6. Desde el primer ataque, el ladrón empieza a moverse.
 
@@ -142,7 +137,7 @@ Cuando el barco llega al final del recorrido:
 | Poblado | 1 |
 | Ciudad | 2 |
 | Metrópolis | +2 sobre la ciudad |
-| Defensor de Catán | 1 c/u |
+| Defensor de la isla | 1 c/u |
 | Constitución, Imprenta | 1 c/u |
 | Mercader (mientras lo tengas) | 1 |
 | Gran Ruta Comercial | 2 |

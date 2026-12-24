@@ -24,7 +24,7 @@ Lo primero de cada grupo fija el estilo y después sirve de referencia para el r
 | 3 | `carta_caballero.png` | La versión actual, por el marco y el personaje, sin copiar los agujeros |
 | 4 | Las otras 6 cartas con marco | `carta_caballero.png` ya rehecha, para que el marco sea idéntico |
 | 5 | `carta_desarrollo_dorso.png` | La versión actual |
-| 6 | `avatar_barba.png` y después los otros 13 avatares | `piezas/ladron.png` ya rehecho para el primero; `avatar_barba.png` para los demás. Para `avatar_oveja.png`, sumar `recursos/oveja.png` |
+| 6 | `avatar_barba.png` y después los otros 16 avatares | `piezas/ladron.png` ya rehecho para el primero; `avatar_barba.png` para los demás. Para `avatar_oveja.png`, sumar `recursos/oveja.png` |
 | 7 | `icono_app.png` y después `icono_notificacion.svg` | `recursos/oveja.png` y `recursos/ladrillo.png` ya rehechos |
 | 8 | Sonidos, empezando por `click.ogg` y `dados.ogg` | No llevan imagen. Comparar cada uno con los anteriores |
 
@@ -39,7 +39,7 @@ Ejemplo completo, para `mineral.png`:
 
 > Un solo objeto 3D estilo juguete de vinilo, formas redondeadas, materiales mate, colores vivos, luz suave de estudio, visto de frente y un poco desde arriba, entero y centrado, sobre un fondo liso verde #00ff00, sin sombra en el piso. Sin texto, sin logos ni marcas de agua. Objeto: una pila de piedras grises facetadas de distintos tamaños, con brillos plateados y la base entera y pareja.
 
-Si el generador entiende mejor el inglés, traducir el pedido sin agregar ni sacar nada. No nombrar CATAN, otros juegos, marcas ni artistas en el pedido. Usar un generador que permita usar el resultado en una app.
+Si el generador entiende mejor el inglés, traducir el pedido sin agregar ni sacar nada. No nombrar otros juegos, marcas ni artistas en el pedido. Usar un generador que permita usar el resultado en una app.
 
 ### 4. Estilo, tamaño y fondo
 - **Estilo:** 3D tipo juguete de vinilo (*vinyl-toy*), proporciones redondeadas, iluminación suave de estudio.
@@ -56,7 +56,7 @@ Cada grupo dice su carpeta. El nombre es **exactamente** el de la tabla: minúsc
 - [ ] Tiene el formato, el tamaño y la proporción de su grupo, sin estirar.
 - [ ] Muestra todo lo que dice la descripción y nada que no diga.
 - [ ] No hay texto, letras, números, logos ni marcas de agua, tampoco en carteles, monedas o estandartes.
-- [ ] No se parece al arte de CATAN ni a un personaje conocido.
+- [ ] No se parece al arte de otros juegos ni a un personaje conocido.
 - [ ] No tiene partes deformadas, repetidas o cortadas (manos, patas, ojos).
 - [ ] Si es transparente: mirarla sobre un fondo magenta y sobre uno oscuro. No hay agujeros, borde de color, restos sueltos ni sombra en el piso.
 - [ ] Achicada a 100 píxeles se sigue entendiendo.

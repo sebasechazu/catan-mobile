@@ -23,7 +23,7 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 ### Crear una partida
 | Id | Requisito | Versión |
 |---|---|---|
-| RF-11 | Elegir de 2 a 4 jugadores, solo con el juego base (de a 2 con la variante oficial "Catán para dos", que en la app se llama "Duelo en la isla") | v1 |
+| RF-11 | Elegir de 2 a 4 jugadores, solo con el juego base (de a 2 con el modo *Duelo en la isla*) | v1 |
 | RF-12 | Elegir de 2 a 6 jugadores y ver solo las versiones que sirven para esa cantidad | Más adelante |
 | RF-13 | Elegir tablero al azar (números en la espiral oficial) o tablero fijo para principiantes; en los dos, cada jugador coloca sus primeros poblados | v1 |
 | RF-14 | Elegir dados al azar o mazo de dados (36 cartas; se rebaraja cuando quedan 5; en *Duelo en la isla*, una carta que repite el primer número se aparta como usada y se saca otra) | v1 |
@@ -98,6 +98,6 @@ La columna **Versión** dice si va en la primera versión (v1) o más adelante.
 | RNF-06 | Fácil de entender, también para chicos y adolescentes | v1 |
 | RNF-07 | Accesibilidad: colores para daltónicos, letra más grande y un símbolo propio por jugador en sus piezas | v1 |
 | RNF-08 | En partidas online, ningún jugador ni espectador puede ver la mano ni las cartas ocultas de otro, ni manipular el azar (validado en servidor); qué es público y qué es oculto está en [diseño §3](diseno.md#información-pública-y-oculta) | v1 |
-| RNF-09 | Nombre propio: "Ovejas y Ladrillos", sin la palabra "Catán" | v1 |
+| RNF-09 | Nombre e identidad propios: "Ovejas y Ladrillos", sin marcas ni nombres de terceros | v1 |
 | RNF-10 | Tablet y modo "pasar el teléfono" (varios jugadores en un mismo celular) | Más adelante |
 | RNF-11 | Calidad técnica: 30 cuadros por segundo o más en un celular con Android 9 y 3 GB de RAM, arranque en menos de 5 s, APK de menos de 80 MB, cierres informados con Crashlytics (sin datos personales) y datos locales en la copia de seguridad de Android | v1 |

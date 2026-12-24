@@ -17,4 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "ovejas-y-ladrillos"
 
 include(":app")
-include(":catan-core")
+include(":core")

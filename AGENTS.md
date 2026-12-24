@@ -1,11 +1,11 @@
 # AGENTS.md — Guía para agentes de IA
 
-*Ovejas y Ladrillos* es un juego de estrategia tipo Catán para Android (en español, gratis, distribución por APK en GitHub Releases). **Por ahora el código es el motor de reglas para 3 y 4 jugadores con la compu (`catan-core`) y las pantallas para crear y jugar una partida contra ella (`app`); todavía no hay modo de a dos, reglas caseras, cuentas ni servidor.** Pruebas: `./gradlew :catan-core:test :app:testDebugUnitTest`. APK de prueba: `./gradlew :app:assembleDebug` (necesita el SDK de Android en `local.properties`).
+*Ovejas y Ladrillos* es un juego de estrategia de colonizar una isla para Android (en español, gratis, distribución por APK en GitHub Releases). **Por ahora el código es el motor de reglas para 3 y 4 jugadores con la compu (`core`) y las pantallas para crear y jugar una partida contra ella (`app`); todavía no hay modo de a dos, reglas caseras, cuentas ni servidor.** Pruebas: `./gradlew :core:test :app:testDebugUnitTest`. APK de prueba: `./gradlew :app:assembleDebug` (necesita el SDK de Android en `local.properties`).
 
 ## Stack decidido
 - **Cliente Android:** Kotlin nativo, `applicationId = "com.ovejasyladrillos"` (no cambiarlo), `minSdk = 28` (Android 9.0), orientación **horizontal**, Jetpack Compose + SceneView (Filament) para 3D. Ver [ADR 0001](docs/decisiones/0001-android-kotlin.md) y [ADR 0002](docs/decisiones/0002-motor-3d.md).
-- **Motor de reglas e IA:** módulo Kotlin puro (`catan-core`), sin dependencias de Android, compartido entre app (offline) y servidor (online).
-- **Backend online:** Firebase Blaze (alerta de \$1 y corte automático en \$5) + Cloud Run (Ktor + `catan-core` en Kotlin/JVM) + Cloud Tasks + Cloud Scheduler + FCM + Realtime Database (solo presencia) + Crashlytics + Firebase Hosting (`latest.json` y App Links). Ver [ADR 0003](docs/decisiones/0003-backend-firebase-cloud-run.md).
+- **Motor de reglas e IA:** módulo Kotlin puro (`core`), sin dependencias de Android, compartido entre app (offline) y servidor (online).
+- **Backend online:** Firebase Blaze (alerta de \$1 y corte automático en \$5) + Cloud Run (Ktor + `core` en Kotlin/JVM) + Cloud Tasks + Cloud Scheduler + FCM + Realtime Database (solo presencia) + Crashlytics + Firebase Hosting (`latest.json` y App Links). Ver [ADR 0003](docs/decisiones/0003-backend-firebase-cloud-run.md).
 
 ## Qué leer para implementar la v1 (en orden)
 1. [docs/diseno.md](docs/diseno.md) — todas las decisiones funcionales de la v1 (ya cerradas).
@@ -16,7 +16,7 @@
 5. **Reglas de la v1 únicamente:**
    - [docs/reglas/base.md](docs/reglas/base.md)
    - [docs/reglas/beginner_board.json](docs/reglas/beginner_board.json)
-   - Secciones 1 (*Catán para dos*) y 4 (*Ladrón amigable*) de [docs/reglas/mercaderes-y-barbaros.md](docs/reglas/mercaderes-y-barbaros.md)
+   - Secciones 1 (*Duelo en la isla*) y 4 (*Ladrón amigable*) de [docs/reglas/mercaderes-y-barbaros.md](docs/reglas/mercaderes-y-barbaros.md)
    - [docs/reglas/modos-de-juego.md](docs/reglas/modos-de-juego.md)
 6. [docs/plan-de-tests.md](docs/plan-de-tests.md) — qué hay que probar y en qué orden.
 7. [docs/etapas.md](docs/etapas.md) — en qué etapas se reparte la v1 (empezando por la etapa 0 de pruebas técnicas), y qué requisitos y pruebas cierran cada una.
@@ -24,8 +24,8 @@
 > **Ignorar durante la v1:** `navegantes.md`, `ciudades-y-caballeros.md`, `exploradores-y-piratas.md`, `ampliacion-5-6.md` y las secciones 2, 3 y 5–10 de `mercaderes-y-barbaros.md`. Son para versiones futuras.
 
 ## Reglas de oro del proyecto
-- No usar la palabra "Catán" ni arte/logos oficiales dentro de la app (el nombre del juego es **Ovejas y Ladrillos**, y el modo de a dos es **Duelo en la isla**).
-- No duplicar reglas del juego fuera de `catan-core`.
+- Usar siempre identidad, nombre y arte propios (el nombre del juego es **Ovejas y Ladrillos**, y el modo de a dos es **Duelo en la isla**; sin marcas ni arte de terceros).
+- No duplicar reglas del juego fuera de `core`.
 - No agregar el permiso `REQUEST_INSTALL_PACKAGES` (las actualizaciones se descargan desde el navegador).
 - En online, nunca exponer manos ajenas, cartas de PV ocultas ni el orden del mazo al cliente.
 - Mantener la app en español y con accesibilidad (paleta daltónica Okabe-Ito, letra más grande, símbolos `● ▲ ■ ◆` en las piezas).

@@ -1,10 +1,6 @@
-# Navegantes de Catán (Seafarers)
+# Navegantes
 
-Resumen propio, en español, para programar. Se juega **encima** de las reglas del [juego base](base.md): acá solo van los cambios. Ante cualquier duda manda el reglamento oficial.
-
-**Fuentes oficiales**
-- Reglamento y escenarios (edición 2021): https://www.catan.com/sites/default/files/2021-06/catan-seafarers_2021_rule_book_201201.pdf
-- Ampliación 5-6: https://www.catan.com/sites/default/files/2021-08/catan_seafarers_5-6_2020_rules.pdf
+Resumen propio, en español, para programar. Se juega **encima** de las reglas del [juego base](base.md): acá solo van los cambios.
 
 Jugadores: 3-4 (5-6 con la ampliación). Los puntos para ganar dependen del escenario.
 
@@ -19,7 +15,7 @@ Jugadores: 3-4 (5-6 con la ampliación). Los puntos para ganar dependen del esce
 | Puertos (fichas sueltas) | 10 |
 | Barcos | 15 por jugador (60 en total) |
 | Barco pirata | 1 |
-| Fichas de Catán (puntos especiales y marcadores) | 50 |
+| Fichas de isla (puntos especiales y marcadores) | 50 |
 | Piezas de marco | 6 |
 
 Cada escenario dice qué hexágonos, números y puertos usa y cómo se arma.
@@ -63,7 +59,7 @@ Permite poner 2 caminos, 2 barcos, o 1 camino y 1 barco, gratis.
   - Los barcos que están en sus aristas no se pueden mover.
 
 ## 7. Puntos especiales
-- Muchos escenarios dan puntos extra por el primer poblado en una isla nueva. Se marcan con fichas de Catán debajo del poblado.
+- Muchos escenarios dan puntos extra por el primer poblado en una isla nueva. Se marcan con fichas de isla debajo del poblado.
 - Esos puntos se suman a los normales.
 
 ## 8. Colocación inicial
@@ -78,9 +74,9 @@ Permite poner 2 caminos, 2 barcos, o 1 camino y 1 barco, gratis.
 | 3 | Las islas de niebla | 3-4 | 12 | Exploración: al llegar a hexágonos ocultos se dan vuelta; descubrir tierra da 1 recurso. |
 | 4 | A través del desierto | 3-4 | 14 | Un desierto parte la isla; 2 puntos por el primer poblado en cada zona ajena. |
 | 5 | La tribu olvidada | 3-4 | 13 | Pueblos tribales que dan puntos, cartas de desarrollo y puertos al llegar con barcos. |
-| 6 | Telas para Catán | 3-4 | 14 | Se consiguen telas de pueblos; 2 telas = 1 punto. Termina también cuando quedan 3 pueblos o menos con telas. |
+| 6 | Telas para la isla | 3-4 | 14 | Se consiguen telas de pueblos; 2 telas = 1 punto. Termina también cuando quedan 3 pueblos o menos con telas. |
 | 7 | Las islas piratas | 3-4 | 10 + tomar tu fortaleza pirata | Mapa fijo, flota pirata que ataca, barcos de guerra. |
-| 8 | Las maravillas de Catán | 3-4 | 4.º nivel de maravilla, o 10 con el nivel más alto | Cada jugador construye una maravilla por niveles. |
+| 8 | Las maravillas de la isla | 3-4 | 4.º nivel de maravilla, o 10 con el nivel más alto | Cada jugador construye una maravilla por niveles. |
 | 9 | Nuevo mundo | 3-4 | 12 | Mapa armado libremente; 1 punto por cada isla ajena donde construyas. |
 
 Los nombres en español son traducción propia; hay que verificar los de la edición en castellano.

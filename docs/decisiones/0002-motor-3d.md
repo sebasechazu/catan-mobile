@@ -13,11 +13,11 @@ El [diseño](../diseno.md) pide un juego en 3D tipo juguete, colorido, con cáma
 Con la decisión [0003](0003-backend-firebase-cloud-run.md) (Firebase Blaze + Cloud Run en Kotlin), usar un motor con plugins de terceros para Firebase/Google/FCM sumaba fricción innecesaria.
 
 ## Decisión
-**Kotlin nativo con Jetpack Compose + SceneView (Filament)** para los gráficos 3D, con las reglas del juego y la IA en un módulo separado de Kotlin puro (`catan-core`).
+**Kotlin nativo con Jetpack Compose + SceneView (Filament)** para los gráficos 3D, con las reglas del juego y la IA en un módulo separado de Kotlin puro (`core`).
 
 ## Consecuencias
 - **A favor:**
-  - 100% Kotlin en cliente, reglas, IA y servidor (`catan-core` compartido).
+  - 100% Kotlin en cliente, reglas, IA y servidor (`core` compartido).
   - Integración oficial y sin fricción con Firebase Auth (Credential Manager), Firestore, FCM, App Links, accesibilidad de letra grande y distribución por APK.
   - Para un tablero de cámara fija con estética low-poly tipo juguete, SceneView/Filament sobra en rendimiento y calidad visual.
 - **En contra:**

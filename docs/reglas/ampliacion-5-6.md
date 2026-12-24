@@ -1,14 +1,6 @@
 # Ampliaciones para 5 y 6 jugadores
 
-Resumen propio, en español, para programar. Ante cualquier duda manda el reglamento oficial.
-
-**Fuentes oficiales**
-- Ampliación 5-6 del juego base (edición 2025): https://www.catan.com/sites/default/files/2025-03/CN3082%20CATAN%20%E2%80%93%205-6%20Rulebook%202025%20reduced.pdf
-- Ampliación 5-6 del juego base (edición anterior, con fase de construcción especial): https://www.catan.com/sites/default/files/2021-08/catan_5-6_basegame_rules.pdf
-- Regla nueva de "jugadores emparejados" para todas las ampliaciones 5-6: https://www.catan.com/sites/default/files/2021-09/CATAN_New5-6Player_ruleEN.pdf
-- Navegantes 5-6: https://www.catan.com/sites/default/files/2021-08/catan_seafarers_5-6_2020_rules.pdf
-- Ciudades y Caballeros 5-6: https://www.catan.com/sites/default/files/2021-08/catan_c_k_5-6_2020_rules.pdf
-- Mercaderes y Bárbaros 5-6: https://www.catan.com/sites/default/files/2025-04/CN3090%20CATAN%20%E2%80%93%20T&B%205-6%20Expansion%20Rulebook.pdf
+Resumen propio, en español, para programar.
 
 ---
 
@@ -54,7 +46,7 @@ Agrega piezas de 2 colores (incluidos caballeros, murallas y tablas de mejoras),
 Adapta los escenarios para 5-6 y aplica la regla de jugadores emparejados. Ver [mercaderes-y-barbaros.md](mercaderes-y-barbaros.md).
 
 ## 6. Exploradores y Piratas 5-6
-La regla de jugadores emparejados también aplica. La ampliación 5-6 de esta expansión se publicó más tarde; hay que bajar su reglamento de catan.com antes de implementarla. Ver [exploradores-y-piratas.md](exploradores-y-piratas.md).
+La regla de jugadores emparejados también aplica. Los detalles de la ampliación 5-6 de esta expansión quedan por completar antes de implementarla. Ver [exploradores-y-piratas.md](exploradores-y-piratas.md).
 
 ## Pendiente de verificar contra el reglamento
 - Cantidades exactas de componentes de las ampliaciones 5-6 de cada expansión.

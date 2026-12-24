@@ -13,7 +13,7 @@ Cliente Android (Kotlin + Jetpack Compose + SceneView/Filament)
   ├── Render 3D tipo juguete (cámara fija, doble toque para acercar)
   ├── Almacenamiento local (partidas offline + cola de XP/logros, con migraciones y copia de seguridad de Android)
   ├── Crashlytics (informe de cierres, sin datos personales)
-  └── catan-core (módulo Kotlin puro, compartido)
+  └── core (módulo Kotlin puro, compartido)
         ▲
         │ (online: comandos HTTPS / lectura en vivo Firestore)
         ▼
@@ -21,7 +21,7 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
   ├── Firebase Auth (Google Sign-In vía Credential Manager)
   ├── Firestore (estado público, PlayerGameView filtrada, chat, amigos, ranking)
   ├── Realtime Database (solo presencia: un registro por conexión y hora de la última desconexión, con onDisconnect)
-  ├── Cloud Run (Ktor + catan-core: valida comandos, RNG, estado oculto, IA; máximo 2 instancias)
+  ├── Cloud Run (Ktor + core: valida comandos, RNG, estado oculto, IA; máximo 2 instancias)
   ├── Cloud Tasks (timers de hasta 24 h: turno, descarte, voto de pausa, ofertas de la compu en vivo)
   ├── Cloud Scheduler (barrido por minuto: señal de vida, vencimientos perdidos y plazos largos)
   ├── FCM (notificaciones push gratis: turno, descarte, invitaciones, propuesta de reanudar pausa y, por turnos, ofertas)
@@ -30,7 +30,7 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
 ```
 
 ## Cómo responde a las preguntas clave
-- **¿Dónde viven las reglas del juego?** En el módulo `catan-core` (Kotlin puro, sin dependencias de Android), compartido entre el cliente (modo offline y tests) y el servidor en Cloud Run (modo online). No se duplican reglas.
+- **¿Dónde viven las reglas del juego?** En el módulo `core` (Kotlin puro, sin dependencias de Android), compartido entre el cliente (modo offline y tests) y el servidor en Cloud Run (modo online). No se duplican reglas.
 - **¿Cómo se sortean dados y mazos sin trampas?** En partidas online, **solo** en Cloud Run. El estado completo (`ServerGameState`) se guarda en una colección privada inaccesible al cliente; cada jugador recibe una proyección filtrada (`PlayerGameView`) donde solo ve sus propias cartas y la cantidad de cartas de los demás.
 - **¿Cómo se manejan los relojes y timeouts con la app cerrada?** Cloud Tasks programa la ejecución exacta al `deadlineAt` de cada turno/descarte/voto de pausa y llama a Cloud Run. Cada tarea lleva el `turnId` y el `deadlineAt` que vence: si la partida ya no está en ese turno, la tarea no hace nada. El plazo se guarda en la partida y se revisa con un barrido, así que perder una tarea no la congela (ver abajo). Si el servidor estuvo caído, al volver no castiga los turnos que vencieron durante la caída y le da al jugador activo un nuevo `deadlineAt` ([diseño §3](diseno.md#desconexión-y-vencimiento-de-tiempo)).
 - **¿Qué pasa si se pierde un vencimiento?** Guardar la jugada (Firestore) y crear la tarea (Cloud Tasks) no se pueden hacer en una sola transacción, así que una caída entre las dos dejaría el turno sin reloj. Por eso manda Firestore: cada partida o lobby guarda `nextDeadlineAt` y `deadlineKind` **en la misma transacción** que la jugada, y la tarea es solo el despertador. Cloud Scheduler llama cada minuto a un **barrido** que busca lo que tiene `nextDeadlineAt` vencido hace más de 1 minuto y lo procesa por el mismo camino que la tarea, sin repetir nada. Los plazos largos (24 h del lobby, 30 días de pausa) usan solo el barrido, porque Cloud Tasks no acepta más de 30 días.
@@ -43,7 +43,7 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
 - **¿Cómo se sabe quién está conectado?** Firestore no tiene presencia, así que se usa Firebase Realtime Database solo para eso: al abrir la partida, la app agrega un registro propio en `/presence/{uid}/{gameId}/connections/{connId}`. Antes de escribirlo registra `onDisconnect`, que borra ese registro y guarda la hora del servidor en `lastSeenAt`. Al reconectarse repite los dos pasos, y al pasar a segundo plano se da de baja. Alguien está conectado si tiene al menos un registro, y cuenta como desconectado cuando no tiene ninguno y `lastSeenAt` es de hace más de 30 s (o no existe). Así, dos celulares con la misma cuenta no se pisan. Cloud Run lo lee para armar el quórum de la pausa, para empezar en vivo y para decidir si manda push.
 - **¿Quién puede llamar al servidor?** Cada comando de la app lleva el ID token de Firebase Auth y Ktor lo verifica. Los endpoints de vencimientos y del barrido solo aceptan llamadas de Cloud Tasks y Cloud Scheduler con token OIDC de una cuenta de servicio propia; cualquier otra llamada se rechaza. Las reglas de Firestore bloquean del todo el estado privado y dejan leer a cada uno solo su `PlayerGameView`.
 - **¿Qué pasa si llegan dos jugadas a la vez?** Cada comando trae un `commandId` único (lo genera la app y lo repite si reenvía) y la `stateVersion` que vio. Cloud Run lo aplica dentro de una transacción de Firestore: si el `commandId` ya se procesó, devuelve el mismo resultado sin repetir nada; si la `stateVersion` cambió, vuelve a validar contra el estado nuevo. Cada cambio aceptado sube `stateVersion` en 1. Se recuerdan los últimos 100 `commandId` de cada partida, para que el documento no crezca sin límite. Los vencimientos pasan por la misma transacción, así una jugada y un vencimiento nunca valen los dos. Para evitar estados intermedios al mover el ladrón y robar, ambos viajan en un único comando atómico (`MoveRobber(hex, victimId?)`).
-- **¿Qué pasa con las partidas abiertas cuando sale una versión nueva?** Cada partida guarda `rulesVersion` (la `protocolVersion` con la que se creó) y `schemaVersion` (formato del estado guardado). `catan-core` conserva el `RuleSet` de cada versión que todavía tenga partidas abiertas, y tanto el servidor como la app aplican a cada partida el suyo. El estado se migra al formato nuevo al leerlo. Un `RuleSet` viejo se borra recién cuando no queda ninguna partida abierta con él. El servidor entiende la `protocolVersion` de mensajes más nueva y la **anterior**, y le contesta a cada app en la suya. La anterior sirve 7 días y solo para partidas ya abiertas (una en vivo que está activa al cumplirse el plazo puede terminar); crear una o entrar a una nueva exige la más nueva (RF-43). El orden para publicar es: primero el servidor, después el APK y al final `latest.json`.
+- **¿Qué pasa con las partidas abiertas cuando sale una versión nueva?** Cada partida guarda `rulesVersion` (la `protocolVersion` con la que se creó) y `schemaVersion` (formato del estado guardado). `core` conserva el `RuleSet` de cada versión que todavía tenga partidas abiertas, y tanto el servidor como la app aplican a cada partida el suyo. El estado se migra al formato nuevo al leerlo. Un `RuleSet` viejo se borra recién cuando no queda ninguna partida abierta con él. El servidor entiende la `protocolVersion` de mensajes más nueva y la **anterior**, y le contesta a cada app en la suya. La anterior sirve 7 días y solo para partidas ya abiertas (una en vivo que está activa al cumplirse el plazo puede terminar); crear una o entrar a una nueva exige la más nueva (RF-43). El orden para publicar es: primero el servidor, después el APK y al final `latest.json`.
 - **¿Cómo reciben los jugadores lo que va pasando?** Cada jugada genera eventos numerados. En la misma transacción se guarda, para cada jugador, su `PlayerGameView` y su copia de los eventos en `games/{gameId}/views/{uid}/events/{seq}`, ya filtrada: en un robo ajeno solo dice que hubo un robo. La app los reproduce en orden, así no se pierde ningún paso aunque lleguen varios juntos, y con ellos arma el resumen al entrar. A quien pasa a espectador se le reemplaza la vista por una con solo lo público. El barrido borra los eventos 30 días después de terminada la partida.
 - **¿Cómo se evita una factura inesperada?** La alerta de presupuesto solo avisa, así que además hay un corte: al llegar a \$5 de gasto en el mes, el presupuesto publica en Pub/Sub y una función desactiva la facturación del proyecto. Lo online deja de andar hasta reactivarla a mano; contra la compu se sigue jugando. **No es un tope exacto:** Google informa los gastos con demora, a veces de horas, y se puede pasar de \$5. Los pasos para volver están en la [decisión 0003](decisiones/0003-backend-firebase-cloud-run.md#cómo-volver-después-de-un-corte). También hay topes: Cloud Run con máximo 2 instancias y la cola de Cloud Tasks con límite de envíos por segundo.
 - **¿Cómo se avisa "es tu turno"?** Cloud Run envía una notificación push vía FCM v1 al cambiar el turno, al pedir descarte, al recibir una invitación, al proponerse reanudar una partida pausada o, solo en partidas por turnos, al recibir una oferta de comercio.
@@ -57,7 +57,7 @@ El repositorio es público, así que esto no se sube (lo frena `.gitignore`) y s
 - **`google-services.json`**, que la app necesita para compilar con Firebase. El flujo lo escribe en la carpeta de la app antes de compilar.
 - **La credencial para publicar en Firebase Hosting**, para actualizar `latest.json`.
 
-**Publicar una versión:** subir `versionCode` y `versionName` en `app/build.gradle.kts` y, con eso en `main`, subir la etiqueta `v` + `versionName` (por ejemplo `v0.1.0`). El flujo corre las pruebas, firma el APK y lo publica como versión de prueba. Sin los cuatro secretos se detiene antes de publicar.
+**Publicar una versión:** subir `versionCode` y `versionName` en `app/build.gradle.kts` y, con eso en `main`, subir la etiqueta `v` + `versionName` (por ejemplo `v0.1.0`). El flujo corre las pruebas, firma el APK y lo publica como versión de prueba. Sin los cuatro secretos de la clave se detiene antes de publicar (`google-services.json` y Firebase Hosting se suman al integrar Firebase en la etapa 2).
 
 ## latest.json
 Existe desde la primera versión que se reparte, con todos sus campos:
@@ -68,7 +68,7 @@ Existe desde la primera versión que se reparte, con todos sus campos:
   "versionCode": 12,
   "protocolVersion": 3,
   "protocoloAnteriorHasta": "2026-12-30T23:59:59Z",
-  "apkUrl": "https://github.com/sebasechazu/ovejas-y-ladrillos/releases/download/v1.2.0/ovejas-y-ladrillos-1.2.0.apk",
+  "apkUrl": "https://github.com/sebasechazu/ovejas-y-ladrillos/releases/download/v1.2.0/ovejas-y-ladrillos-v1.2.0.apk",
   "notas": "Arreglos en el comercio con la banca.",
   "publicadoEl": "2026-12-23"
 }
@@ -79,4 +79,4 @@ Existe desde la primera versión que se reparte, con todos sus campos:
 - Si no se puede leer `latest.json`, la app abre igual.
 
 ## Modelo de datos (alto nivel)
-Entidades principales de `catan-core`: `Board` (hexágonos axiales, vértices, aristas, puertos), `GameConfig` (jugadores, mapa, origen de números, reglas caseras, `protocolVersion`), `GameState` (fase, jugador activo, piezas, manos privadas, mazo, ladrón, ofertas de comercio, `pendingResponses`, `pauseVote`, `turnDeadlineAt`, `nextDeadlineAt`, `deadlineKind`, `compensatedOutageIds`, `turnId`, `stateVersion`, `rulesVersion`, `schemaVersion`, `processedCommandIds`), `GameCommand`, `GameEvent` y `PlayerGameView`.
+Entidades principales de `core`: `Board` (hexágonos axiales, vértices, aristas, puertos), `GameConfig` (jugadores, mapa, origen de números, reglas caseras, `protocolVersion`), `GameState` (fase, jugador activo, piezas, manos privadas, mazo, ladrón, ofertas de comercio, `pendingResponses`, `pauseVote`, `turnDeadlineAt`, `nextDeadlineAt`, `deadlineKind`, `compensatedOutageIds`, `turnId`, `stateVersion`, `rulesVersion`, `schemaVersion`, `processedCommandIds`), `GameCommand`, `GameEvent` y `PlayerGameView`.

@@ -45,7 +45,7 @@ En online, todo esto vive y se sortea únicamente en Cloud Run (ver [arquitectur
 ## 5. Contra la computadora
 - La IA tiene que tomar todas las decisiones de la tabla del punto 1, además de las de su propio turno.
 - Si la IA solo ve lo que vería un jugador (no la mano de los demás), juega "limpio".
-- Los jugadores neutrales de "Catán para dos" no son IA: no deciden nada.
+- Los jugadores neutrales de *Duelo en la isla* no son IA: no deciden nada.
 
 ## 6. Elegir partida según la cantidad de jugadores
 La tabla de qué versión admite cuántos jugadores está en [docs/README.md](../README.md).

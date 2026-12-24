@@ -79,4 +79,4 @@ Inicio / Login (Google o Invitado local)
    - Ranking: puntos entre amigos, solo de partidas 100% humanas ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)).
    - Configuración: **Paleta** (Estándar / Daltónica Okabe-Ito), **Tamaño de letra** (Normal / Grande), **Efectos de sonido** (on/off + volumen), **Cuenta** (vincular Google / cerrar sesión / eliminar cuenta).
    - Tutorial: partida corta prearmada guiando colocación, tirada, 7/ladrón, comercio y construcción.
-   - Reglamento: buscador y secciones cortas reutilizando `base.md`, las secciones 1 y 4 de `mercaderes-y-barbaros.md` (*Duelo en la isla* y *Ladrón amigable*), *Sin ladrón al principio* y el *Mazo de dados* (en la app, *Ovejas y Ladrillos* y *Duelo en la isla*, sin la palabra "Catán").
+   - Reglamento: buscador y secciones cortas reutilizando `base.md`, las secciones 1 y 4 de `mercaderes-y-barbaros.md` (*Duelo en la isla* y *Ladrón amigable*), *Sin ladrón al principio* y el *Mazo de dados* (en la app, *Ovejas y Ladrillos* y *Duelo en la isla*, sin marcas de terceros).

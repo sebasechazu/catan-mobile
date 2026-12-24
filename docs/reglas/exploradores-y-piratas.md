@@ -1,12 +1,8 @@
 # Exploradores y Piratas
 
-Resumen propio, en español, para programar. Usa el material del [juego base](base.md) pero cambia bastante las reglas. Ante cualquier duda manda el reglamento oficial.
+Resumen propio, en español, para programar. Usa el material del [juego base](base.md) pero cambia bastante las reglas.
 
-**Fuentes oficiales**
-- Reglamento (edición 2025): https://www.catan.com/sites/default/files/2025-04/CN3085%20CATAN%20%E2%80%93%20E&P%20Rulebook.pdf
-- Guía de misiones (escenarios): https://www.catan.com/sites/default/files/2025-04/CN3085%20CATAN%20%E2%80%93%20E&P%20Missions.pdf
-
-Jugadores: 3-4 (hay variante para 2 en el reglamento y ampliación 5-6 aparte). En el escenario completo **se gana con 17 puntos** en tu turno.
+Jugadores: 3-4 (hay variante para 2 y ampliación 5-6 aparte). En el escenario completo **se gana con 17 puntos** en tu turno.
 
 ---
 
@@ -28,7 +24,7 @@ Jugadores: 3-4 (hay variante para 2 en el reglamento y ampliación 5-6 aparte). 
 | Barco pirata | 1 |
 | Marcadores de misión | 3 |
 
-Además: monedas de oro (76), bancos de pesca, sacos de especias, fichas de guarida pirata, yacimientos de oro, 3 tableros de misión con su ficha de punto extra, el hexágono del Consejo de Catán.
+Además: monedas de oro (76), bancos de pesca, sacos de especias, fichas de guarida pirata, yacimientos de oro, 3 tableros de misión con su ficha de punto extra, el hexágono del Consejo de la isla.
 
 ## 3. Preparación
 - Se arma una isla inicial visible; el resto del mar empieza boca abajo.
@@ -65,8 +61,8 @@ Además: monedas de oro (76), bancos de pesca, sacos de especias, fichas de guar
 ## 8. Misiones
 Cada misión tiene un recorrido de puntos; avanzar da los puntos marcados y el que va primero tiene 1 punto extra (en empate lo conserva el que está abajo de la pila).
 - **Guaridas piratas:** con la 3.ª tripulación (de cualquiera) en un yacimiento de oro, se conquista. Cada participante recibe 2 de oro y avanza; se tira un dado más tripulaciones para elegir al héroe, que avanza uno más. El hexágono pasa a producir.
-- **Especias para Catán:** dejar una tripulación en una granja de especias (queda ahí para siempre), cargar 1 saco por granja y llevarlo al Consejo de Catán. Cada granja con tripulación da una ventaja (pelear mejor contra piratas, +1 movimiento, cambiar 1 recurso por 1 de oro).
-- **Pesca para Catán:** una vez por fase de movimiento se tira un dado; si coincide con un banco de pesca explorado, aparece pesca. Se lleva al Consejo de Catán para avanzar.
+- **Especias para la isla:** dejar una tripulación en una granja de especias (queda ahí para siempre), cargar 1 saco por granja y llevarlo al Consejo de la isla. Cada granja con tripulación da una ventaja (pelear mejor contra piratas, +1 movimiento, cambiar 1 recurso por 1 de oro).
+- **Pesca para la isla:** una vez por fase de movimiento se tira un dado; si coincide con un banco de pesca explorado, aparece pesca. Se lleva al Consejo de la isla para avanzar.
 
 ## 9. Escenarios
 La guía de misiones trae **4 escenarios** que van agregando reglas de a poco. El último ("Exploradores y Piratas") usa todo, con las tres misiones, a 17 puntos.

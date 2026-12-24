@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - nombre: Motor y compu
-            tareas: ":catan-core:test"
+            tareas: ":core:test"
           - nombre: App
             tareas: ":app:testDebugUnitTest :app:assembleDebug"
     steps:

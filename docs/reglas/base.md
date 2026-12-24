@@ -1,11 +1,6 @@
 # Reglas del juego base (3 a 4 jugadores)
 
-Resumen propio, en español, de las reglas de *CATAN* (Los Colonos de Catán), pensado como especificación para programar. No reemplaza al reglamento oficial: ante cualquier duda, manda el original.
-
-**Fuentes oficiales**
-- Reglamento y almanaque (edición 2020, en inglés): https://www.catan.com/sites/default/files/2021-06/catan_base_rules_2020_200707.pdf
-- Preguntas frecuentes oficiales del juego base: https://www.catan.com/faq/basegame
-- Página de reglamentos: https://www.catan.com/understand-catan/game-rules
+Resumen propio, en español, de las reglas del juego base de *Ovejas y Ladrillos*, pensado como especificación para programar.
 
 Nombres de recursos que usamos en todo el proyecto: **madera** (bosque), **arcilla** (colinas), **lana** (pastos), **cereal** (campos), **mineral** (montañas).
 
@@ -246,7 +241,7 @@ Para programar: es el recorrido más largo **sin repetir aristas** en el grafo d
 ## 12. Gran Ejército (2 puntos)
 - La gana el primero que tenga **3 Caballeros jugados** (boca arriba). Los que tenés en la mano no cuentan.
 - Otro jugador se la saca cuando tiene **más** Caballeros jugados que el dueño (empatar no alcanza).
-- Con 3 o 4 jugadores, los Caballeros jugados no se pierden nunca, así que esta carta solo cambia de mano por superación. De a dos se pueden descartar: ver [mercaderes-y-barbaros.md, sección 1](mercaderes-y-barbaros.md#1-catán-para-dos-variante-oficial-de-2-jugadores).
+- Con 3 o 4 jugadores, los Caballeros jugados no se pierden nunca, así que esta carta solo cambia de mano por superación. De a dos se pueden descartar: ver [mercaderes-y-barbaros.md, sección 1](mercaderes-y-barbaros.md#1-duelo-en-la-isla-modo-de-2-jugadores).
 
 ---
 

@@ -2,13 +2,13 @@
 
 Especificación funcional de referencia (**v1 cerrada**). Todo lo listado en las secciones 1–11 está **decidido**. La sección 12 solo guarda temas post-v1 (no bloquean el desarrollo de la v1).
 
-Última actualización: 2026-12-23
+Última actualización: 2026-12-24
 
 ---
 
 ## 1. Visión y público
-- Juego de colonizar una isla, comerciar y construir, basado en las reglas de Catán, para Android.
-- **Nombre propio:** *Ovejas y Ladrillos* (sin la palabra "Catán", que es marca registrada). Antes de publicarlo algún día, verificar que el nombre esté libre.
+- Juego de colonizar una isla, comerciar y construir para Android.
+- **Nombre propio:** *Ovejas y Ladrillos* (sin marcas registradas de terceros). Antes de publicarlo algún día, verificar que el nombre esté libre.
 - **Principio de diseño:** todo el juego tiene que ser fácil de entender, también para chicos y adolescentes.
 - **Público:** grupo de amigos de alrededor de 40 años, con onda gamer.
 
@@ -95,7 +95,7 @@ Vale para las partidas en vivo y por turnos:
 - **Ocultas:** qué carta se robó (solo la saben el ladrón y el robado), qué carta de desarrollo se compró (solo el comprador), las manos ajenas, las cartas de PV sin revelar y el orden de los mazos.
 
 ## 4. Crear una partida (v1)
-- **Jugadores:** 2, 3 o 4. De a 2, el modo se llama **Duelo en la isla** en la app y usa la variante oficial *Catán para dos* ([mercaderes-y-barbaros.md §1](reglas/mercaderes-y-barbaros.md#1-catán-para-dos-variante-oficial-de-2-jugadores)).
+- **Jugadores:** 2, 3 o 4. De a 2, el modo se llama **Duelo en la isla** ([mercaderes-y-barbaros.md §1](reglas/mercaderes-y-barbaros.md#1-duelo-en-la-isla-modo-de-2-jugadores)).
   - Los poblados neutrales se ponen **antes** que los de los jugadores, en los dos lugares fijos del reglamento. Los poblados iniciales de los jugadores también dan fichas si tocan el desierto o la costa.
   - Las acciones con fichas y el descarte de un Caballero se pueden hacer en cualquier momento del turno propio, también antes de tirar.
   - Los dos caminos gratis de *Construcción de carreteras* también le dan un camino cada uno a un neutral.
@@ -150,7 +150,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 - **Símbolos por jugador en sus piezas** (además del color): `●` círculo, `▲` triángulo, `■` cuadrado, `◆` rombo.
 - **Iconografía:** no usar emojis en la UI (los del chat entre jugadores sí van, ver §9); usar iconos vectoriales de librería (ej. Material Symbols / Lucide) o assets propios de `assets/`.
 - **Sonido:** **sin música**; efectos de sonido retro de los 90 para todas las acciones (dados, construir madera/piedra, comercio, robo, 7, victoria, click de menú).
-- Arte e identidad visual 100% propios (no usar nombre, logo ni arte de CATAN).
+- Arte e identidad visual 100% propios (sin nombres, logos ni arte de terceros).
 
 ## 9. Cuentas, amigos y comunicación
 - Inicio de sesión con **Google**. Si no hay internet la primera vez, o si Google falla, permite **invitado local** contra la compu y vincular Google después. Al vincular, conserva **toda** su experiencia, sus logros y sus estadísticas, una sola vez y sin el tope diario de §10. Si esa cuenta de Google ya tenía perfil, se le suma todo eso; si además ya tenía una partida offline guardada en ese mismo celular, se pide elegir cuál conservar (si no elige, queda la más reciente). El pase sin tope ocurre **una sola vez por cuenta de Google**: si después se vincula otro invitado a la misma cuenta, su experiencia entra con el tope diario.

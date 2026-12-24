@@ -101,7 +101,11 @@ Cada punto está definido en el [detalle](#1-jugadores-alrededor-del-tablero) de
 - Pasar a la app los avatares de los rivales, que ya están listos en [assets/README.md](../assets/README.md#avatares). Los sonidos ya están en la app.
 - Las frases de Yorch, Turco y Gushtavo, que faltan escribir. Solo frenan los globitos.
 
-**Para tener en cuenta en todos los puntos:** no hay scroll, los paneles no tapan el tablero, y lo que se repite en cada turno es corto.
+**Para tener en cuenta en todos los puntos:**
+- No hay scroll y ningún panel, aviso, globito o barra de acciones tapa el tablero ni las fichas de las esquinas, incluso con letra grande (RNF-07).
+- Las animaciones van en una cola visual separada del estado guardado: si se cierra la app a mitad de una animación, la partida sigue consistente al volver.
+- Lo que se repite en cada turno es corto para que varios turnos seguidos de la compu no se hagan largos.
+- Al cerrarla, conviene hacer una comprobación rápida de fluidez en el celular de referencia para detectar a tiempo si el ambiente 3D baja de 30 FPS (la medición formal de A14 y C08 queda al cierre de la etapa 2).
 
 ### 1. Jugadores alrededor del tablero
 
@@ -118,16 +122,17 @@ Referencia visual acordada: pantalla **5. Tablero y turno** de [maqueta-ovejas-y
 - **Detalle al tocar:**
   - Al tocar cualquier jugador se abre una tarjeta flotante anclada a su esquina (sin cortarse en el borde de la pantalla) con: rol, puntos visibles, cartas en mano, caballeros jugados, caminos construidos, cantidad de cartas de desarrollo y premios (*Gran Ruta* / *Gran Ejército*).
   - Se cierra tocando fuera de la tarjeta, tocando de nuevo al jugador o con el botón de cerrar.
-- **Relación con los paneles retráctiles:**
+- **Relación con los paneles retráctiles y barras:**
   - El panel izquierdo queda solo para **Mis cartas** (se quita la lista de jugadores).
   - El panel derecho mantiene **Chat / últimas jugadas**.
   - Ambos paneles arrancan cerrados para despejar el tablero; al abrir cualquiera de los dos, el tablero y las fichas de ese lado se corren hacia adentro para no quedar tapados.
+  - La ficha del jugador local (abajo-derecha) queda ubicada por encima o al costado de la barra de acciones rápidas, sin pisarse con los botones ni al agrandar la letra.
 - **Conexión con otros puntos:** la ficha de cada jugador (en especial su contador de cartas) pasa a ser el destino de las cartas que vuelan al cobrar recursos (punto 4) y al robar con el ladrón (punto 6).
 
 ### 2. Rivales personalizados
 
 - **Alcance:** identidad visual y frases características para **Yorch**, **Turco** y **Gushtavo**. No cambian las reglas ni la estrategia de la IA (todos usan el mismo motor de juego).
-- **Avatares propios:** usan las imágenes ya generadas en `assets/avatares/` (`avatar_yorch.png`, `avatar_turco.png`, `avatar_gushtavo.png`, ver [assets/README.md](../assets/README.md#avatares)) en las fichas de las esquinas, crear partida, lobby y podio.
+- **Avatares propios:** usan las imágenes ya generadas en `assets/avatares/` (`avatar_yorch.png`, `avatar_turco.png`, `avatar_gushtavo.png`, pasadas a `drawable-nodpi` en `.webp`, ver [assets/README.md](../assets/README.md#avatares)) en las fichas de las esquinas, crear partida, lobby y podio. En esta etapa el jugador local sigue con `avatar_oveja.webp` (elegir avatar entra en la etapa 2).
 - **Frases al jugar:**
   - En su turno dicen una frase corta con personalidad propia, mostrada en un globito breve junto a su avatar (punto 1).
   - El globito dura unos segundos y se va solo, sin frenar el ritmo de la partida ni tapar el tablero (y sin bloquear los toques).
@@ -140,13 +145,13 @@ Secuencia continua, ágil y corta (se repite en todos los turnos, así que no de
 1. **Caída de los dados (~0,7–1 s):** al tirar (humano o compu), los dos dados caen y rebotan brevemente sobre el centro del tablero (con el sonido `dados.ogg`), sin alargar la animación.
 2. **Subida a la barra (~0,25 s):** apenas frenan y muestran el resultado, se achican y pasan a su lugar en la barra superior.
 3. **Destaque de casillas (~0,4 s):** al llegar el resultado arriba, se iluminan los hexágonos cuyo número coincide (y laten sus fichas de número). Si uno está bloqueado por el ladrón, no produce.
-4. **Vuelo de cartas (~0,5 s):** desde cada hexágono destacado salen las cartas de recurso y vuelan hacia el contador de cartas de cada jugador que cobra (en su esquina, punto 1), con el sonido `cobrar_recursos.ogg`, y al llegar se actualizan las cantidades (y tu mano si cobraste vos).
+4. **Vuelo de cartas (~0,5 s):** desde la posición en pantalla de cada hexágono destacado (proyectada según el zoom actual, o desde el borde más cercano si quedó fuera de cámara) salen las cartas de recurso y vuelan hacia la posición actual del contador de cartas de cada jugador que cobra (en su esquina, punto 1), con el sonido `cobrar_recursos.ogg`, y al llegar se actualizan las cantidades (y tu mano si cobraste vos).
 
-*(Si se juega con Mazo de dados de 36 cartas en lugar de 2d6, el paso 1 muestra la carta que sale del mazo con la misma duración corta y después sigue igual con los pasos 2–4.)*
+*(Si sale un **7**, en lugar de los pasos 3 y 4 suena `siete.ogg` y la cola encadena en orden: descartes de quienes tengan más de 7 cartas, movimiento del ladrón y robo — puntos 6 y 8 — sin solapar pasos. Si se juega con Mazo de dados de 36 cartas en lugar de 2d6, el paso 1 muestra la carta que sale del mazo con la misma duración corta y después sigue igual.)*
 
 ### 5. Que se note qué hay que colocar
 
-- **Cartelito compacto arriba:** muestra la imagen de la pieza que corresponde (`poblado.png`, `camino.png`, `ciudad.png` o `ladron.png`, ya listas en `assets/piezas/`) junto con un texto corto (*"Colocá un poblado"*, *"Colocá un camino"*, *"Mejorá a ciudad"*, *"Mové al ladrón"*).
+- **Cartelito compacto arriba:** muestra la imagen de la pieza que corresponde (`pieza_poblado.webp`, `pieza_camino.webp`, `pieza_ciudad.webp` o `pieza_ladron.webp`, ya en la app desde `assets/piezas/`) junto con un texto corto (*"Colocá un poblado"*, *"Colocá un camino"*, *"Mejorá a ciudad"*, *"Mové al ladrón"*), en una zona fija que no se pisa con los avisos breves ni con los globitos de los rivales.
 - **Marcas en el tablero:** los lugares válidos se muestran con marcas luminosas que laten suave (evitando renderizar decenas de piezas 3D a la vez para no ensuciar el mapa ni bajar de 30 FPS).
 - **Vista previa al tocar:** al tocar un lugar válido, recién ahí se apoya la pieza 3D translúcida en el tablero para confirmar con **Poner acá** / **Mover acá** o **Cancelar** (sensación de apoyar la ficha en la mesa antes de soltarla).
 
@@ -161,7 +166,7 @@ Secuencia continua, ágil y corta (se repite en todos los turnos, así que no de
 ### 7. Puertos con vida
 
 - **Diseño 3D por código:** muelle corto de madera con un **botecito 3D** que se balancea suavemente en el agua (en línea con [assets/README.md](../assets/README.md#tablero-y-piezas-3d), sin necesidad de generar imágenes de un comerciante).
-- **Cartel claro:** junto al puerto, un cartel bien legible con `3:1` o `2:1` y el ícono del recurso (usando los PNG de `assets/recursos/`).
+- **Cartel claro:** junto al puerto, un cartel bien legible con `3:1` o `2:1` y el ícono del recurso (usando los `recurso_*.webp` ya en la app desde `assets/recursos/`).
 
 ### 8. Más animaciones y sensación de juego de mesa
 
@@ -177,7 +182,7 @@ Las animaciones de esta lista son cortas (menos de 0,5 s; los dados, el cobro y 
 
 **Toques de mesa y ambiente (para que se sienta físico y no una seguidilla seca de eventos):**
 - **Física y tacto:** rebote natural en la caída de los dados (punto 3), peso/asentamiento al apoyar piezas y elevación suave de las cartas al seleccionarlas en la mano.
-- **Ambiente vivo y liviano:** movimiento sutil del agua alrededor de la isla, balanceo suave de los botecitos en los puertos y nubes pasajeras lentas o sombras suaves sobre el tablero (siempre cuidando mantener 30 FPS o más en el celular de referencia, RNF-11).
+- **Ambiente vivo y liviano:** movimiento sutil del agua alrededor de la isla, balanceo suave de los botecitos en los puertos y nubes pasajeras lentas o sombras suaves sobre el tablero. Se arman simples y desacoplados para poder bajarles el detalle o apagarlos si al medir en el celular de referencia (A14, etapa 2) bajan de 30 FPS (RNF-11).
 
 ---
 
@@ -207,7 +212,7 @@ Las animaciones de esta lista son cortas (menos de 0,5 s; los dados, el cobro y 
 **Necesita antes:**
 - Las etapas 1 y 1.5.
 - Los avatares de [assets/README.md](../assets/README.md#avatares), que ya están listos. Los tres diseños de piezas que dan los logros se arman por código.
-- El proyecto de Firebase, por ahora para publicar `latest.json` y para Crashlytics. `latest.json` sale ya con todos sus campos, incluida `protocolVersion` ([formato](arquitectura.md#latestjson)), para que estas versiones entiendan la actualización obligatoria de la etapa 3.
+- El proyecto de Firebase **definitivo** (por ahora en el plan gratuito, solo para publicar `latest.json` en Hosting y para Crashlytics; en la etapa 3 se pasa al plan pago Blaze sin cambiar `google-services.json` ni el SHA-1). `latest.json` sale ya con todos sus campos, incluida `protocolVersion` ([formato](arquitectura.md#latestjson)), para que estas versiones entiendan la actualización obligatoria de la etapa 3.
 - Migraciones de la base local desde esta versión, que es la primera que se reparte.
 
 ## Etapa 3. En vivo con amigos
@@ -215,6 +220,11 @@ Las animaciones de esta lista son cortas (menos de 0,5 s; los dados, el cobro y 
 **Al terminarla:** entrás con Google, agregás amigos, los invitás y juegan en vivo, con la compu en los lugares libres. Nadie puede ver cartas ajenas ni tocar los dados, y un corte de internet no rompe la partida.
 
 **Requisitos (17):** RF-02, RF-03, RF-04, RF-09, RF-21, RF-27, RF-30, RF-31, RF-32, RF-36, RF-38, RF-39, RF-40, RF-44, RF-45, RNF-01, RNF-08.
+
+**Orden de trabajo sugerido:**
+1. **Cuentas y amigos:** entrar con Google, elegir nombre de usuario, perfil, amigos/solicitudes y migración sin tope del invitado.
+2. **Servidor y partida en vivo básica:** Ktor + `core` en Cloud Run, lobby, comandos con `commandId` y `stateVersion`, vistas filtradas (`PlayerGameView`) y eventos por jugador (que después usa el resumen de la etapa 5).
+3. **Relojes, estabilidad y versiones:** presencia en Realtime Database, Cloud Tasks, barrido de Cloud Scheduler con detección de caídas, desconexión/espectador, revancha online y `protocolVersion`.
 
 **Pantallas:** entrar con Google, elegir nombre de usuario, lobby (incluida la revancha online y los avatares de los rivales de la compu), amigos y solicitudes, eliminar cuenta, reloj de turno, descarte con cuenta regresiva, abandonar, y espectador sin chat.
 
@@ -228,8 +238,9 @@ Las animaciones de esta lista son cortas (menos de 0,5 s; los dados, el cobro y 
 - Pruebas: C06 en vivo, M42 sin el ranking, O02 sin notificaciones ni resumen, O04 y A07 sin el chat, O07 y O24 en vivo, O14 con una sola partida en vivo, O15 sin el reloj de partidas por turnos, y la revancha online de A08.
 
 **Necesita antes:**
-- La etapa 2, porque todo lo que ganó el invitado se pasa a la cuenta de Google.
-- El proyecto de Firebase definitivo en el plan pago, con tarjeta, alerta de \$1 y corte automático en \$5, y el servidor con verificación de tokens, comandos con `commandId` y `stateVersion`, presencia en Realtime Database y el barrido por minuto de Cloud Scheduler ([decisión 0003](decisiones/0003-backend-firebase-cloud-run.md), [arquitectura](arquitectura.md)).
+- La etapa 2, porque todo lo que ganó el invitado se pasa a la cuenta de Google y la clave de firma ya está creada.
+- Las pruebas técnicas pendientes de la [etapa 0](#etapa-0-pruebas-técnicas): **Entrar con Google** (con la clave de la etapa 2), **arranque en frío** de Cloud Run, **presencia** en Realtime Database y **latencia de `us-central1`** (antes de crear el Firestore definitivo, porque su región no se puede cambiar).
+- Pasar el proyecto de Firebase definitivo al plan pago (Blaze), con tarjeta, alerta de \$1 y corte automático en \$5, y levantar el servidor con verificación de tokens, comandos con `commandId` y `stateVersion`, presencia en Realtime Database y el barrido por minuto de Cloud Scheduler ([decisión 0003](decisiones/0003-backend-firebase-cloud-run.md), [arquitectura](arquitectura.md)).
 - La página web que abre el link de invitación.
 
 ## Etapa 4. En vivo completo
@@ -262,7 +273,7 @@ Las animaciones de esta lista son cortas (menos de 0,5 s; los dados, el cobro y 
 - Online: O02, O07, O09, O11, O14, O15, O16, O24.
 - A mano: A08.
 
-**Necesita antes:** las etapas 3 y 4. Hace falta también el icono de las notificaciones.
+**Necesita antes:** las etapas 3 y 4, y pasar a la app el icono de las notificaciones (`assets/app/icono_notificacion.svg`, ya listo).
 
 ---
 

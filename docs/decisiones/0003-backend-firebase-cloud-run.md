@@ -16,7 +16,7 @@ El plan Spark de Firebase no incluye Cloud Functions ni Cloud Tasks, por lo que 
 Usar **Firebase (plan Blaze con alerta de presupuesto en \$1)** dentro del mismo proyecto GCP junto con **Cloud Run** corriendo en **Kotlin/JVM**:
 - **Firebase Auth** (Google Sign-In vía Credential Manager).
 - **Firestore** (estado público de la partida, vista filtrada por jugador `PlayerGameView`, chat, amigos, perfiles, ranking).
-- **Cloud Run (Ktor + `catan-core` en Kotlin/JVM)** para validar comandos, sortear dados/mazos, ejecutar timeouts/IA y mantener el estado oculto en un documento/colección privada inaccesible al cliente.
+- **Cloud Run (Ktor + `core` en Kotlin/JVM)** para validar comandos, sortear dados/mazos, ejecutar timeouts/IA y mantener el estado oculto en un documento/colección privada inaccesible al cliente.
 - **Cloud Tasks** para disparar los vencimientos de hasta 24 h (turno, descarte, voto de pausa, ofertas de la compu en vivo) contra Cloud Run.
 - **Cloud Scheduler** para un barrido por minuto: deja la señal de vida del servidor, procesa los vencimientos que se perdieron y cierra lobbies y pausas viejas. Una sola tarea, dentro de la cuota gratis.
 - **Firebase Cloud Messaging (FCM)** para notificaciones push (gratis sin límite).
@@ -30,7 +30,7 @@ Todo en **`us-central1`** (Iowa): Realtime Database no está disponible en Sudam
 ### Seguridad, jugadas simultáneas y versiones
 - Ktor verifica el ID token de Firebase en cada comando. Los endpoints de vencimientos y del barrido solo aceptan llamadas de Cloud Tasks y Cloud Scheduler con token OIDC de una cuenta de servicio propia.
 - Cada comando lleva `commandId` y `stateVersion`, y se aplica en una transacción de Firestore (detalle en [arquitectura.md](../arquitectura.md)).
-- Cada partida guarda `rulesVersion` y `schemaVersion`; `catan-core` conserva las reglas de cada versión con partidas abiertas.
+- Cada partida guarda `rulesVersion` y `schemaVersion`; `core` conserva las reglas de cada versión con partidas abiertas.
 
 ### Costo
 - La alerta de presupuesto en \$1 **solo avisa**: no corta nada. Por eso hay además un **corte automático en \$5/mes**: el presupuesto publica en Pub/Sub y una función desactiva la facturación del proyecto (lo online se frena hasta reactivarla a mano).
@@ -51,7 +51,7 @@ El corte apaga **todos** los servicios del proyecto, también los gratuitos. Par
 
 ## Consecuencias
 - **A favor:**
-  - Un solo código de reglas (`catan-core` en Kotlin puro) para offline, online, IA y tests.
+  - Un solo código de reglas (`core` en Kotlin puro) para offline, online, IA y tests.
   - Integración oficial y sencilla con Android nativo ([0002](0002-motor-3d.md)).
   - Costo real esperado: \$0/mes para un grupo de amigos (las cuotas gratuitas de Firestore, Auth, FCM y Cloud Run cubren sobradamente el tráfico).
 - **En contra:**

@@ -1,6 +1,6 @@
 # Plan de tests de Ovejas y Ladrillos
 
-Última actualización: 2026-12-23
+Última actualización: 2026-12-24
 
 Primero se prueba el motor de reglas, después partidas completas de compu contra compu y por último el online. Al final hay una lista corta para revisar a mano en el celular.
 
@@ -12,7 +12,7 @@ Entre paréntesis va de dónde sale: “base” es [base.md](reglas/base.md), �
 
 ## 1. Motor de reglas
 
-Se prueba solo `catan-core`, sin celular ni internet. Cada prueba arma una situación, hace una jugada y compara el resultado. Los dados y los mazos los fija la prueba, así siempre da lo mismo.
+Se prueba solo `core`, sin celular ni internet. Cada prueba arma una situación, hace una jugada y compara el resultado. Los dados y los mazos los fija la prueba, así siempre da lo mismo.
 
 En todas las jugadas que se rechazan, la partida tiene que quedar exactamente como estaba.
 
@@ -329,7 +329,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A04. Se puede jugar con la paleta daltónica y la letra grande.** (RNF-07)
     - **Éxito:** Los símbolos distinguen a los jugadores sin mirar el color.
     - **Fallo:** Con un diseño de piezas especial, el color y el símbolo se siguen viendo. Con la letra grande, ningún texto ni botón queda cortado o tapado.
-- [ ] **A05. Todo está en español y en ningún lado dice “Catán”.** (RNF-03, RNF-09)
+- [ ] **A05. Todo está en español y usa solo el nombre propio del juego.** (RNF-03, RNF-09)
     - **Éxito:** El modo de a dos aparece como “Duelo en la isla”.
     - **Fallo:** No tiene uno propio. Conviene mirar también los mensajes de error.
 - [ ] **A06. Alguien que nunca jugó termina el tutorial sin ayuda.** (RF-24, RF-25, RNF-06)
