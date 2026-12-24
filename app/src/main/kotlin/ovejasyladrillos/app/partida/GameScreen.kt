@@ -98,6 +98,7 @@ import ovejasyladrillos.app.tablero.LIGHT_TIME
 import ovejasyladrillos.app.tablero.ROBBER_TIME
 import ovejasyladrillos.app.tablero.ROLL_TIME
 import ovejasyladrillos.app.tablero.rememberBoardCameraState
+import ovejasyladrillos.app.tablero.humanSeat
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameEvent
@@ -149,6 +150,8 @@ fun GameScreen(
     onRematch: () -> Unit = {},
     lesson: Lesson? = null,
 ) {
+    // Antes de dibujar nada: los colores se reparten según dónde se sienta la persona.
+    remember(match) { humanSeat = match.human }
     val view = match.view
     val me = view.player
     val names = view.players.map { it.id }

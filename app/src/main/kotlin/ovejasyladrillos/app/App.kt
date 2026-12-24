@@ -22,12 +22,14 @@ import ovejasyladrillos.app.partida.Match
 import ovejasyladrillos.app.partida.NewGameScreen
 import ovejasyladrillos.app.partida.SavedMatch
 import ovejasyladrillos.app.partida.Sounds
+import ovejasyladrillos.app.perfil.Profile
+import ovejasyladrillos.app.perfil.ProfileScreen
 import ovejasyladrillos.app.reglamento.LocalOpenRules
 import ovejasyladrillos.app.reglamento.RulebookScreen
 import ovejasyladrillos.app.tutorial.Lesson
 
 @Composable
-fun App(settings: Settings) {
+fun App(settings: Settings, profile: Profile) {
     val context = LocalContext.current
     val folder = context.filesDir
     val scope = rememberCoroutineScope()
@@ -41,6 +43,7 @@ fun App(settings: Settings) {
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
 
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var profileOpen by rememberSaveable { mutableStateOf(false) }
     var lesson by remember { mutableStateOf<Lesson?>(null) }
 
     val match = playing
@@ -51,12 +54,15 @@ fun App(settings: Settings) {
             GameScreen(learning.match, saved = null, isPaused = rulesOpen, onLeave = { lesson = null }, lesson = learning)
         } else if (settingsOpen) {
             SettingsScreen(settings) { settingsOpen = false }
+        } else if (profileOpen) {
+            ProfileScreen(profile) { profileOpen = false }
         } else if (match == null) {
             NewGameScreen(
                 hasSaved = pending != null,
                 onContinue = { playing = pending },
                 onTutorial = { lesson = Lesson() },
                 onSettings = { settingsOpen = true },
+                onProfile = { profileOpen = true },
                 onStart = { config, rivals -> playing = Match.start(config, rivals) },
             )
         } else {

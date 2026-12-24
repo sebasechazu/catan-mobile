@@ -85,6 +85,7 @@ import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.app.tablero.GLOW
+import ovejasyladrillos.app.perfil.humanAvatar
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.app.tablero.calmFrames
 import ovejasyladrillos.app.tablero.glowAlpha
@@ -143,7 +144,7 @@ internal val DevCard.image: Int
 /** La cara de cada jugador. Un lugar sin elegir lleva el robot. */
 @DrawableRes
 internal fun avatarOf(name: String?): Int = when (name) {
-    Match.HUMAN -> R.drawable.avatar_oveja
+    Match.HUMAN -> humanAvatar.image
     "Yorch" -> R.drawable.avatar_yorch
     "Turco" -> R.drawable.avatar_turco
     "Gushtavo" -> R.drawable.avatar_gushtavo

@@ -42,6 +42,7 @@ import ovejasyladrillos.app.partida.Ui
 import ovejasyladrillos.app.partida.hexagons
 import ovejasyladrillos.app.partida.withClick
 import ovejasyladrillos.app.tablero.PlayerPalette
+import ovejasyladrillos.app.tablero.preferredColor
 
 /** Los ajustes. Cada cambio se ve enseguida y queda guardado. */
 @Composable
@@ -126,7 +127,7 @@ private fun PaletteChoice(palette: PlayerPalette, selected: Boolean, onClick: ()
     ) {
         Text(palette.label, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 18.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            palette.colors.forEachIndexed { player, color -> PlayerBadge(player, 26.dp, color = color) }
+            palette.bySeat(preferredColor, seat = 0).forEachIndexed { player, color -> PlayerBadge(player, 26.dp, color = color) }
         }
     }
 }

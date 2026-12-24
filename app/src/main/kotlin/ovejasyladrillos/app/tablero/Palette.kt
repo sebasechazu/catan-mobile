@@ -1,25 +1,68 @@
 package ovejasyladrillos.app.tablero
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import ovejasyladrillos.core.Terrain
 
-/** Los colores de los jugadores, en el orden en que se sientan. */
-enum class PlayerPalette(val label: String, val colors: List<Color>) {
-    STANDARD("Estándar", listOf(Color(0xFFE11D48), Color(0xFF2563EB), Color(0xFF16A34A), Color(0xFFF59E0B))),
+/** Un color para elegir, con el nombre con el que se lo conoce. */
+class PlayerColor(val label: String, val color: Color)
+
+/** Los colores que se pueden elegir. Los que quedan se reparten en este orden. */
+enum class PlayerPalette(val label: String, val choices: List<PlayerColor>) {
+    STANDARD(
+        "Estándar",
+        listOf(
+            PlayerColor("Rojo", Color(0xFFE11D48)),
+            PlayerColor("Azul", Color(0xFF2563EB)),
+            PlayerColor("Verde", Color(0xFF16A34A)),
+            PlayerColor("Ámbar", Color(0xFFF59E0B)),
+            PlayerColor("Violeta", Color(0xFF9333EA)),
+            PlayerColor("Turquesa", Color(0xFF06B6D4)),
+        ),
+    ),
 
     /** De la paleta Okabe-Ito, que se distingue con cualquier daltonismo. */
-    COLORBLIND("Daltónica", listOf(Color(0xFFD55E00), Color(0xFF0072B2), Color(0xFF009E73), Color(0xFFCC79A7))),
+    COLORBLIND(
+        "Daltónica",
+        listOf(
+            PlayerColor("Naranja", Color(0xFFD55E00)),
+            PlayerColor("Azul", Color(0xFF0072B2)),
+            PlayerColor("Verde", Color(0xFF009E73)),
+            PlayerColor("Rosa", Color(0xFFCC79A7)),
+            PlayerColor("Ámbar", Color(0xFFE69F00)),
+            PlayerColor("Celeste", Color(0xFF56B4E9)),
+        ),
+    ),
+    ;
+
+    /** El color de cada lugar: quien está en [seat] lleva el [preferred] y los demás, los primeros que quedan. */
+    fun bySeat(preferred: Int, seat: Int): List<Color> {
+        val others = choices.indices.filter { it != preferred }.take(SEATS - 1)
+        return (others.take(seat) + preferred + others.drop(seat)).map { choices[it].color }
+    }
+
+    companion object {
+        const val COLORS = 6
+        private const val SEATS = 4
+    }
 }
 
 /** La que se usa en toda la app. La cambian los ajustes. */
 internal var playerPalette by mutableStateOf(PlayerPalette.STANDARD)
 
+/** El color que prefiere la persona, por su lugar en la paleta. Lo cambia el perfil. */
+internal var preferredColor by mutableIntStateOf(0)
+
+/** Dónde se sienta la persona en la partida que está en pantalla. */
+internal var humanSeat by mutableIntStateOf(0)
+
+/** El color de cada jugador, en el orden en que se sientan. */
 val PLAYER_COLORS: List<Color>
-    get() = playerPalette.colors
+    get() = playerPalette.bySeat(preferredColor, humanSeat)
 
 internal object Palette {
     val SEA = Color(0xFF1C86C9)

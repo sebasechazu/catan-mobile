@@ -18,7 +18,7 @@ class PieceSymbolsTest {
 
     @Test
     fun `el simbolo contrasta con el color de la pieza`() {
-        for (color in PLAYER_COLORS) {
+        for (color in PlayerPalette.entries.flatMap { it.choices }.map { it.color }) {
             val (dark, light) = listOf(color, symbolColor(color)).map { it.luminance() }.sorted()
             assertTrue((light + 0.05f) / (dark + 0.05f) >= 3f, "poco contraste en $color")
         }

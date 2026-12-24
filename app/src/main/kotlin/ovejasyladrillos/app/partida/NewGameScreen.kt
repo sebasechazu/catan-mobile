@@ -40,12 +40,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.reglamento.RulesButton
+import ovejasyladrillos.app.perfil.ProfileFace
 import ovejasyladrillos.core.BoardType
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.DiceMode
@@ -53,7 +56,14 @@ import ovejasyladrillos.core.GameConfig
 
 /** Armar una partida contra la compu, eligiendo quién ocupa cada lugar. */
 @Composable
-fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onTutorial: () -> Unit, onSettings: () -> Unit, onStart: (GameConfig, List<String>) -> Unit) {
+fun NewGameScreen(
+    hasSaved: Boolean,
+    onContinue: () -> Unit,
+    onTutorial: () -> Unit,
+    onSettings: () -> Unit,
+    onProfile: () -> Unit,
+    onStart: (GameConfig, List<String>) -> Unit,
+) {
     var players by remember { mutableIntStateOf(4) }
     // Un lugar por rival. Al bajar la cantidad se recuerdan los que sobran, por si vuelven.
     var seats by remember { mutableStateOf(List<String?>(3) { null }) }
@@ -81,12 +91,17 @@ fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onTutorial: () -> U
                 color = Ui.Accent,
                 fontFamily = PixelifySans,
                 fontWeight = FontWeight.Bold,
-                fontSize = 30.sp,
+                fontSize = 26.sp,
+                maxLines = 1,
             )
             if (hasSaved) MainButton("Seguir la partida", onContinue, color = Ui.Blue)
             MainButton("Tutorial", onTutorial, primary = false, icon = R.drawable.icono_tutorial)
             RulesButton()
             IconButton(R.drawable.icono_ajustes, "Abrir la configuración", withClick(onSettings))
+            ProfileFace(
+                ICON_BUTTON,
+                Modifier.clip(CircleShape).clickable(onClick = withClick(onProfile)).semantics { contentDescription = "Abrir tu perfil" },
+            )
         }
         Row(
             Modifier
@@ -107,7 +122,7 @@ fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onTutorial: () -> U
                 }
                 Section("Lugares") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Seat(Match.HUMAN, avatarOf(Match.HUMAN), onClick = null, Modifier.weight(1f))
+                        Seat(Match.HUMAN, avatarOf(Match.HUMAN), onProfile, Modifier.weight(1f))
                         rivals.forEachIndexed { i, name ->
                             Seat(name, avatarOf(name), { choosing = i }, Modifier.weight(1f))
                         }
@@ -272,12 +287,12 @@ internal fun Modifier.hexagons() = drawWithCache {
 }
 
 @Composable
-private fun Seat(name: String?, avatar: Int, onClick: (() -> Unit)?, modifier: Modifier) {
+private fun Seat(name: String?, avatar: Int, onClick: () -> Unit, modifier: Modifier) {
     Column(
         modifier
             .clip(Ui.Shape)
             .background(Ui.PanelLight)
-            .clickable(enabled = onClick != null, onClick = withClick { onClick?.invoke() })
+            .clickable(onClick = withClick(onClick))
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
