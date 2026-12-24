@@ -114,6 +114,22 @@ class MeshBuilder {
         flatPolygon(convexHull(meshes.flatMap { mesh -> mesh.vertices.map { it.position.shadowAt(y) } }), y)
     }
 
+    /** Mancha plana con la forma [outline], que se tiene que ver entera desde el origen. */
+    fun blob(outline: List<Point>, y: Float) = apply {
+        val first = vertices.size
+        for (p in outline + Point(0f, 0f)) {
+            vertices += Geometry.Vertex(Float3(p.x, y, p.z), Float3(0f, 1f, 0f), uvCoordinate = Float2(0f, 0f))
+        }
+        val middle = first + outline.size
+        // Siempre mirando para arriba, vaya para donde vaya el contorno.
+        val (a, b) = outline[0] to outline[1]
+        val isClockwise = a.x * b.z - a.z * b.x > 0
+        for (i in outline.indices) {
+            val (from, to) = first + i to first + (i + 1) % outline.size
+            indices += if (isClockwise) listOf(middle, to, from) else listOf(middle, from, to)
+        }
+    }
+
     private fun flatPolygon(points: List<Point>, y: Float) {
         val first = vertices.size
         for (p in points) {

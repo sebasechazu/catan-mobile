@@ -51,6 +51,10 @@ class Match(start: GameState, private val rng: SeededRng) {
     var moves by mutableStateOf<CardMoves?>(null)
         private set
 
+    /** El último premio que cambió de manos. */
+    var award by mutableStateOf<Award?>(null)
+        private set
+
     /** Lo que fue pasando, de lo más viejo a lo más nuevo. */
     val log = mutableStateListOf<LogLine>()
 
@@ -76,6 +80,7 @@ class Match(start: GameState, private val rng: SeededRng) {
         for (event in result.events) {
             if (event is GameEvent.DiceRolled) lastRoll = event.roll
             if (event is GameEvent.CardStolen) theft = event.seenBy(human, names, id = (theft?.id ?: 0) + 1)
+            event.award(human, names, id = (award?.id ?: 0) + 1)?.let { award = it }
             event.describe(names, human, active)?.let(log::add)
         }
         val steps = result.events.cardSteps(human)

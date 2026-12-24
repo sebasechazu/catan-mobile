@@ -98,6 +98,8 @@ private const val BUBBLE_REST = 1_000L
 /** El robo: cuánto se muestra la carta antes de volar y cuánto más queda el aviso. */
 private const val SHOW_CARD = 450L
 private const val NOTICE_TIME = 1_500L
+/** Lo que tarda en apoyarse el camino que da la Gran Ruta. */
+private const val AWARD_WAIT = 600L
 private const val SHOWN_LOG = 30
 /** Que se vea la jugada que ganó antes de abrir el final. */
 private const val END_PAUSE = 1_200L
@@ -186,6 +188,20 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
         }
     }
 
+    // La Gran Ruta y el Gran Ejército: cuando ya se vio la jugada, brilla la ficha y queda un rato el aviso.
+    var award by remember { mutableStateOf<Award?>(null) }
+    LaunchedEffect(match) {
+        // Un premio de antes de abrir la pantalla ya se festejó.
+        val old = match.award?.id
+        snapshotFlow { match.award }.filterNotNull().filter { it.id != old }.collect { taken ->
+            delay(AWARD_WAIT)
+            snapshotFlow { match.moves?.id == movesDone }.first { it }
+            award = taken
+            delay(NOTICE_TIME)
+            award = null
+        }
+    }
+
     LaunchedEffect(view.stateVersion) {
         val json = if (view.winner == null) match.toJson() else null
         withContext(NonCancellable + Dispatchers.IO) { if (json == null) saved.delete() else saved.save(json) }
@@ -246,9 +262,9 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
                     onChoose = { chosen = it },
                     modifier = Modifier.fillMaxSize(),
                 )
-                PlaceSign(notice ?: theftNotice ?: cardNotice, Modifier.align(Alignment.TopCenter))
+                PlaceSign(award?.notice() ?: notice ?: theftNotice ?: cardNotice, Modifier.align(Alignment.TopCenter))
                 val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, match.moves?.takeIf { it.id != movesDone }, detail, { detail = it }, insets)
+                Seats(view, bubble, match.theft?.takeIf { it.id != arrived }, match.moves?.takeIf { it.id != movesDone }, award, detail, { detail = it }, insets)
                 flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { flight.value }, insets) }
                 when (val current = step) {
                     is CardStep.Fly -> FlyingCards(current.cards, view, { stepProgress.value }, insets)
@@ -436,7 +452,7 @@ private fun RowScope.Actions(match: Match, play: (GameCommand) -> Unit, onBuild:
     MainButton("Terminar", { play(GameCommand.EndTurn(me)) }, size, canAct, color = Ui.Red, icon = R.drawable.icono_terminar)
 }
 
-/** El cartelito de arriba: qué pieza toca colocar, el último robo o la carta que se jugó. No recibe toques. */
+/** El cartelito de arriba: qué pieza toca colocar, el último robo, la carta que se jugó o un premio. No recibe toques. */
 @Composable
 private fun PlaceSign(notice: PlaceNotice?, modifier: Modifier) {
     // Mientras se va, sigue mostrando lo último.
@@ -603,7 +619,7 @@ private fun RowScope.HandCard(
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(10.dp)
-    Box(Modifier.weight(1f).fillMaxHeight().alpha(if (count == 0) 0.45f else 1f)) {
+    Box(Modifier.weight(1f).fillMaxHeight().liftOnPress().alpha(if (count == 0) 0.45f else 1f)) {
         Box(
             Modifier
                 .fillMaxSize()

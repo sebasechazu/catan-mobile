@@ -3,6 +3,7 @@ package ovejasyladrillos.app.partida
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,9 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -71,13 +74,17 @@ internal fun corners(players: Int, me: Int): Map<Int, Corner> =
 
 private val SEATS = listOf(Corner.BOTTOM_START, Corner.TOP_START, Corner.TOP_END, Corner.BOTTOM_END)
 
-/** Los jugadores en las esquinas del tablero, con lo que dice [said]. [flying] es la carta robada y [moves] las otras que todavía no llegaron. El detalle de [selected] se abre al lado de su ficha. */
+/**
+ * Los jugadores en las esquinas del tablero, con lo que dice [said]. [flying] es la carta robada y [moves] las otras
+ * que todavía no llegaron. La ficha de quien acaba de tomar [award] brilla. El detalle de [selected] se abre al lado de su ficha.
+ */
 @Composable
 internal fun BoxScope.Seats(
     view: PlayerGameView,
     said: Said?,
     flying: Theft?,
     moves: CardMoves?,
+    award: Award?,
     selected: Int?,
     onSelect: (Int?) -> Unit,
     modifier: Modifier = Modifier,
@@ -103,7 +110,7 @@ internal fun BoxScope.Seats(
                 horizontalAlignment = if (corner.isStart) Alignment.Start else Alignment.End,
             ) {
                 if (!corner.isTop) SeatPopups(view, player, corner, isOpen, phrase) { onSelect(null) }
-                PlayerSeat(view, player, view.shownCards(player, flying, moves), corner, isOpen) { onSelect(if (isOpen) null else player) }
+                PlayerSeat(view, player, view.shownCards(player, flying, moves), award?.takeIf { it.player == player }, corner, isOpen) { onSelect(if (isOpen) null else player) }
                 if (corner.isTop) SeatPopups(view, player, corner, isOpen, phrase) { onSelect(null) }
             }
         }
@@ -142,11 +149,17 @@ private fun GrowFromSeat(visible: Boolean, corner: Corner, content: @Composable 
 
 /** Lo esencial de un jugador: quién es, sus puntos visibles y cuántas cartas tiene. */
 @Composable
-private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, corner: Corner, isOpen: Boolean, onClick: () -> Unit) {
+private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, award: Award?, corner: Corner, isOpen: Boolean, onClick: () -> Unit) {
     val name = view.players[player].id
     val points = view.visiblePoints(player)
     val isActive = player == view.activePlayer
     val pulse = rememberTurnPulse(isActive)
+    val shine = remember { Animatable(1f) }
+    LaunchedEffect(award) {
+        if (award == null) return@LaunchedEffect
+        shine.snapTo(0f)
+        shine.animateTo(1f, tween(SHINE_TIME, easing = LinearEasing))
+    }
     val avatar = @Composable {
         Box {
             Image(
@@ -159,7 +172,10 @@ private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, corner: Co
     Row(
         Modifier
             .turnPulse { pulse.value }
+            // Dos destellos: con cada uno sale también un aro.
+            .turnPulse { shine.value.beat }
             .clip(CircleShape)
+            .shine { shine.value.beat }
             .background(Ui.Panel)
             .border(
                 if (isActive) 3.dp else 1.dp,
@@ -235,6 +251,26 @@ private fun Modifier.turnPulse(progress: () -> Float): Modifier = graphicsLayer 
 }
 
 private const val TURN_PULSE_TIME = 480
+private const val SHINE_TIME = 2 * TURN_PULSE_TIME
+
+/** De 0 a 1 dos veces seguidas. Quieto está en 1. */
+internal val Float.beat: Float get() = if (this >= 1f) 1f else this * 2 % 1
+
+/** Una franja de luz dorada que cruza la ficha de punta a punta, por encima de todo. */
+private fun Modifier.shine(progress: () -> Float): Modifier = drawWithContent {
+    drawContent()
+    val p = progress()
+    if (p >= 1f) return@drawWithContent
+    val band = size.height * 1.3f
+    val x = -band + (size.width + band) * p
+    drawRect(
+        Brush.linearGradient(
+            listOf(Color.Transparent, SHINE, Color.Transparent), Offset(x, 0f), Offset(x + band, size.height * 0.5f),
+        ),
+    )
+}
+
+private val SHINE = Color(0xD9FFF3C4)
 
 /** Todo lo que se sabe de un jugador. */
 @Composable

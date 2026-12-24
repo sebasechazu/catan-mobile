@@ -36,6 +36,7 @@ internal object Palette {
     val CLOAK = Color(0xFF4A3B66)
     val SKIN = Color(0xFFF2BE94)
     val SHADOW = Color(0x59000820)
+    val CLOUD_SHADOW = Color(0x05000820)
     val GLASS = Color(0xFF3E6E8E)
     val WALL = Color(0xFFFFF0CF)
     val OUTLINE = Color(0xFFFFFBEF)

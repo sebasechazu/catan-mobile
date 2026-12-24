@@ -80,23 +80,10 @@ private fun ColoredMeshes.addToken(center: Point, radius: Float, y0: Float, y1: 
 private fun ColoredMeshes.addSea(board: Board) {
     val origin = Point(0f, 0f)
     this[Palette.SEA].frustum(hexagon(origin, 30f), -0.4f, hexagon(origin, 30f), -0.1f)
-    // El agua se aclara hacia la costa y termina en espuma.
+    // El agua se aclara hacia la costa. La orilla y las olas se mueven: van aparte, en [movingParts].
     for (tile in board.tiles) {
         val c = tile.hex.center
         this[Palette.SHALLOW].frustum(hexagon(c, 1.62f), -0.2f, hexagon(c, 1.6f), -0.085f)
-        this[Palette.LAGOON].frustum(hexagon(c, 1.4f), -0.2f, hexagon(c, 1.38f), -0.07f)
-        this[Palette.FOAM].frustum(hexagon(c, 1.24f), -0.2f, hexagon(c, 1.22f), -0.055f)
-    }
-    val random = Random(7)
-    var waves = 0
-    while (waves < 70) {
-        val p = Point(random.nextFloat() * 26 - 13, random.nextFloat() * 14 - 8)
-        if (board.tiles.any { it.hex.center.distanceTo(p) < 2.1f }) continue
-        // Cada ola son dos crestas en forma de V muy abierta.
-        for (side in listOf(-1, 1)) {
-            this[Palette.WAVE].softBox(p + Point(side * 0.13f, 0f), 0.28f, 0.05f, -0.12f, -0.06f, side * 0.35f, 0.015f)
-        }
-        waves++
     }
 }
 

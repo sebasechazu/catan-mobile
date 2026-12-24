@@ -113,7 +113,7 @@ fun BoardScene(
     }
     val view = rememberView(engine)
     val invalidator = remember { RenderInvalidator() }
-    // Los barcos se mecen todo el tiempo. Solo se dibuja a pleno cuando se mueve la cámara o el ladrón.
+    // El agua, los barcos y las nubes se mueven todo el tiempo. Solo se dibuja a pleno cuando se mueve la cámara o el ladrón.
     var isLively by remember { mutableStateOf(false) }
     LaunchedEffect(camera, pieces) {
         isLively = true
@@ -166,12 +166,13 @@ fun BoardScene(
             root.addChildNode(ready.labels.upload(engine, materials.createImageInstance(labels)))
             root.addChildNode(ready.ports.upload(engine, materials.createImageInstance(portLabels)))
         }
-        MeshGroup(ground?.boats, onFrame = { meshes, time ->
-            ground?.let { rock(it.boats.map(ReadyBoat::boat), meshes, time) }
+        // Todo el ambiente junto, con un solo reloj: por separado cada parte pedía sus propios cuadros.
+        MeshGroup(ground?.moving, onFrame = { meshes, time ->
+            ground?.moving?.place(meshes, time)
             invalidator.requestRender()
         }) { root, ready ->
-            for (boat in ready) root.add(engine, materials, boat.meshes)
-            rock(ready.map(ReadyBoat::boat), root.childNodes, 0f)
+            for (part in ready) root.add(engine, materials, part.meshes)
+            ready.place(root.childNodes, 0f)
         }
         MeshGroup(standing?.placed) { root, ready -> root.add(engine, materials, ready) }
         MeshGroup(standing?.preview) { root, ready -> root.add(engine, materials, ready, PREVIEW_ALPHA) }
@@ -291,16 +292,31 @@ private class ReadyBoard(
     val meshes: Map<Color, ReadyMesh>,
     val labels: ReadyMesh,
     val ports: ReadyMesh,
-    val boats: List<ReadyBoat>,
+    val moving: List<ReadyPart>,
 )
 
-private class ReadyBoat(val boat: Boat, val meshes: Map<Color, ReadyMesh>)
+private class ReadyPart(val meshes: Map<Color, ReadyMesh>, val pose: (Float) -> Pose)
+
+/** Pone cada parte donde va a los [time] segundos. En [nodes] van las mallas de todas, una parte después de la otra. */
+private fun List<ReadyPart>.place(nodes: Collection<Node>, time: Float) {
+    val rest = nodes.iterator()
+    for (part in this) {
+        val pose = part.pose(time)
+        repeat(part.meshes.size) {
+            rest.next().apply {
+                position = pose.position
+                rotation = pose.rotation
+                scale = pose.scale
+            }
+        }
+    }
+}
 
 private suspend fun readyBoard(board: Board) = ReadyBoard(
     boardMeshes(board).ready(),
     labelMesh(board).ready(),
     portSignMesh(board).ready(),
-    boats(board).map { ReadyBoat(it, it.meshes().ready()) },
+    movingParts(board).map { ReadyPart(it.meshes.ready(), it.pose) },
 )
 
 /** Las marcas de los lugares que se pueden tocar. */
@@ -345,6 +361,11 @@ private fun <T : Any> SceneScope.MeshGroup(
 
 private fun Node.add(engine: Engine, materials: MaterialLoader, meshes: Map<Color, ReadyMesh>, alpha: Float = 1f) {
     for ((color, mesh) in meshes) {
+        if (color == Palette.CLOUD_SHADOW) {
+            // Con luz encima, una sombra tan suave aclara en vez de oscurecer.
+            addChildNode(mesh.upload(engine, materials.createUnlitColorInstance(color).apply { setSeeThrough(color) }))
+            continue
+        }
         val seen = color.copy(alpha = color.alpha * alpha)
         val material = materials.createColorInstance(seen, metallic = 0f, roughness = 0.55f)
         if (alpha == 1f) {

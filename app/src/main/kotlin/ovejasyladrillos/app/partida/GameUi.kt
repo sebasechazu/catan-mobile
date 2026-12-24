@@ -1,7 +1,9 @@
 package ovejasyladrillos.app.partida
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -9,6 +11,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,8 +39,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -50,6 +58,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -63,6 +72,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.tablero.GLOW
@@ -252,6 +262,42 @@ internal fun Die(value: Int, size: Dp, color: Color) {
 internal fun ResourceIcon(resource: Resource, size: Dp) =
     Image(painterResource(resource.image), resource.label, Modifier.size(size))
 
+/** Levanta apenas una carta mientras [isUp], con un rebote suave. */
+@Composable
+internal fun Modifier.lifted(isUp: Boolean): Modifier {
+    val lift by animateFloatAsState(
+        if (isUp) 1f else 0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "carta",
+    )
+    return graphicsLayer {
+        translationY = -4.dp.toPx() * lift
+        scaleX = 1f + 0.08f * lift
+        scaleY = scaleX
+    }
+}
+
+/** Se levanta mientras la tocan. No se queda con el toque: el botón que haya abajo anda igual. */
+@Composable
+internal fun Modifier.liftOnPress(): Modifier {
+    var isPressed by remember { mutableStateOf(false) }
+    var isUp by remember { mutableStateOf(false) }
+    LaunchedEffect(isPressed) {
+        // En un toque corto, que igual se llegue a ver.
+        if (!isPressed) delay(MIN_LIFT)
+        isUp = isPressed
+    }
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            isPressed = true
+            isUp = true
+            waitForUpOrCancellation()
+            isPressed = false
+        }
+    }.lifted(isUp)
+}
+
+private const val MIN_LIFT = 140L
+
 /** La cantidad, sobre la esquina de una carta. */
 @Composable
 internal fun CountBadge(count: Int, modifier: Modifier = Modifier) = Text(
@@ -302,7 +348,8 @@ internal fun ResourcePicker(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ResourceIcon(resource, 28.dp)
+                    // La que se elige se levanta de la mesa.
+                    Box(Modifier.lifted(count > 0)) { ResourceIcon(resource, 28.dp) }
                     Text(
                         if (hand == null) resource.label.replaceFirstChar(Char::uppercase) else "Tenés ${hand[resource]}",
                         color = if (hand == null) Ui.Faded else Ui.Accent,

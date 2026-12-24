@@ -57,7 +57,7 @@ internal fun CardsDialog(view: PlayerGameView, onDismiss: () -> Unit, onCard: (D
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for ((card, count) in cards) {
                     Column(
-                        Modifier.width(104.dp).clip(Ui.Shape).clickable(onClick = withClick { onCard(card) }),
+                        Modifier.width(104.dp).liftOnPress().clip(Ui.Shape).clickable(onClick = withClick { onCard(card) }),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {

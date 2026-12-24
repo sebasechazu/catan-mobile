@@ -3,7 +3,6 @@ package ovejasyladrillos.app.tablero
 import dev.romainguy.kotlin.math.Float3
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Rotation
-import io.github.sceneview.node.Node
 import ovejasyladrillos.app.tablero.MeshBuilder.Companion.roundedRectangle
 import ovejasyladrillos.core.Board
 import ovejasyladrillos.core.Port
@@ -161,13 +160,10 @@ internal fun sway(index: Int, time: Float): Sway {
     return Sway(height = 0.025f * wave(2.9f), pitch = 4f * wave(3.7f), roll = 6f * wave(3.1f))
 }
 
-/** Mece los [boats] a los [time] segundos. En [meshes] van las mallas de todos, un barco después del otro. */
-internal fun rock(boats: List<Boat>, meshes: Collection<Node>, time: Float) {
-    meshes.chunked(meshes.size / boats.size).forEachIndexed { i, parts ->
-        val (at, sway) = boats[i].at to sway(i, time)
-        for (mesh in parts) {
-            mesh.position = Position(at.x, sway.height, at.z)
-            mesh.rotation = Rotation(x = sway.roll, z = sway.pitch)
-        }
+/** Cada barco, que se mece amarrado en su lugar. */
+internal fun boatParts(board: Board): List<MovingPart> = boats(board).mapIndexed { i, boat ->
+    MovingPart(boat.meshes()) { time ->
+        val sway = sway(i, time)
+        Pose(Position(boat.at.x, sway.height, boat.at.z), Rotation(x = sway.roll, z = sway.pitch))
     }
 }
