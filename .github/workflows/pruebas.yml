@@ -1,0 +1,35 @@
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Las usa también el flujo de publicación.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: ${{ matrix.nombre }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: Motor y compu
+            tareas: ":catan-core:test"
+          - nombre: App
+            tareas: ":app:testDebugUnitTest :app:assembleDebug"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: ./gradlew ${{ matrix.tareas }}

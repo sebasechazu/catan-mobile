@@ -1,0 +1,59 @@
+# Al subir una etiqueta como v0.1.0: prueba, compila, firma y publica el APK como versión de prueba.
+name: Publicar APK
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    uses: ./.github/workflows/pruebas.yml
+
+  publicar:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: La etiqueta coincide con la versión de la app
+        run: grep -qF "versionName = \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts
+      - name: Preparar la clave
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Falta el secreto KEYSTORE_BASE64"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/clave.jks"
+      # Sin caché de Gradle ni de configuración: las contraseñas no tienen que quedar guardadas.
+      - name: Compilar y firmar
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/clave.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew --no-configuration-cache :app:assembleRelease
+      - name: Comprobar la firma y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="ovejas-y-ladrillos-$GITHUB_REF_NAME.apk"
+          mv app/build/outputs/apk/release/app-release.apk "$apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
+          gh release create "$GITHUB_REF_NAME" "$apk" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --title "$GITHUB_REF_NAME" --generate-notes
+      - name: Borrar la clave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/clave.jks"
