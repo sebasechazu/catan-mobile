@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.app.tablero.GLOW
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.app.tablero.calmFrames
@@ -469,7 +470,8 @@ internal fun GameDialog(
                         color = Color.White, fontFamily = PixelifySans, fontWeight = FontWeight.Bold, fontSize = 24.sp, maxLines = 1,
                     )
                 }
-                if (onDismiss != null) IconButton(R.drawable.icono_cerrar, "Cerrar", onDismiss)
+                // Las que hay que contestar tapan la barra de arriba: el reglamento también se abre desde acá.
+                if (onDismiss != null) IconButton(R.drawable.icono_cerrar, "Cerrar", onDismiss) else RulesButton()
             }
             content()
         }

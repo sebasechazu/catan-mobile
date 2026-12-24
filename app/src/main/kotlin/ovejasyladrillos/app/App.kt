@@ -9,6 +9,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,8 @@ import ovejasyladrillos.app.partida.Match
 import ovejasyladrillos.app.partida.NewGameScreen
 import ovejasyladrillos.app.partida.SavedMatch
 import ovejasyladrillos.app.partida.Sounds
+import ovejasyladrillos.app.reglamento.LocalOpenRules
+import ovejasyladrillos.app.reglamento.RulebookScreen
 
 @Composable
 fun App() {
@@ -32,8 +35,10 @@ fun App() {
     var playing by remember { mutableStateOf<Match?>(null) }
     LaunchedEffect(Unit) { pending = withContext(Dispatchers.IO) { saved.load() } }
 
+    var rulesOpen by rememberSaveable { mutableStateOf(false) }
+
     val match = playing
-    CompositionLocalProvider(LocalSounds provides sounds) {
+    CompositionLocalProvider(LocalSounds provides sounds, LocalOpenRules provides { rulesOpen = true }) {
         if (match == null) {
             NewGameScreen(
                 hasSaved = pending != null,
@@ -45,6 +50,7 @@ fun App() {
                 GameScreen(
                     match = match,
                     saved = saved,
+                    isPaused = rulesOpen,
                     onLeave = {
                         pending = match.takeIf { it.view.winner == null }
                         playing = null
@@ -53,5 +59,7 @@ fun App() {
                 )
             }
         }
+        // Se abre por encima de todo: la partida queda como estaba.
+        if (rulesOpen) RulebookScreen { rulesOpen = false }
     }
 }

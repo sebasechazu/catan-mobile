@@ -54,6 +54,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -82,6 +83,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.app.tablero.BoardAction
 import ovejasyladrillos.app.tablero.BoardCameraState
 import ovejasyladrillos.app.tablero.BoardTarget
@@ -133,7 +135,7 @@ private data class BarState(val building: Boolean, val chosen: BoardTarget?) {
 }
 
 @Composable
-fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: () -> Unit) {
+fun GameScreen(match: Match, saved: SavedMatch, isPaused: Boolean, onLeave: () -> Unit, onRematch: () -> Unit) {
     val view = match.view
     val me = view.player
     val names = view.players.map { it.id }
@@ -147,6 +149,7 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     var detail by remember { mutableStateOf<Int?>(null) }
     val cameraState = rememberBoardCameraState()
     val sounds = LocalSounds.current
+    val paused by rememberUpdatedState(isPaused)
 
     fun play(command: GameCommand) {
         // La pantalla solo ofrece jugadas válidas; un rechazo es un toque que llegó tarde.
@@ -243,8 +246,8 @@ fun GameScreen(match: Match, saved: SavedMatch, onLeave: () -> Unit, onRematch: 
     LaunchedEffect(view.stateVersion) {
         val command = withContext(Dispatchers.Default) { match.nextCommand() } ?: return@LaunchedEffect
         delay(if (view.tradeOffer != null) ANSWER_PAUSE else MOVE_PAUSE)
-        // Que se vea el robo entero, y que lleguen todas las cartas, antes de seguir.
-        snapshotFlow { match.theft?.id == arrived && match.moves?.id == movesDone }.first { it }
+        // Que se vea el robo entero, y que lleguen todas las cartas, antes de seguir. En pausa la compu espera.
+        snapshotFlow { !paused && match.theft?.id == arrived && match.moves?.id == movesDone }.first { it }
         check(match.play(command) == null) { "La compu hizo una jugada inválida: $command" }
         sounds?.play(match.lastSounds)
     }
@@ -501,6 +504,7 @@ private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: 
             { if (close) cameraState.showAll() else cameraState.zoomIn() },
             Modifier.height(ICON_BUTTON), primary = false, icon = R.drawable.icono_zoom,
         )
+        RulesButton()
         SoundButton()
     }
 }

@@ -221,7 +221,7 @@ Las animaciones de esta lista son cortas (menos de 0,5 s; los dados, el cobro y 
 - El proyecto de Firebase **definitivo** (por ahora en el plan gratuito, solo para publicar `latest.json` en Hosting y para Crashlytics; en la etapa 3 se pasa al plan pago Blaze sin cambiar `google-services.json` ni el SHA-1). `latest.json` sale ya con todos sus campos, incluida `protocolVersion` ([formato](arquitectura.md#latestjson)), para que estas versiones entiendan la actualización obligatoria de la etapa 3.
 - Migraciones de la base local desde esta versión, que es la primera que se reparte.
 
-**Estado (2026-12-24):** en curso. El motor ya tiene *Duelo en la isla* y las dos reglas caseras, y la compu los juega (M33 a M39 y C01 cumplidas). Las dos cosas ya se eligen al crear la partida, y *Duelo en la isla* se juega entero en pantalla. Falta lo demás de la etapa: tutorial, reglamento, configuración, perfil local, estadísticas, niveles, logros y aviso de versión nueva.
+**Estado (2026-12-24):** en curso. El motor ya tiene *Duelo en la isla* y las dos reglas caseras, y la compu los juega (M33 a M39 y C01 cumplidas). Las dos cosas ya se eligen al crear la partida, y *Duelo en la isla* se juega entero en pantalla. El reglamento, con buscador, se abre desde crear partida y en medio de una partida, que queda en pausa mientras se lee. Falta lo demás de la etapa: tutorial, configuración, perfil local, estadísticas, niveles, logros y aviso de versión nueva.
 
 ## Etapa 3. En vivo con amigos
 

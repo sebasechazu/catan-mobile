@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.core.BoardType
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.DiceMode
@@ -83,6 +84,7 @@ fun NewGameScreen(hasSaved: Boolean, onContinue: () -> Unit, onStart: (GameConfi
                 fontSize = 30.sp,
             )
             if (hasSaved) MainButton("Seguir la partida", onContinue, color = Ui.Blue)
+            RulesButton()
             SoundButton()
         }
         Row(
