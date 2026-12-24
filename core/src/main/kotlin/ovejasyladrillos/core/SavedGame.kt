@@ -12,6 +12,8 @@ public data class SavedGame(
     val id: String? = null,
     /** Lo que hizo cada jugador hasta ahora. Falta en las mismas. */
     val stats: List<PlayerStats>? = null,
+    /** Cuántas veces salió cada suma de los dados. */
+    val rolls: Map<Int, Int> = emptyMap(),
 ) {
     public fun toJson(): String = json.encodeToString(this)
 

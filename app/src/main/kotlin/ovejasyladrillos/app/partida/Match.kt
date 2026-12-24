@@ -15,6 +15,7 @@ import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.GameEngine
 import ovejasyladrillos.core.GameEvent
+import ovejasyladrillos.core.GameFacts
 import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.PlayerStats
@@ -24,6 +25,7 @@ import ovejasyladrillos.core.Rng
 import ovejasyladrillos.core.SavedGame
 import ovejasyladrillos.core.SeededRng
 import ovejasyladrillos.core.after
+import ovejasyladrillos.core.afterRolls
 import ovejasyladrillos.core.viewFor
 
 /** Lo que se puede saber mirando el tablero, para una partida que empezó sin llevar la cuenta: las ciudades no se sacan más. */
@@ -36,6 +38,7 @@ class Match(
     private val rng: Rng,
     val id: String = UUID.randomUUID().toString(),
     private var stats: List<PlayerStats> = start.statsSoFar(),
+    private var rollCounts: Map<Int, Int> = emptyMap(),
     private val script: ((GameState) -> GameCommand?)? = null,
 ) {
     /** Trae las cartas de todos: la pantalla solo tiene que mirar [view]. */
@@ -97,6 +100,10 @@ class Match(
             )
         }
 
+    /** Los datos curiosos, cuando la partida ya terminó. */
+    val facts: GameFacts?
+        get() = if (state.winner == null) null else GameFacts.of(state, rollCounts, stats)
+
     val rivals: List<String>
         get() = state.players.map { it.id }.filter { it != HUMAN }
 
@@ -112,6 +119,7 @@ class Match(
         state = result.state
         view = state.viewFor(human)
         stats = stats.after(result.events)
+        rollCounts = rollCounts.afterRolls(result.events)
         val names = state.players.map { it.id }
         for (event in result.events) {
             if (event is GameEvent.TurnStarted) rolls = emptyList()
@@ -149,7 +157,7 @@ class Match(
     }
 
     /** Solo para las partidas que se pueden retomar: las del tutorial no se guardan. */
-    fun toJson(): String = SavedGame(state, (rng as SeededRng).state, id, stats).toJson()
+    fun toJson(): String = SavedGame(state, (rng as SeededRng).state, id, stats, rollCounts).toJson()
 
     companion object {
         const val HUMAN = "Vos"
@@ -166,6 +174,7 @@ class Match(
                 SeededRng(saved.rngState),
                 saved.id ?: UUID.randomUUID().toString(),
                 saved.stats ?: saved.state.statsSoFar(),
+                saved.rolls,
             )
         }
     }

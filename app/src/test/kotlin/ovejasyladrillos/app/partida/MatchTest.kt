@@ -168,11 +168,15 @@ class MatchTest {
         repeat(20_000) {
             if (match.view.winner != null) return@repeat
             assertNull(match.result)
+            assertNull(match.facts)
             match = Match.fromJson(match.toJson())
             assertNull(match.play(match.nextCommand() ?: assertNotNull(Bot.nextCommand(match.view))))
         }
         val result = assertNotNull(match.result)
         assertEquals(whole.result, result)
+        val facts = assertNotNull(match.facts)
+        assertEquals(whole.facts, facts)
+        assertTrue(facts.rolls.values.sum() > 20 && facts.produced.total > 20)
         assertEquals(4, result.playerCount)
         assertEquals(match.view.winner == match.human, result.won)
         assertEquals(assertNotNull(match.finalPoints)[match.human], result.points)

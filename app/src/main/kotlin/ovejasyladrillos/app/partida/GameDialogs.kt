@@ -38,6 +38,7 @@ import ovejasyladrillos.app.R
 import ovejasyladrillos.app.perfil.News
 import ovejasyladrillos.app.perfil.PrizePicture
 import ovejasyladrillos.app.perfil.label
+import ovejasyladrillos.core.xp
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.GameCommand
@@ -452,7 +453,14 @@ internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLe
     // Dos con los mismos puntos comparten el puesto.
     fun place(player: Int) = if (player == winner) 1 else 2 + points.indices.count { it != winner && points[it] > points[player] }
 
-    GameDialog(if (winner == match.human) "¡Ganaste!" else "¡Ganó ${names[winner]}!") {
+    var factsOpen by remember { mutableStateOf(false) }
+    val facts = match.facts
+    if (factsOpen && facts != null) {
+        FactsDialog(facts, names, onRematch) { factsOpen = false }
+        return
+    }
+    val xp = match.result?.let { " +${it.xp} XP" }.orEmpty()
+    GameDialog((if (winner == match.human) "¡Ganaste!" else "¡Ganó ${names[winner]}!") + xp) {
         // Van en el mismo lugar: las dos cosas no entran.
         if (news != null) NewsLine(news) else match.said?.let { Quote(it, names) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
@@ -475,12 +483,12 @@ internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLe
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MainButton("Volver al inicio", onLeave, primary = false)
+            MainButton("Datos curiosos", { factsOpen = true }, primary = false)
             MainButton("Revancha", onRematch)
         }
     }
 }
 
-/** Lo que dice un rival, con su cara. */
 /** El nivel y los logros nuevos, con sus premios. */
 @Composable
 private fun NewsLine(news: News) {
@@ -501,6 +509,7 @@ private fun NewsLine(news: News) {
     }
 }
 
+/** Lo que dice un rival, con su cara. */
 @Composable
 private fun Quote(said: Said, names: List<String>) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

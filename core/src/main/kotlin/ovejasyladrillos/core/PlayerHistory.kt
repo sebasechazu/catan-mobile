@@ -16,6 +16,8 @@ public data class PlayerStats(
     /** Veces que consiguió el Gran Ejército. */
     val largestArmies: Int = 0,
     val cities: Int = 0,
+    /** Lo que cobró de los terrenos. */
+    val produced: ResourceCounts = ResourceCounts.NONE,
 )
 
 /** Suma lo que pasó en una jugada. Hay uno por jugador: los neutrales de Duelo en la isla no llevan cuenta. */
@@ -31,6 +33,7 @@ public fun List<PlayerStats>.after(events: List<GameEvent>): List<PlayerStats> {
         is GameEvent.LongestRoadChanged -> count(event.to) { copy(longestRoads = longestRoads + 1) }
         is GameEvent.LargestArmyChanged -> count(event.to) { copy(largestArmies = largestArmies + 1) }
         is GameEvent.CityBuilt -> count(event.player) { copy(cities = cities + 1) }
+        is GameEvent.ResourcesProduced -> for ((player, cards) in event.gains) count(player) { copy(produced = produced + cards) }
         else -> Unit
     }
     return next
@@ -69,6 +72,7 @@ public data class PlayerHistory(val games: List<FinishedGame> = emptyList()) {
                 longestRoads = sum.longestRoads + game.stats.longestRoads,
                 largestArmies = sum.largestArmies + game.stats.largestArmies,
                 cities = sum.cities + game.stats.cities,
+                produced = sum.produced + game.stats.produced,
             )
         }
 

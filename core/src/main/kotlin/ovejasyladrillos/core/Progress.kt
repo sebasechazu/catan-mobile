@@ -18,9 +18,13 @@ public data class Level(val number: Int, val xp: Int, val needed: Int) {
 private const val XP_FINISHED = 50
 private const val XP_WON = 50
 
-/** Toda la experiencia ganada: por terminar cada partida y por ganarla. */
+/** La experiencia que da una partida: por terminarla y por ganarla. */
+public val FinishedGame.xp: Int
+    get() = XP_FINISHED + if (won) XP_WON else 0
+
+/** Toda la experiencia ganada. */
 public val PlayerHistory.xp: Int
-    get() = games.size * XP_FINISHED + wins * XP_WON
+    get() = games.sumOf { it.xp }
 
 public val PlayerHistory.level: Level
     get() = Level.of(xp)
