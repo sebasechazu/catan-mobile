@@ -36,6 +36,7 @@
 - Pantallas como la maqueta: cartas y jugadas en paneles que se esconden, barra de arriba, botones de colores y **Construir** marcando los lugares en el tablero. Nada necesita scroll.
 - El tablero se arma en segundo plano: abrir una partida ya no congela la pantalla varios segundos.
 - Icono de la app.
+- Ideas para la interfaz (`docs/ideas-interfaz.md`) y avatares pendientes para cada rival de la compu.
 - Pruebas automáticas en GitHub con cada pull request, y publicación del APK firmado como versión de prueba al subir una etiqueta `v*`.
 - Identificador de la app (`com.ovejasyladrillos`), secretos de GitHub Actions y lo que necesita la etapa 0 (Firebase en el plan pago y un celular modesto).
 

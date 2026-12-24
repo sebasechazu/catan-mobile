@@ -80,28 +80,30 @@ En el mismo cambio en que se sube el archivo:
 
 1. En su fila, pasar **Estado** de `Pendiente` a `Listo`.
 2. En el [resumen](#resumen), restar 1 en "Para rehacer" o en "Faltan" y sumar 1 en "Sirven", en la fila del grupo y en el total.
-3. Comprobar la cuenta: el total de las tres columnas siempre da **50**, y las filas en `Pendiente` o `Con problema` son "Para rehacer" más "Faltan".
+3. Comprobar la cuenta: el total de las tres columnas siempre da **53**, y las filas en `Pendiente` o `Con problema` son "Para rehacer" más "Faltan".
 
 Los números de los títulos, como "Faltan (5)", no se cambian: dicen cuántas filas tiene la tabla. Está terminado cuando "Para rehacer" y "Faltan" quedan en 0.
 
 ## Resumen
+
+**Pendientes al 2026-12-24 (4):** `avatar_rey.png`, `avatar_yorch.png`, `avatar_turco.png` y `avatar_gushtavo.png`.
 
 | Tipo | Sirven | Para rehacer | Faltan |
 |---|---|---|---|
 | [Cartas](#cartas) | 8 | 0 | 0 |
 | [Recursos](#recursos) | 5 | 0 | 0 |
 | [Piezas en imagen](#piezas-en-imagen) | 5 | 0 | 0 |
-| [Avatares](#avatares) | 13 | 0 | 1 |
+| [Avatares](#avatares) | 13 | 0 | 4 |
 | [Icono de la app y de las notificaciones](#icono-de-la-app-y-de-las-notificaciones) | 2 | 0 | 0 |
 | [Efectos de sonido](#efectos-de-sonido) | 13 | 0 | 0 |
 | [Iconos propios](#iconos-propios) | 3 | 0 | 0 |
-| **Total** | **49** | **0** | **1** |
+| **Total** | **49** | **0** | **4** |
 
 **A tener en cuenta**
 - **Modelos 3D:** no se generan. Las piezas y los terrenos se arman por código ([más abajo](#se-arma-al-programar)).
 - **Sonidos:** el diseño nombra 8 y pide efectos "para todas las acciones". Los otros 5 salen de las reglas.
-- **Estado de la generación (2026-12-23, 13:40 ART):** se completaron y verificaron **49 de 50 assets** (incluyendo los 13 efectos de sonido `.ogg` mono 44,1 kHz y 13 de los 14 avatares 1024×1024 PNG). Queda solo **1 pendiente**:
-  - **`avatar_rey.png`:** pausado por límite de cuota del generador de imágenes (`HTTP 429 RESOURCE_EXHAUSTED`), reinicio estimado en **~4 h 19 min** (aprox. `2026-12-23 17:58 ART`). Al retomar: generarlo usando `assets/avatares/avatar_barba.png` como referencia (cuadrado 1:1, 1024×1024 PNG, fondo liso azul grisáceo, sin recortar).
+- **Estado de la generación (2026-12-23, 13:40 ART):** se completaron y verificaron **49 de 50 assets** (incluyendo los 13 efectos de sonido `.ogg` mono 44,1 kHz y 13 de los 14 avatares 1024×1024 PNG). De esa tanda quedó **1 pendiente** (los tres rivales se sumaron después):
+  - **`avatar_rey.png`:** quedó pausado por el límite de cuota del generador, que ya se tendría que haber renovado. Al retomar: generarlo usando `assets/avatares/avatar_barba.png` como referencia (cuadrado 1:1, 1024×1024 PNG, fondo liso azul grisáceo, sin recortar).
 
 ## Cartas
 
@@ -168,6 +170,15 @@ Son personajes inventados: no tienen que parecerse a nadie real.
 | Archivo | Descripción | Estado |
 |---|---|---|
 | `avatar_compu.png` | *un robot gris simpático, con una pantalla redonda por cara, dos ojos luminosos y una antena con punta ámbar.* | Listo |
+
+### Faltan: rivales de la compu (3)
+Uno por cada rival, para que no compartan el robot. **La descripción la da el dueño del proyecto: preguntársela antes de generar, sin inventarla,** y escribirla en la fila. Llevan el mismo formato y texto base que los demás avatares, con `avatar_barba.png` como referencia.
+
+| Archivo | Rival | Descripción | Estado |
+|---|---|---|---|
+| `avatar_yorch.png` | Yorch | A definir | Pendiente |
+| `avatar_turco.png` | Turco | A definir | Pendiente |
+| `avatar_gushtavo.png` | Gushtavo | A definir | Pendiente |
 
 ### Faltan: para elegir desde el principio (6)
 | Archivo | Descripción | Estado |
