@@ -1,1 +1,1 @@
-Al cobrar, las cartas salen de a un jugador por vez y ya no parpadean.
+El tutorial señala con flechas qué tocar en cada paso, los lugares para construir se notan más y la configuración se abre también desde la partida.

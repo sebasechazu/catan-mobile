@@ -95,6 +95,22 @@ class LessonTest {
     }
 
     @Test
+    fun `cada paso que señala algo habla de la flecha`() {
+        for (step in Lesson().steps) {
+            val isPointed = (step as? LessonStep.Do)?.target != null || (step as? LessonStep.Read)?.showsCards == true
+            assertEquals(isPointed, "flecha" in step.text, step.title)
+        }
+    }
+
+    @Test
+    fun `el cambio que se arma siguiendo las flechas es el que pide el paso`() {
+        val lesson = Lesson()
+        lesson.follow("Comerciá")
+        val offer = assertNotNull((lesson.step as LessonStep.Do).offer)
+        assertTrue(lesson.allows(GameCommand.OfferTrade(0, ResourceCounts.of(offer.give), ResourceCounts.of(offer.get), setOf(TURCO, YORCH))))
+    }
+
+    @Test
     fun `los textos entran en el panel`() {
         for (step in Lesson().steps) assertTrue(step.text.length <= 190, "“${step.title}” tiene ${step.text.length} letras")
     }

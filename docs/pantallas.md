@@ -52,8 +52,8 @@ Inicio / Login (Google o Invitado local)
    - Botón **Empezar** (cuando todos los humanos aceptaron o se llenó con bots, con al menos 2 humanos). Si nadie aceptó, botón **Jugar contra la compu**, que pasa la partida al celular con la misma configuración.
 
 5. **Tablero y turno**
-   - **Centro:** tablero 3D con cámara fija. Doble toque acerca ~2×; pellizcar con dos dedos acerca de a poco, hasta 3×; arrastrar mueve la cámara dentro de límites; doble toque o botón "Ver todo" vuelve atrás.
-   - **Arriba (barra fina):** jugador activo, reloj de turno, botón de **Pausa** (en vivo), **Reglas**, **Sonido**, **Abandonar** (pide confirmación) y menú.
+   - **Centro:** tablero 3D con cámara fija. Doble toque acerca ~2×; pellizcar con dos dedos acerca de a poco, hasta 3×; arrastrar mueve la cámara dentro de límites; doble toque o el botón de zoom vuelve atrás.
+   - **Arriba (barra fina):** jugador activo, reloj de turno, botón de **Pausa** (en vivo), **Reglas**, **Configuración**, **Sonido**, **Abandonar** (pide confirmación) y menú.
    - **Izquierda (panel retráctil):** mano propia (recursos + cartas de desarrollo). Empieza cerrado.
    - **Jugadores en las esquinas del tablero:** vos abajo a la izquierda y los rivales en las otras. Cada ficha muestra avatar, nombre, puntos visibles y cantidad de cartas, y se destaca la de quien juega. Al tocarla se abre el detalle: caballeros jugados, caminos, cartas de desarrollo y premios. Ubicación con 2, 3 y 4 jugadores en la [etapa 1.5](etapas.md#1-jugadores-alrededor-del-tablero).
    - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre). Contra la compu no hay con quién chatear: muestra las últimas jugadas y empieza escondido.
@@ -79,5 +79,5 @@ Inicio / Login (Google o Invitado local)
    - Amigos: lista, solicitudes recibidas (aceptar o rechazar), búsqueda por nombre de usuario, link de invitación y eliminar amigo.
    - Ranking: puntos entre amigos, solo de partidas 100% humanas ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)).
    - Configuración: **Paleta** (Estándar / Daltónica Okabe-Ito), **Tamaño de letra** (Normal / Grande), **Efectos de sonido** (on/off + volumen), **Cuenta** (vincular Google / cerrar sesión / eliminar cuenta).
-   - Tutorial: partida corta prearmada guiando colocación, tirada, 7/ladrón, comercio y construcción.
+   - Tutorial: partida corta prearmada guiando colocación, tirada, 7/ladrón, comercio y construcción. Una flecha señala lo que toca en cada paso.
    - Reglamento: buscador y secciones cortas reutilizando `base.md`, las secciones 1 y 4 de `mercaderes-y-barbaros.md` (*Duelo en la isla* y *Ladrón amigable*), *Sin ladrón al principio* y el *Mazo de dados* (en la app, *Ovejas y Ladrillos* y *Duelo en la isla*, sin marcas de terceros).

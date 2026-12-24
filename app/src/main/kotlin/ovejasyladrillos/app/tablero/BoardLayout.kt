@@ -30,6 +30,14 @@ sealed interface BoardTarget {
     data class OnEdge(val edge: EdgeId) : BoardTarget
 }
 
+/** El medio del lugar. */
+internal val BoardTarget.center: Point
+    get() = when (this) {
+        is BoardTarget.OnHex -> hex.center
+        is BoardTarget.OnVertex -> vertex.point
+        is BoardTarget.OnEdge -> edge.endpoints.map { it.point }.let { (a, b) -> (a + b) * 0.5f }
+    }
+
 /** El vértice o la arista si el toque cayó cerca; si no, el hexágono; en el mar, nada. */
 fun Board.targetAt(p: Point): BoardTarget? {
     val vertex = vertices.minBy { it.point.distanceTo(p) }

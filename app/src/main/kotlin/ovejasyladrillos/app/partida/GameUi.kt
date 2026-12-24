@@ -92,6 +92,7 @@ import ovejasyladrillos.app.tablero.calmFrames
 import ovejasyladrillos.app.tablero.glowAlpha
 import ovejasyladrillos.app.tablero.playerSymbol
 import ovejasyladrillos.app.tablero.symbolColor
+import ovejasyladrillos.app.tutorial.pointed
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.Resource
 import ovejasyladrillos.core.ResourceCounts
@@ -245,6 +246,10 @@ internal fun Modifier.glowing(description: String): Modifier {
     }
 }
 
+/** Si [isNext], es lo que toca en el tutorial: brilla y lo señala una flecha. */
+@Composable
+internal fun Modifier.next(isNext: Boolean): Modifier = if (isNext) glowing("Es lo que sigue").pointed(true) else this
+
 /** El símbolo de cada jugador sobre su color, para no depender solo del color. */
 @Composable
 internal fun PlayerBadge(player: Int, size: Dp, modifier: Modifier = Modifier, color: Color = PLAYER_COLORS[player]) {
@@ -351,6 +356,8 @@ internal fun ResourcePicker(
     value: ResourceCounts,
     max: (Resource) -> Int,
     hand: ResourceCounts? = null,
+    /** En el tutorial, el que hay que sumar. */
+    pointed: Resource? = null,
     onChange: (ResourceCounts) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -386,7 +393,7 @@ internal fun ResourcePicker(
                         fontSize = 18.sp,
                         textAlign = TextAlign.Center,
                     )
-                    StepButton("+", "Sumar ${resource.label}", count < max(resource)) {
+                    StepButton("+", "Sumar ${resource.label}", count < max(resource), Modifier.next(resource == pointed)) {
                         onChange(value + ResourceCounts.of(resource))
                     }
                 }
@@ -396,9 +403,9 @@ internal fun ResourcePicker(
 }
 
 @Composable
-private fun StepButton(text: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StepButton(text: String, description: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        Modifier
+        modifier
             .size(38.dp, 38.dp)
             .clip(CircleShape)
             .clickable(enabled, onClick = withClick(onClick))

@@ -229,7 +229,10 @@ internal fun robberMeshes(): Pair<ColoredMeshes, ColoredMeshes> {
 }
 
 /** A un costado del hexágono, para no tapar el número. */
-private val ROBBER_OFFSET = Point(0.5f, -0.02f)
+internal val ROBBER_OFFSET = Point(0.5f, -0.02f)
+
+/** Un poco más arriba del sombrero. */
+internal const val ROBBER_HEIGHT = 1.1f
 
 /** Bandido con capa, antifaz y sombrero. */
 private fun ColoredMeshes.addRobber(p: Point) {

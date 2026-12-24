@@ -30,8 +30,9 @@ import ovejasyladrillos.app.reglamento.LocalOpenRules
 /** Lo que explica [step]. Va en la esquina libre, al lado del tablero. */
 @Composable
 internal fun LessonPanel(lesson: Lesson, step: LessonStep, modifier: Modifier) {
-    // Arriba queda la ficha del rival de ese lado.
-    Box(modifier.padding(start = 8.dp, top = 62.dp, end = 8.dp, bottom = 8.dp)) {
+    // Arriba queda la ficha del rival de ese lado; abajo, la flecha que señala “Terminar”.
+    val bottom = if ((step as? LessonStep.Do)?.button == LessonButton.END) 62.dp else 8.dp
+    Box(modifier.padding(start = 8.dp, top = 62.dp, end = 8.dp, bottom = bottom)) {
         key(step) {
             FitText {
                 Column(
