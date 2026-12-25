@@ -35,9 +35,10 @@ class PauseTest {
 
     /** Desde cuándo no está cada uno, por uid. */
     private val gone = mutableMapOf<String, Long>()
+    private var isBroken = false
     private val presence = object : PresenceStore by NoPresence {
         override suspend fun read(room: String) =
-            people.associate { "nombre-$it" to (gone[it]?.let { at -> Presence(lastSeenAt = at) } ?: Presence(mapOf("x" to true))) }
+            if (isBroken) error("No contesta") else people.associate { "nombre-$it" to (gone[it]?.let { at -> Presence(lastSeenAt = at) } ?: Presence(mapOf("x" to true))) }
     }
     private val service = GameService(store, SeededRng(1), times, { now }, { _, at -> alarms += at }, pulses, presence)
 
@@ -288,6 +289,124 @@ class PauseTest {
         assertNull(game().pause.vote)
         assertEquals(now + left, seen("ana").clock.turnEndsAt)
         ok("ana", PauseAction.ASK)
+    }
+
+    @Test
+    fun `O11 a los 7 dias y con 48 horas de aviso se sigue sin quien no vuelve, si aceptan todos los que estan`() = runBlocking {
+        // Todas personas: suma al ranking.
+        service.create("g", GameConfig(), named(people), emptyList())
+        playUntil { it.isFreeTurn() }
+        stopGame()
+        val paused = now
+        gone["caro"] = now
+        // Un aviso de antes del día 5 no cuenta.
+        now = paused + 5 * DAY - 1
+        ok("ana", PauseAction.RESUME)
+        assertEquals(emptyMap(), seen("ana").rest!!.warned)
+        now = paused + 6 * DAY
+        val warnedAt = now
+        ok("ana", PauseAction.RESUME)
+        // Repetirlo no reinicia la cuenta.
+        now += DAY
+        ok("ana", PauseAction.RESUME)
+        assertEquals(warnedAt + 2 * DAY, seen("ana").rest!!.skippableAt(seat("caro")))
+        assertEquals(PauseResult.NOT_NOW, pause("ana", PauseAction.SKIP))
+        now = warnedAt + 2 * DAY - 1
+        assertEquals(PauseResult.NOT_NOW, pause("ana", PauseAction.SKIP))
+
+        now += 1
+        // Beto está, pero todavía no entró a la sala.
+        assertEquals(PauseResult.NOT_NOW, pause("beto", PauseAction.SKIP))
+        ok("ana", PauseAction.SKIP)
+        assertNotNull(game().pause.rest)
+        ok("beto", PauseAction.RESUME)
+        assertEquals(setOf(seat("ana")), seen("beto").rest!!.skip!!.yes)
+        ok("beto", PauseAction.SKIP)
+
+        val game = game()
+        assertNull(game.pause.rest)
+        assertTrue(game.state.players[seat("caro")].isReplaced)
+        assertFalse(game.state.players[seat("ana")].isReplaced || game.state.players[seat("beto")].isReplaced)
+        assertNull(game.pausedFor(seat("caro")))
+        assertTrue(service.canLeave("g", "caro"))
+        assertEquals(PauseResult.NOT_PLAYING, pause("caro", PauseAction.RESUME))
+        assertNull(game.clock.freeze)
+        assertTrue(game.clock.nextAt!! > now)
+        playUntil { it.state.winner != null }
+        assertEquals(0, game().scores.getValue("caro").points)
+    }
+
+    @Test
+    fun `O11 alcanza con una persona, y nunca antes del dia 7`() = runBlocking {
+        val active = start()
+        stopGame()
+        val paused = now
+        val other = (people - active).first()
+        for (uid in people - other) gone[uid] = now
+        now = paused + 5 * DAY
+        ok(other, PauseAction.RESUME)
+        now = paused + 7 * DAY - 1
+        assertEquals(PauseResult.NOT_NOW, pause(other, PauseAction.SKIP))
+        now += 1
+        ok(other, PauseAction.SKIP)
+        assertNull(game().pause.rest)
+        assertEquals(setOf(seat(other)), game().state.players.indices.toSet() - game().computers)
+        // El turno era de uno de los que no volvieron: ya lo siguió la compu.
+        assertTrue(seat(other) in game().state.waitingFor)
+        assertEquals(PauseResult.OK, pause(other, PauseAction.SKIP))
+    }
+
+    @Test
+    fun `O11 no se sigue sin alguien que esta, que se acaba de cortar, que no recibio el aviso o si no se sabe`() = runBlocking {
+        start()
+        stopGame()
+        val paused = now
+        now = paused + 6 * DAY
+        // La única que propuso no recibió ningún aviso.
+        ok("caro", PauseAction.RESUME)
+        now = paused + 9 * DAY
+        gone["caro"] = paused
+        ok("ana", PauseAction.RESUME)
+        ok("beto", PauseAction.RESUME)
+        assertEquals(PauseResult.NOT_NOW, pause("ana", PauseAction.SKIP))
+        now += 2 * DAY
+        for (last in listOf(null, now - 30_000)) {
+            if (last == null) gone -= "caro" else gone["caro"] = last
+            assertEquals(PauseResult.NOT_NOW, pause("ana", PauseAction.SKIP), "$last")
+        }
+        gone["caro"] = paused
+        isBroken = true
+        assertEquals(PauseResult.NOT_NOW, pause("ana", PauseAction.SKIP))
+        isBroken = false
+        ok("ana", PauseAction.SKIP)
+        // Ahora falta otro: lo que aceptó Ana era por Caro.
+        gone -= "caro"
+        ok("caro", PauseAction.RESUME)
+        assertNull(game().pause.rest)
+        assertEquals(emptySet(), game().state.replaced)
+    }
+
+    @Test
+    fun `O11 si cambia quien falta se vuelve a preguntar`() = runBlocking {
+        start()
+        stopGame()
+        now += 7 * DAY
+        ok("ana", PauseAction.RESUME)
+        now += 1
+        gone["caro"] = now
+        gone["beto"] = now
+        now += 2 * DAY
+        gone -= "beto"
+        ok("ana", PauseAction.SKIP)
+        assertEquals(setOf(seat("caro")), seen("ana").rest!!.skip!!.missing)
+        gone["beto"] = 0
+        gone -= "caro"
+        ok("ana", PauseAction.SKIP)
+        assertEquals(setOf(seat("beto")), seen("ana").rest!!.skip!!.missing)
+        assertNotNull(game().pause.rest)
+        ok("caro", PauseAction.RESUME)
+        ok("caro", PauseAction.SKIP)
+        assertEquals(setOf(seat("beto")), game().state.replaced)
     }
 
     @Test

@@ -3,6 +3,7 @@ package ovejasyladrillos.server
 import kotlinx.serialization.Serializable
 import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.Phase
+import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.TableClock
 
 /** Cuánto se espera cada cosa, en milisegundos. Si no se dice otra cosa, en una partida en vivo. */
@@ -16,7 +17,7 @@ data class TurnTimes(
     /** Lo que dura la votación de una pausa. */
     val vote: Long = 60_000,
     /** Lo que puede estar en pausa antes de cerrarse sola. */
-    val rest: Long = 30L * 24 * 60 * 60_000,
+    val rest: Long = GameBreak.LIFE,
     /** Lo mínimo que le queda al turno después de una pausa, o si venció durante una caída. */
     val minimum: Long = 2 * 60_000,
     /** Lo mínimo que le queda al turno después de los descartes. */

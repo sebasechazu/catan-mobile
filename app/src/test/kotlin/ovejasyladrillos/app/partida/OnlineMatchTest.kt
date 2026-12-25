@@ -156,7 +156,7 @@ class OnlineMatchTest {
         // El reloj de una versión que todavía no llegó viene con ella.
         match.receive(TablePause(7, running))
         assertEquals(frozen, match.clock)
-        assertEquals("Están todos: la partida sigue", match.note)
+        assertEquals("La partida sigue", match.note)
 
         match.receive(TablePause(0, TableClock(), hasLapsed = true))
         assertTrue(match.isClosed)
@@ -185,6 +185,7 @@ class OnlineMatchTest {
     fun `los dias y los nombres se escriben bien`() {
         val day = 24 * 60 * 60_000L
         assertEquals(listOf("1 día", "1 día", "2 días", "30 días"), listOf(-5, day, day + 1, 30 * day).map(::daysText))
+        assertEquals(listOf("48 h", "3 días"), listOf(2 * day, 2 * day + 1).map(::waitText))
         assertEquals(listOf("ana", "ana y beto", "ana, beto y caro"), (1..3).map { listOf("ana", "beto", "caro").take(it).inWords() })
     }
 

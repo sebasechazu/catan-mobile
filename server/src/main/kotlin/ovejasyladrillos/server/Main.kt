@@ -306,7 +306,7 @@ internal fun Application.api(
                 val gameId = call.parameters["id"]!!
                 val result = when {
                     !GAME_ID.matches(gameId) -> PauseResult.NOT_PLAYING
-                    action == PauseAction.RESUME && lobbies.isPlayingLive(call.uid, except = gameId) -> PauseResult.BUSY
+                    (action == PauseAction.RESUME || action == PauseAction.SKIP) && lobbies.isPlayingLive(call.uid, except = gameId) -> PauseResult.BUSY
                     else -> games.pause(gameId, call.uid, action)
                 }
                 call.respond(PauseResponse(result))

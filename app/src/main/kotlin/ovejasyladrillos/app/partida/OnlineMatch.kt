@@ -183,7 +183,7 @@ class OnlineMatch(
         pause = new
         if (old != null && new.rest == null && !new.hasLapsed) {
             if (old.vote != null && new.vote == null) note = "No se pausó: la partida sigue"
-            if (old.rest != null) note = "Están todos: la partida sigue"
+            if (old.rest != null) note = "La partida sigue"
         } else note = null
         // Si además pasó algo en la mesa, los plazos llegan con eso.
         if (new.stateVersion != version) return
@@ -219,6 +219,7 @@ class OnlineMatch(
         PauseResult.OK -> null
         // La votación terminó justo antes: el resultado llega solo.
         PauseResult.NOT_NOW -> when {
+            action == PauseAction.SKIP -> "Todavía no se puede seguir sin los que faltan. Probá en un rato."
             action != PauseAction.ASK -> null
             view.phase is Phase.SetupSettlement || view.phase is Phase.SetupRoad -> "Se puede pausar cuando todos terminen de colocar"
             else -> "Ahora no se puede pausar: esperá a que termine la jugada"

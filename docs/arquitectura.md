@@ -83,13 +83,14 @@ A la app le llegan con la hora del servidor. Cada respuesta trae `X-Hora`, y con
 En Cloud Run hacen falta una cola de Cloud Tasks, una tarea de Cloud Scheduler por minuto que llame a `POST /internal/sweep`, una cuenta de servicio para las dos y estas variables: `TASKS_QUEUE` (nombre completo de la cola), `TASKS_ACCOUNT` (la cuenta) y `SERVICE_URL`. Sin ellas el servidor no arranca ahí. Están creadas: la cola `relojes`, la tarea `barrido` y la cuenta `tareas` ([cómo se armó](#la-nube)). El barrido (`Sweep`) da la señal de vida, cierra los turnos que se perdieron y cierra las salas de más de 24 horas sin empezar, en ese orden. **Todavía no borra los eventos de las partidas viejas.**
 
 ## Pausa
-`POST /games/{id}/pause` pide la pausa, la vota (`ACCEPT` o `REFUSE`) o propone seguir la partida (`RESUME`). La votación y la pausa van guardadas con la partida (`GamePause`).
+`POST /games/{id}/pause` pide la pausa, la vota (`ACCEPT` o `REFUSE`) propone seguir la partida (`RESUME`) o acepta seguirla sin los que faltan (`SKIP`). La votación y la pausa van guardadas con la partida (`GamePause`).
 
 - **Relojes:** mientras se vota o está en pausa, `GameClock.freeze` frena todos los plazos y el único que corre es el de la votación (1 minuto) o el de los 30 días. Al seguir, se corren lo que duró. No se acepta ninguna jugada.
 - **Quiénes votan:** las personas conectadas en el momento de pedirla, según la presencia. Si la presencia no contesta, votan todas.
 - **Volver:** la partida sigue cuando entraron todos y siguen conectados. La app abierta lo vuelve a pedir sola si el último entró antes de que se viera conectado a los demás.
 - **Qué recibe la app:** `games/{id}/views/{uid}/pause/now`, que escucha durante la partida, y el mapa `paused` de `home/{uid}`, para el inicio. Cambian en la misma transacción que la partida.
 - **Propuesta de seguir:** vale 10 minutos. Repetirla antes no avisa de nuevo.
+- **Seguir sin los que faltan:** `GameBreak.warned` guarda el primer aviso a cada uno desde el día 5, y `skippableAt` dice desde cuándo se puede seguir sin esa persona. A quien propone no se le avisa, así que su cuenta empieza cuando propone otro. Falta quien lleva más de 30 segundos sin conexión: si alguien tiene la partida abierta, hay que esperarlo. Si la presencia no contesta, no se reemplaza a nadie. Tienen que aceptar todos los que están, y si cambia quién falta se pregunta de nuevo (`SkipVote`).
 - **Cierre a los 30 días:** lo hace el barrido, sin despertador. No suma para nadie.
 - **Una sola en vivo a la vez:** para seguir una en pausa no se puede estar jugando otra. Contesta `BUSY`.
 

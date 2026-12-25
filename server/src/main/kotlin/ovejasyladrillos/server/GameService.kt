@@ -26,6 +26,7 @@ import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.Presence
 import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.Rng
+import ovejasyladrillos.core.SkipVote
 import ovejasyladrillos.core.after
 import ovejasyladrillos.core.afterRolls
 import ovejasyladrillos.core.refusal
@@ -93,7 +94,7 @@ class GameService(
 
     /** [uid] pide una pausa, la vota o quiere seguir una partida que está en pausa. */
     suspend fun pause(gameId: String, uid: String, action: PauseAction): PauseResult {
-        val people = if (action == PauseAction.ASK || action == PauseAction.RESUME) presenceOf(gameId) else null
+        val people = if (action == PauseAction.ACCEPT || action == PauseAction.REFUSE) null else presenceOf(gameId)
         return change(gameId, uid) { game, moment ->
             val progress = game?.let { Progress(it, moment) } ?: return@change Decision(PauseResult.NOT_PLAYING)
             progress.expire()
@@ -320,11 +321,23 @@ class GameService(
                     if (rest == null) return PauseResult.OK
                     val isNew = game.pausedFor(seat)?.isProposed(now) != true
                     val arrived = rest.arrived + seat
-                    pause = pause.copy(rest = if (isNew) rest.copy(arrived = arrived, proposer = seat, proposedAt = now) else rest.copy(arrived = arrived))
+                    // A todos los demás les sale un aviso.
+                    val warned = if (isNew && rest.isNoticeValid(now)) (persons - seat).associateWith { now } + rest.warned else rest.warned
+                    pause = pause.copy(rest = if (isNew) rest.copy(arrived = arrived, proposer = seat, proposedAt = now, warned = warned) else rest.copy(arrived = arrived))
                     // Quien entró hace un rato pudo haberse ido.
-                    if (persons.all { it == seat || it in arrived && presenceOf(it)?.connections?.isEmpty() != true }) {
-                        pause = pause.copy(rest = null)
-                        clock = clock.thaw(now, minOf(times.minimum, times.turn))
+                    if (persons.all { it == seat || it in arrived && presenceOf(it)?.connections?.isEmpty() != true }) resume()
+                }
+                PauseAction.SKIP -> {
+                    if (rest == null) return PauseResult.OK
+                    // Al que reemplaza la compu le cuesta puntos: sin saber quién está, no.
+                    if (seat !in rest.arrived || people == null) return PauseResult.NOT_NOW
+                    val missing = persons.filterTo(mutableSetOf()) { it != seat && presenceOf(it)!!.isAway(now) }
+                    if (missing.isEmpty() || missing.any { other -> rest.skippableAt(other).let { it == null || now < it } }) return PauseResult.NOT_NOW
+                    val yes = rest.skip?.takeIf { it.missing == missing }?.yes.orEmpty() + seat
+                    pause = pause.copy(rest = rest.copy(skip = SkipVote(missing, yes)))
+                    if (persons.all { it in missing || it in yes }) {
+                        missing.forEach(::abandon)
+                        resume()
                     }
                 }
             }
@@ -338,6 +351,12 @@ class GameService(
             val closesAt = now + times.rest
             pause = pause.copy(vote = null, rest = GameBreak(closesAt))
             clock = clock.copy(freeze = clock.freeze!!.copy(until = closesAt))
+        }
+
+        /** Termina la pausa. */
+        private fun resume() {
+            pause = pause.copy(rest = null)
+            clock = clock.thaw(now, minOf(times.minimum, times.turn))
         }
 
         /** La partida sigue. Si [isNobodysFault], quien la pidió puede volver a hacerlo. */
