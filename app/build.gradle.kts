@@ -9,6 +9,8 @@ plugins {
 // Con -Pemuladores=true sale una app aparte, que se instala al lado de la publicada y usa el servidor y las cuentas
 // de la computadora (docs/arquitectura.md).
 val usesEmulators = providers.gradleProperty("emuladores").orNull == "true"
+// Con -Pprueba=true sale esa misma app aparte, pero con el servidor y las cuentas de internet.
+val isTrial = usesEmulators || providers.gradleProperty("prueba").orNull == "true"
 
 // google-services.json no está en el repositorio. Sin él la app compila igual, pero no informa los cierres.
 if (!usesEmulators && file("google-services.json").exists()) {
@@ -24,8 +26,8 @@ android {
         applicationId = "com.ovejasyladrillos"
         minSdk = 28
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.2.0"
         // x86_64 es solo para el emulador.
         // Dónde está latest.json. Vacía, la app no busca versiones nuevas.
         val latestUrl = providers.gradleProperty("latestUrl").getOrElse("")
@@ -48,10 +50,14 @@ android {
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
 
-    if (usesEmulators) {
+    if (isTrial) {
         buildTypes.getByName("debug") {
             applicationIdSuffix = ".prueba"
             manifestPlaceholders["nombre"] = "Ovejas prueba"
+        }
+    }
+    if (usesEmulators) {
+        buildTypes.getByName("debug") {
             buildConfigField("boolean", "EMULATORS", "true")
             buildConfigField("String", "SERVER_URL", "\"http://localhost:8080\"")
         }

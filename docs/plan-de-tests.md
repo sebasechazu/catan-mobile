@@ -229,7 +229,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 
 ### Relojes y desconexión
 
-- [ ] **O07. El turno vence aunque la app esté cerrada.** (RF-04, RF-05, RF-08) *En vivo, probado en `GameClockTest` y con un celular con la app cerrada, contra la computadora. Faltan Cloud Tasks de verdad y las 24 horas.*
+- [ ] **O07. El turno vence aunque la app esté cerrada.** (RF-04, RF-05, RF-08) *En vivo, probado en `GameClockTest` y con un celular con la app cerrada, contra la computadora. Con Cloud Tasks de verdad venció una partida de prueba, sin nadie conectado. Faltan las 24 horas.*
     - **Éxito:** Quien juega antes del plazo no pierde nada: 5 minutos en vivo y 24 horas por turnos.
     - **Fallo:** Al vencer pasa lo de M40, aunque nadie tenga la app abierta.
 - [x] **O08. Una jugada justo al vencer no rompe la partida.** (RF-08) *En `GameClockTest`.*

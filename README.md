@@ -5,7 +5,7 @@ Juego de colonizar una isla, comerciar y construir para Android.
 **[Ver la maqueta online](https://sebasechazu.github.io/ovejas-y-ladrillos/maqueta-ovejas-y-ladrillos.html)**
 
 ## Estado
-En desarrollo. Ya se puede jugar una partida entera de 3 o 4 jugadores contra la compu, sin internet: el motor de reglas y la compu están en `core`, y las pantallas, en `app`. Faltan el modo de a dos, las reglas caseras, las cuentas y lo online. Las pruebas se corren con `./gradlew :core:test :app:testDebugUnitTest` (hace falta Java 17 o más nuevo).
+En desarrollo. Ya se puede jugar de a 2, 3 o 4 contra la compu, sin internet, y en vivo con amigos: el motor de reglas y la compu están en `core`, las pantallas en `app` y el servidor en `server`. Faltan el chat, la pausa, el ranking y las partidas por turnos. Las pruebas se corren con `./gradlew :core:test :server:test :app:testDebugUnitTest` (hace falta Java 17 o más nuevo).
 
 ## Primera versión
 - **Contenido:** solo el juego base, de 2 a 4 jugadores (de a 2 con el modo *Duelo en la isla*). Las expansiones y el juego para 5 y 6 vienen después.
