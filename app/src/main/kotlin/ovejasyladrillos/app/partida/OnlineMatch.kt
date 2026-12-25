@@ -55,6 +55,9 @@ interface GameFeed {
     /** Todo lo que pasó después de [version], en orden, y lo que vaya pasando. */
     fun changes(uid: String, game: String, version: Long): Flow<OnlineChange>
 
+    /** Las últimas [count] cosas que pasaron hasta [version], en orden. */
+    suspend fun past(uid: String, game: String, version: Long, count: Int): List<OnlineChange>
+
     /** Los últimos mensajes del chat, cada vez que cambian. */
     fun chat(uid: String, game: String): Flow<ChatLog>
 
@@ -132,6 +135,23 @@ class OnlineMatch(
 
     override val result: FinishedGame?
         get() = end?.result?.takeIf { view.winner != null }
+
+    /** Lo que pasó desde el último turno de la persona, mientras lo está leyendo. */
+    var recap by mutableStateOf<List<RecapRow>?>(null)
+        private set
+
+    /** Muestra lo que pasó antes. La primera vez lo suma a las jugadas. */
+    internal fun recall(past: Past) {
+        if (log.isEmpty()) {
+            val names = view.players.map { it.id }
+            log += past.steps.flatMap { step -> step.events.mapNotNull { it.event.describe(names, self, step.active) } }.takeLast(MAX_RECALLED)
+        }
+        recap = past.rows
+    }
+
+    fun closeRecap() {
+        recap = null
+    }
 
     fun receive(change: OnlineChange) {
         val new = change.steps.filter { it.view.stateVersion > version }
@@ -264,6 +284,7 @@ class OnlineMatch(
         const val RETRY_PAUSE = 1_000L
         const val MAX_QUEUE = 25
         const val SHOWN_AFTER_SKIP = 5
+        const val MAX_RECALLED = 40
 
         /** En la pantalla, la persona es siempre "Vos", mientras juega. */
         fun PlayerGameView.withMe(): PlayerGameView =

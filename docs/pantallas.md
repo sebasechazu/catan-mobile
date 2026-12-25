@@ -71,7 +71,7 @@ Inicio / Login (Google o Invitado local)
    - **Pausa:** el botón de arriba pide confirmar. La votación tapa la mesa, con lo que queda para contestar. En pausa, una ventana muestra quién llegó y quién falta, y cuándo se cierra sola; desde ahí se propone seguir, se vuelve al inicio o se abandona.
    - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir. El chat sigue disponible para leer y escribir.
    - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto), disponible también antes de tirar.
-   - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**.
+   - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**: un renglón por turno, con lo que salió, lo que cobraste, lo que te hicieron y lo que se construyó. No se repite si ya lo viste, y se vuelve a abrir con un botón de la barra de arriba (en *Duelo en la isla* no está, por lugar). Un turno tuyo que se venció también se cuenta. Si la app estuvo guardada más de un minuto, al volver aparece otra vez en lugar de mostrar cada jugada.
 
 6. **Comercio (modal superpuesto compactado)**
    - Pestañas: **Con jugadores** (elegir a todos o específicos, dar/pedir, enviar oferta, retirar la oferta, aceptar/rechazar/contraoferta hasta 2 veces; las ofertas de la compu en vivo muestran una cuenta regresiva de 30 s) y **Con la banca** (4:1 / 3:1 / 2:1 según puertos propios).

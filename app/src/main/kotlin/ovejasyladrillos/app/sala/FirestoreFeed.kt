@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.channels.Channel
@@ -60,6 +61,15 @@ class FirestoreFeed private constructor(private val db: FirebaseFirestore) : Hom
             }
         awaitClose(listener::remove)
     }.buffer(Channel.UNLIMITED)
+
+    override suspend fun past(uid: String, game: String, version: Long, count: Int): List<OnlineChange> = suspendCancellableCoroutine { waiting ->
+        db.collection("games/$game/views/$uid/events").whereLessThanOrEqualTo("version", version)
+            .orderBy("version", Query.Direction.DESCENDING).limit(count.toLong()).get(Source.SERVER)
+            .addOnSuccessListener { found ->
+                waiting.resumeWith(runCatching { found.documents.map { json.decodeFromString(OnlineChange.serializer(), it.getString("data")!!) }.reversed() })
+            }
+            .addOnFailureListener(waiting::resumeWithException)
+    }
 
     override fun chat(uid: String, game: String): Flow<ChatLog> = callbackFlow {
         val listener = db.document("games/$game/views/$uid/chat/log").addSnapshotListener { document, error ->

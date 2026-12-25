@@ -210,7 +210,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O01. Cada jugador recibe solo lo suyo.** (RNF-08, caso 2) *En `GameServiceTest`, y revisado todo lo que recibió un jugador en una partida de verdad.*
     - **Éxito:** Ve sus cartas y cuántas tienen los demás.
     - **Fallo:** En lo que recibe no aparece ninguna carta ajena, ni el orden del mazo de desarrollo o del mazo de dados.
-- [ ] **O02. Los avisos no cuentan de más.** (RNF-08, RF-10)
+- [x] **O02. Los avisos no cuentan de más.** (RNF-08, RF-10) *En `GameServiceTest`, `NoticeServiceTest` (las notificaciones) y `RecapTest` (el resumen).*
     - **Éxito:** En un robo, los dos involucrados saben qué carta fue. Quien compra una carta sabe cuál es. Las cartas descartadas por un 7, los cambios con la banca y con otros, Año de abundancia y Monopolio los ven todos.
     - **Fallo:** A los demás les llega solo que hubo un robo o una compra. Vale también para las notificaciones y el resumen al entrar.
 - [x] **O03. La base de datos tampoco lo muestra.** (RNF-08, arquitectura)
@@ -336,7 +336,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A07. Amigos, perfil y chat funcionan entre dos celulares.** (RF-31, RF-32, RF-35) *El chat está probado en `ChatServiceTest`, `GameChatTest` y, el 2026-12-25, en local entre un celular y un emulador de Android: solicitud, invitación, texto, frase, emoji y un mensaje sin conexión que se reintenta. Falta agregar por link y abrir la página web sin la app.*
     - **Éxito:** Agregar por usuario y por link, y mandar texto, frases y emojis. Sin la app instalada, el link abre la página web.
     - **Fallo:** Si los dos eligen el mismo color, el segundo recibe otro libre. Un usuario que no existe no se agrega, y se avisa. Un mensaje que no salió no aparece como enviado.
-- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27) *La revancha está probada contra la compu y online (`LobbyServiceTest`). El 2026-12-25 se jugó una de 3 con el servidor de internet hasta el final, entre un celular y un emulador: final, 75 XP y revancha bien.*
+- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27) *El resumen está probado en `RecapTest` y en el emulador de Android con personas simuladas. La revancha está probada contra la compu y online (`LobbyServiceTest`). El 2026-12-25 se jugó una de 3 con el servidor de internet hasta el final, entre un celular y un emulador: final, 75 XP y revancha bien.*
     - **Éxito:** Primero las partidas que te toca jugar, el resumen al entrar, los datos curiosos y la revancha. En online, la revancha abre un lobby con la misma configuración e invita a los mismos jugadores.
     - **Fallo:** Sin partidas abiertas, igual se puede crear una o jugar rápido contra la compu.
 - [x] **A09. La app se actualiza sin perder datos.** (RF-41, RF-42)

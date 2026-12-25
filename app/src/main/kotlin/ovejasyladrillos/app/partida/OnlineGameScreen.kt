@@ -1,5 +1,7 @@
 package ovejasyladrillos.app.partida
 
+import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -17,15 +19,19 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import ovejasyladrillos.app.cuenta.ServerClock
 import ovejasyladrillos.app.perfil.News
 import ovejasyladrillos.app.sala.PresenceFeed
@@ -41,6 +47,10 @@ private const val OPEN_RETRY = 1_500L
 private const val LATE = 5_000L
 private const val LATE_RETRY = 10_000L
 private const val RESUME_RETRY = 3_000L
+private const val RECAP_LIMIT = 6_000L
+
+/** Después de este rato afuera, una por turnos se abre de nuevo, con el resumen, en lugar de mostrar cada jugada. */
+private const val LONG_BREAK = 60_000L
 
 /** Abre la partida [id] y la va siguiendo. [onMissing] pide que se termine de crear, si se cortó en el medio. */
 @Composable
@@ -73,12 +83,32 @@ internal fun OnlineGameScreen(
     val currentPause by rememberUpdatedState(pause)
     var match by remember { mutableStateOf<OnlineMatch?>(null) }
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    val context = LocalContext.current
+    val seen = remember(uid) { SeenGames(context.getSharedPreferences("vistas", Context.MODE_PRIVATE), uid) }
+
+    /** Si no se puede traer, se juega igual. */
+    suspend fun recall(match: OnlineMatch) {
+        try {
+            withTimeoutOrNull(RECAP_LIMIT) { match.recall(loadPast(match.view) { until, count -> feed.past(uid, id, until, count) }) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Partida", "No se pudo armar el resumen", e)
+        }
+    }
+    LaunchedEffect(match == null) {
         while (match == null) {
             try {
                 val table = feed.table(uid, id)
                 failed = false
-                if (table != null) match = OnlineMatch(id, table, scope, clock::time, { currentQuit() }, { currentPause(it) }) { currentSend(it) } else onMissing()
+                if (table == null) onMissing() else {
+                    val opened = OnlineMatch(id, table, scope, clock::time, { currentQuit() }, { currentPause(it) }) { currentSend(it) }
+                    if (table.isByTurns && opened.view.winner == null && !opened.view.isWatching && seen.isNew(id, opened.version)) {
+                        recall(opened)
+                        if (opened.recap?.isEmpty() == true) opened.closeRecap()
+                    }
+                    match = opened
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -102,6 +132,16 @@ internal fun OnlineGameScreen(
         return
     }
     val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(open, open.view.stateVersion, open.recap) {
+        if (open.isByTurns && open.recap == null) if (open.view.winner == null) seen.save(id, open.view.stateVersion) else seen.forget(id)
+    }
+    if (open.isByTurns) {
+        var leftAt by remember(open) { mutableStateOf<Long?>(null) }
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { leftAt = SystemClock.elapsedRealtime() }
+        LifecycleEventEffect(Lifecycle.Event.ON_START) {
+            if (leftAt?.let { SystemClock.elapsedRealtime() - it > LONG_BREAK } == true) match = null
+        }
+    }
     // Al volver a la app sigue desde donde había quedado, sin saltearse nada.
     LaunchedEffect(open) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { feed.changes(uid, id, open.version).collect(open::receive) }
@@ -161,5 +201,6 @@ internal fun OnlineGameScreen(
         onRematch = onRematch,
         rematchNote = rematchNote,
         chat = chat,
+        onRecap = if (open.isByTurns && !open.view.isDuel && !open.view.isWatching) ({ scope.launch { recall(open) } }) else null,
     ) }
 }
