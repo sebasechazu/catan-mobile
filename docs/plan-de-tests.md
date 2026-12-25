@@ -268,7 +268,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O18. La experiencia se calcula bien.** (RF-38) *Probado en `ProgressTest`, `GameServiceTest` y `GameClockTest`.*
     - **Éxito:** 50 por terminar, 50 más por ganar y 25 más si es online. Del nivel 1 al 2 hacen falta 100, y del 2 al 3, 200.
     - **Fallo:** Una partida sin terminar no suma, una perdida no cobra los 50 de ganar y una contra la compu sola no cobra los 25 de online. Quien fue reemplazado por la compu no cobra nada.
-- [ ] **O19. Lo jugado sin internet se suma una sola vez.** (RF-40)
+- [x] **O19. Lo jugado sin internet se suma una sola vez.** (RF-40) *Probado en `AccountProgressTest`, `FirestoreGameStoreTest` y `AccountHistoryTest`.*
     - **Éxito:** Al volver la conexión se suma, y cuenta para ese día, no para el día en que se jugó.
     - **Fallo:** Sincronizar dos veces no duplica. Pasados los 200 del día no suma más hasta la medianoche de Argentina, y lo que sobra queda pendiente para los días siguientes, también si las partidas contra la compu se jugaron con internet. Ese tope no toca lo que ya traía el primer invitado vinculado a la cuenta (A12); un segundo invitado vinculado a la misma cuenta sí entra con tope.
 - [ ] **O20. Cada logro se desbloquea en su momento.** (RF-36, RF-39)
@@ -349,7 +349,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A11. Se entra con Google.** (RF-30)
     - **Éxito:** Al entrar aparecen el perfil, los amigos y las partidas abiertas.
     - **Fallo:** Sin internet la primera vez, o si Google falla, se puede jugar como invitado.
-- [ ] **A12. Vincular Google no pierde el progreso del invitado.** (RF-30, RF-40)
+- [ ] **A12. Vincular Google no pierde el progreso del invitado.** (RF-30, RF-40) *Visto en un celular con el servidor local; falta con la versión publicada.*
     - **Éxito:** Después de vincular siguen toda la experiencia, sin tope diario, los logros, las estadísticas y las partidas. Si esa cuenta ya tenía perfil, se le suma todo lo del invitado.
     - **Fallo:** Vincular dos veces no suma dos veces. Si se cancela o se corta, sigue como invitado con todo lo que tenía y puede probar de nuevo.
 - [x] **A13. Cerrar la app de golpe no pierde la partida contra la compu.** (RF-01, RF-23, arquitectura)

@@ -6,6 +6,11 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Base64
 import java.util.UUID
 import kotlin.test.Test
@@ -20,6 +25,7 @@ import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.DevCard
+import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.OnlineChange
@@ -27,6 +33,9 @@ import ovejasyladrillos.core.OnlineTable
 import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerGameView
+import ovejasyladrillos.core.PlayerProgress
+import ovejasyladrillos.core.PlayerStats
+import ovejasyladrillos.core.ProgressUpload
 import ovejasyladrillos.core.SeededRng
 
 /** Contra el emulador de Firebase, que también aplica firestore.rules. */
@@ -80,9 +89,33 @@ class FirestoreGameStoreTest {
             val seat = almost.activePlayer
             assertIs<PlayResult.Accepted>(service.play(game, almost.players[seat].id, "c", GameCommand.RollDice(seat)))
         }
-        for (uid in uids) assertEquals(games, store.history(uid).games.map { it.id })
-        assertEquals(games.size, uids.sumOf { store.history(it).wins })
-        assertEquals(emptyList(), store.history("nadie-$id").games)
+        val progress = ProgressService(FirestoreProgressStore(db))
+        val nothing = ProgressUpload()
+        for (uid in uids) assertEquals(games, progress.sync(uid, nothing).history.games.map { it.id })
+        assertEquals(games.size, uids.sumOf { progress.sync(it, nothing).history.wins })
+        assertEquals(PlayerProgress(), progress.sync("nadie-$id", nothing))
+    }
+
+    @Test
+    fun `O19 lo jugado en el celular se guarda una vez, aunque llegue dos veces a la vez`() = runBlocking {
+        var now = Instant.parse("2026-12-25T02:59:00Z")
+        val clock = object : Clock() {
+            override fun getZone() = ZoneOffset.UTC
+            override fun withZone(zone: ZoneId) = this
+            override fun instant() = now
+        }
+        val progress = ProgressService(FirestoreProgressStore(db), clock)
+        // Aunque la app diga que fueron online.
+        val games = List(5) { FinishedGame("$it", playerCount = 3, won = true, points = 10, victoryCards = 0, PlayerStats(), online = true) }
+        val upload = ProgressUpload(guest = games.take(1), games = games.drop(1))
+        val results = List(4) { async { progress.sync(id, upload) } }.awaitAll()
+        assertEquals(listOf(300 to 200), results.map { it.xp to it.pendingXp }.distinct())
+        assertEquals(5, results.first().history.games.size)
+        // Recién a la medianoche de Argentina empieza otro día.
+        assertEquals(300, progress.sync(id, ProgressUpload()).xp)
+        now += Duration.ofMinutes(1)
+        assertEquals(500, progress.sync(id, ProgressUpload()).xp)
+        assertEquals(500, progress.sync(id, upload).xp)
     }
 
     @Test

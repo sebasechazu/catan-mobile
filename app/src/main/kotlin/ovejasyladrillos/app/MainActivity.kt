@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
         val session = Session(FirebaseIdentity.create(this), api, getSharedPreferences("cuenta", MODE_PRIVATE))
         setContent {
             GameTheme(settings.isTextLarge) {
-                App(settings, profile, session, api, api, api, feed, presence, clock, link) { link = null }
+                App(settings, profile, session, api, api, api, api, feed, presence, clock, link) { link = null }
             }
         }
     }

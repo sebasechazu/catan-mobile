@@ -33,6 +33,7 @@ import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.PlayRequest
+import ovejasyladrillos.core.PlayerProgress
 import ovejasyladrillos.core.SeededRng
 
 class ApiTest {
@@ -69,7 +70,7 @@ class ApiTest {
         .sign(Algorithm.RSA256(null, key.private as RSAPrivateKey))
 
     private fun server(test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), LobbyService(accounts, bonds, MemoryLobbyStore(), games), firebaseTokens(project, keys), taskTokens(tasks, keys)) }
+        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), LobbyService(accounts, bonds, MemoryLobbyStore(), games), ProgressService(store), firebaseTokens(project, keys), taskTokens(tasks, keys)) }
         games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
         test()
     }
@@ -203,9 +204,20 @@ class ApiTest {
     }
 
     @Test
-    fun `el historial es el propio y pide cuenta`() = server {
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/me/history").status)
-        assertEquals("{\"games\":[]}", client.get("/me/history") { bearerAuth(token("ana")) }.bodyAsText())
+    fun `el progreso es el propio, pide cuenta y no acepta cualquier cosa`() = server {
+        suspend fun sync(uid: String?, body: String) = client.post("/me/progress") {
+            uid?.let { bearerAuth(token(it)) }
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        fun game(id: String) = "{\"id\":\"$id\",\"playerCount\":3,\"won\":true,\"points\":10,\"victoryCards\":0,\"stats\":{}}"
+        assertEquals(HttpStatusCode.Unauthorized, sync(null, "{}").status)
+        assertEquals("{\"history\":{\"games\":[]},\"pendingXp\":0}", sync("ana", "{}").bodyAsText())
+        // El invitado puede traer muchas más de las que entran en los demás pedidos.
+        val many = (1..300).joinToString(",") { game("g$it") }
+        assertEquals(300, Json.decodeFromString<PlayerProgress>(sync("ana", "{\"guest\":[$many]}").bodyAsText()).history.wins)
+        assertEquals("{\"history\":{\"games\":[]},\"pendingXp\":0}", sync("beto", "{}").bodyAsText())
+        for (bad in listOf(game("no vale"), game("a").replace("3", "9"), "{}")) assertEquals(HttpStatusCode.BadRequest, sync("ana", "{\"games\":[$bad]}").status)
     }
 
     @Test

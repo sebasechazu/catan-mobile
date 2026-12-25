@@ -26,6 +26,7 @@ import ovejasyladrillos.app.ajustes.SettingsScreen
 import ovejasyladrillos.app.amigos.Friends
 import ovejasyladrillos.app.amigos.FriendsApi
 import ovejasyladrillos.app.amigos.FriendsScreen
+import ovejasyladrillos.app.cuenta.ProgressApi
 import ovejasyladrillos.app.cuenta.GoogleButton
 import ovejasyladrillos.app.cuenta.LoginScreen
 import ovejasyladrillos.app.cuenta.ServerClock
@@ -41,6 +42,7 @@ import ovejasyladrillos.app.partida.OnlineGameScreen
 import ovejasyladrillos.app.partida.PlayApi
 import ovejasyladrillos.app.partida.SavedMatch
 import ovejasyladrillos.app.partida.Sounds
+import ovejasyladrillos.app.perfil.AccountHistory
 import ovejasyladrillos.app.perfil.Profile
 import ovejasyladrillos.app.perfil.ProfileScreen
 import ovejasyladrillos.app.perfil.SavedHistory
@@ -57,11 +59,11 @@ import ovejasyladrillos.app.tutorial.Lesson
 import ovejasyladrillos.app.version.Update
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.NewLobby
-import ovejasyladrillos.core.PlayerHistory
 import ovejasyladrillos.core.PlayerLook
+import ovejasyladrillos.core.PlayerProgress
 
 @Composable
-fun App(settings: Settings, profile: Profile, session: Session, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock, link: AppLink?, onLinkDone: () -> Unit) {
+fun App(settings: Settings, profile: Profile, session: Session, progressApi: ProgressApi, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock, link: AppLink?, onLinkDone: () -> Unit) {
     val context = LocalContext.current
     val folder = context.filesDir
     val scope = rememberCoroutineScope()
@@ -98,21 +100,22 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
         // Solo mientras la app está a la vista.
         if (lobbies != null && uid != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { lobbies.listen(uid) }
     }
-    // Las partidas online de la cuenta. El servidor manda; en el celular queda una copia para cuando no hay internet.
-    val onlineHistory = remember(hasAccount) { session.uid?.takeIf { hasAccount }?.let { SavedHistory(folder, "historial-$it.json") } }
-    LaunchedEffect(onlineHistory, profileOpen) {
-        val target = onlineHistory ?: return@LaunchedEffect
-        withContext(Dispatchers.IO) { target.load() }
+    // El progreso de la cuenta. Lo que se jugó sin cuenta pasa a ella al entrar.
+    val account = remember(hasAccount) { session.uid?.takeIf { hasAccount }?.let { AccountHistory(folder, it) } }
+    val sync: suspend () -> Unit = {
         try {
             val token = session.token()
-            withContext(Dispatchers.IO) { target.add(playApi.history(token)) }
+            withContext(Dispatchers.IO) { account?.sync(history) { progressApi.sync(token, it) } }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w("Perfil", "No se pudo traer el historial", e)
+            Log.w("Perfil", "No se pudo sincronizar el progreso", e)
         }
     }
-    val allGames = remember(history.history, onlineHistory?.history) { history.history + (onlineHistory?.history ?: PlayerHistory()) }
+    LaunchedEffect(account) { withContext(Dispatchers.IO) { account?.load() } }
+    LaunchedEffect(account, account?.unsent, profileOpen) { if (account != null) sync() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (account != null) scope.launch { sync() } }
+    val progress = account?.progress(history.history) ?: PlayerProgress(history.history)
     val look = { PlayerLook(profile.color, profile.avatar.name) }
     var lesson by remember { mutableStateOf<Lesson?>(null) }
 
@@ -151,8 +154,8 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
                             lobbies.finish(online, LobbyAction.Leave)
                         }
                     },
-                    onFinish = { onlineHistory?.add(it) },
-                    news = remember(allGames, online) { allGames.newsFrom(online) },
+                    onFinish = { account?.add(it) },
+                    news = remember(progress, online) { progress.newsFrom(online) },
                     isPaused = rulesOpen || settingsOpen,
                     onSettings = { settingsOpen = true },
                     onLeave = { isOver ->
@@ -162,7 +165,7 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
                 )
             }
         } else if (profileOpen) {
-            ProfileScreen(profile, session, allGames) { profileOpen = false }
+            ProfileScreen(profile, session, progress) { profileOpen = false }
         } else if (match == null && lobby != null) {
             LobbyScreen(lobby, lobbies!!, friends, presence, clock, hasSaved = pending != null, onAlone = { rivals ->
                 scope.launch { if (lobbies.act(lobby, LobbyAction.Leave)) playing = LocalMatch.start(lobby.config, rivals) }
@@ -203,8 +206,8 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
                         pending = match.takeIf { it.view.winner == null }
                         playing = null
                     },
-                    onFinish = history::add,
-                    news = remember(allGames, match) { allGames.newsFrom(match.id) },
+                    onFinish = { if (account != null) account.add(it) else history.add(it) },
+                    news = remember(progress, match) { progress.newsFrom(match.id) },
                     onRematch = { playing = LocalMatch.start(match.config, match.rivals) },
                 )
             }
@@ -237,7 +240,7 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
             )
         }
         // Se abren por encima de todo: la partida queda como estaba.
-        if (settingsOpen) SettingsScreen(settings, session, isPlaying = match != null || learning != null || online != null) { settingsOpen = false }
+        if (settingsOpen) SettingsScreen(settings, session, hasUnsent = account != null && (account.unsent.isNotEmpty() || history.history.games.isNotEmpty()), isPlaying = match != null || learning != null || online != null) { settingsOpen = false }
         if (rulesOpen) RulebookScreen { rulesOpen = false }
         if (session.status == Session.Status.ChoosingName) {
             UsernameDialog(session, current = null, onClose = { scope.launch { session.signOut() } })

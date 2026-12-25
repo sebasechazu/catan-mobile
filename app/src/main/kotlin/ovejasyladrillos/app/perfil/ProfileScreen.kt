@@ -63,17 +63,19 @@ import ovejasyladrillos.app.partida.withClick
 import ovejasyladrillos.app.tablero.PieceDesign
 import ovejasyladrillos.app.tablero.playerPalette
 import ovejasyladrillos.app.tablero.preferredColor
+import ovejasyladrillos.core.AccountProgress
 import ovejasyladrillos.core.Achievement
 import ovejasyladrillos.core.Level
 import ovejasyladrillos.core.PlayerHistory
+import ovejasyladrillos.core.PlayerProgress
 import ovejasyladrillos.core.achievements
-import ovejasyladrillos.core.level
 
 private enum class Tab(val label: String) { LOOK("Aspecto"), ACHIEVEMENTS("Logros"), STATS("Estadísticas") }
 
 /** Cómo te ven en la partida y cómo te fue. Cada cambio queda guardado enseguida. */
 @Composable
-internal fun ProfileScreen(profile: Profile, session: Session, history: PlayerHistory, onClose: () -> Unit) {
+internal fun ProfileScreen(profile: Profile, session: Session, progress: PlayerProgress, onClose: () -> Unit) {
+    val history = progress.history
     var tab by rememberSaveable { mutableStateOf(Tab.LOOK) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     val username = (session.status as? Session.Status.Player)?.username
@@ -99,12 +101,13 @@ internal fun ProfileScreen(profile: Profile, session: Session, history: PlayerHi
             ) {
                 ProfileFace(96.dp)
                 Text(username ?: Match.HUMAN, color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                LevelBar(history.level)
+                LevelBar(progress.level)
                 Text(
                     when {
-                        tab != Tab.LOOK && username != null -> "Cuentan las partidas online de tu cuenta y las que terminás en este celular."
+                        username != null && progress.pendingXp > 0 -> "Te faltan acreditar ${progress.pendingXp} XP. Contra la compu entran hasta ${AccountProgress.DAILY_XP} por día."
+                        tab != Tab.LOOK && username != null -> "Cuentan todas las partidas de tu cuenta."
                         tab != Tab.LOOK -> "Cuentan las partidas que terminás en este celular."
-                        username != null -> "Tu avatar y las partidas contra la compu quedan en este celular."
+                        username != null -> "Tu avatar, tu color y tus piezas quedan en este celular."
                         else -> "Jugás como invitado. Tu perfil queda en este celular."
                     },
                     color = Ui.Faded, fontSize = 14.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,

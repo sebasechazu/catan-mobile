@@ -66,7 +66,7 @@ Para publicar en Firebase Hosting no hay ninguna credencial guardada: GitHub se 
 - `friends/{uid}`: todos los amigos y solicitudes de alguien, en un solo documento porque se cobra por documento leído. Entre los dos suman hasta 100. Los dos lados cambian en la misma transacción.
 - `lobbies/{id}`: la sala completa, con los uid. Solo la lee el servidor. La partida que sale de ella usa el mismo `id`.
 - `friendLinks/{id}`: de quién es cada link de amistad y cuándo vence. Se borran al pedir otro.
-- `history/{uid}`: las partidas online que terminó alguien, con lo que hizo en cada una. Se anota en la misma transacción que la jugada final. De ahí salen su experiencia, sus logros y sus estadísticas, que se calculan en `core`. La app lo pide a `/me/history`, guarda una copia y le suma lo jugado contra la compu en ese celular.
+- `history/{uid}`: las partidas que terminó alguien, con lo que hizo en cada una, y la experiencia que falta acreditarle. Las online se anotan en la misma transacción que la jugada final. Las del celular las manda la app a `POST /me/progress`, que contesta cómo quedó la cuenta; el tope diario y el pase del invitado están en `AccountProgress`, en `core`. La app guarda una copia por cuenta, con lo que falta mandar.
 - `home/{uid}`: las salas y las invitaciones de alguien, en un solo documento. Cambia en la misma transacción que la sala.
 
 `home/{uid}` es lo único de esta lista que la app escucha directo, para enterarse al instante. De una partida empezada lee solo lo propio: `games/{id}/views/{uid}` al abrirla, y sus eventos desde la última versión que vio. Lo demás pasa por el servidor (`/me`, `/friends`, `/lobbies`), que nombra a los demás por su usuario y nunca muestra su uid.

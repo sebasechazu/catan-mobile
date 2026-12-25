@@ -2,27 +2,31 @@ package ovejasyladrillos.server
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import ovejasyladrillos.core.AccountProgress
 import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.PlayerHistory
 
 /** Guarda las partidas en memoria, para probar el servicio sin Firestore. */
-class MemoryGameStore : GameStore {
+class MemoryGameStore : GameStore, ProgressStore {
     private val lock = Mutex()
     private val games = mutableMapOf<String, OnlineGame>()
-    private val histories = mutableMapOf<String, PlayerHistory>()
+    private val histories = mutableMapOf<String, AccountProgress>()
     private val sent = mutableMapOf<Pair<String, String>, List<PlayerUpdate>>()
 
     override suspend fun <T> transact(gameId: String, decide: (OnlineGame?) -> Decision<T>): T = lock.withLock {
         val (result, change) = decide(games[gameId])
         if (change != null) {
             games[gameId] = change.game
-            for ((uid, result) in change.results) histories[uid] = (histories[uid] ?: PlayerHistory()) + result
+            for ((uid, result) in change.results) histories.getOrElse(uid, ::AccountProgress).let { histories[uid] = it.copy(history = it.history + result) }
             for ((uid, update) in change.updates) sent.merge(gameId to uid, listOf(update)) { old, new -> old + new }
         }
         result
     }
 
-    override suspend fun history(uid: String) = lock.withLock { histories[uid] ?: PlayerHistory() }
+    override suspend fun update(uid: String, change: (AccountProgress) -> AccountProgress) =
+        lock.withLock { change(histories.getOrElse(uid, ::AccountProgress)).also { histories[uid] = it } }
+
+    suspend fun history(uid: String): PlayerHistory = update(uid) { it }.history
 
     override suspend fun overdue(time: Long): List<String> =
         lock.withLock { games.values.filter { (it.clock.nextAt ?: Long.MAX_VALUE) < time }.map { it.id } }

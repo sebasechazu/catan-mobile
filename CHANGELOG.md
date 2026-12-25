@@ -48,6 +48,7 @@
 - Partida online en la app, de 2, 3 o 4: las jugadas de los demás se ven una por una, se puede salir y volver, y si se corta la conexión la jugada se reenvía sin repetirse. Las partidas online también dan experiencia (25 más que contra la compu), logros y estadísticas, que quedan en la cuenta.
 - Relojes de la partida online: 5 minutos por turno y 1 para descartar, que vencen aunque nadie tenga la app abierta. La compu espera 30 segundos a que le contesten una oferta. Si el servidor estuvo caído no hay castigo.
 - Revancha online: abre una sala con las mismas reglas e invita a los mismos, y en el final se ve quién la propone.
+- Al entrar con una cuenta, la experiencia, los logros y las estadísticas de invitado pasan enteros a ella. Lo que se juega después contra la compu también se guarda en la cuenta y acredita hasta 200 XP por día; el perfil muestra lo que falta.
 - Links para mandar por WhatsApp u otra app: uno para entrar a una sala y otro para hacerse amigos, que dura 7 días. Quien no tiene el juego ve una página para descargarlo.
 - En la sala y en la partida online se ve quién no está conectado, pasados 30 segundos. Para empezar tienen que estar todos.
 - Abandonar una partida online: la compu sigue en ese lugar y la persona puede quedarse mirando, sin ver las cartas de nadie. Pasa lo mismo al dejar vencer 3 turnos seguidos. Si no queda ninguna persona, la partida se cierra.

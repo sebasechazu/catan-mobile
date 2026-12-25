@@ -9,6 +9,7 @@ import kotlin.test.assertNull
 import ovejasyladrillos.core.Achievement
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.PlayerHistory
+import ovejasyladrillos.core.PlayerProgress
 import ovejasyladrillos.core.PlayerStats
 
 class SavedHistoryTest {
@@ -41,19 +42,9 @@ class SavedHistoryTest {
 
     @Test
     fun `avisa lo nuevo una sola vez`() {
-        val first = PlayerHistory(listOf(game))
+        val first = PlayerProgress(PlayerHistory(listOf(game)))
         assertEquals(News(level = 2, listOf(Achievement.FIRST_COLONY, Achievement.MINIMALIST)), first.newsFrom("a"))
-        assertNull((first + game.copy(id = "b", won = false)).newsFrom("b"))
+        assertNull(PlayerProgress(first.history + game.copy(id = "b", won = false)).newsFrom("b"))
         assertNull(first.newsFrom("otra"))
-    }
-
-    @Test
-    fun `lo online se junta con lo que manda el servidor y va aparte`() {
-        val online = SavedHistory(folder, "historial-ana.json")
-        online.add(game.copy(id = "x", online = true))
-        online.add(PlayerHistory(listOf("w", "x").map { game.copy(id = it, online = true) }))
-        assertEquals(setOf("w", "x"), online.history.games.map { it.id }.toSet())
-        assertEquals(2, online.history.games.size)
-        assertEquals(PlayerHistory(), load())
     }
 }

@@ -19,7 +19,8 @@ import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
-import ovejasyladrillos.core.PlayerHistory
+import ovejasyladrillos.core.PlayerProgress
+import ovejasyladrillos.core.ProgressUpload
 
 /** Lo que el servidor sabe de la cuenta. Si no se puede consultar, tira [IOException]. */
 interface AccountApi {
@@ -29,8 +30,14 @@ interface AccountApi {
     fun rename(token: String, name: String): Boolean
 }
 
+/** El progreso de la cuenta. Si no se puede consultar, tira [IOException]. */
+interface ProgressApi {
+    /** Manda lo jugado contra la compu, si hay algo, y devuelve cómo quedó la cuenta. */
+    fun sync(token: String, upload: ProgressUpload): PlayerProgress
+}
+
 /** El servidor, por la red. Hay que llamarlo fuera del hilo de la pantalla. */
-class ServerApi(private val url: String, private val clock: ServerClock) : AccountApi, FriendsApi, LobbyApi, PlayApi {
+class ServerApi(private val url: String, private val clock: ServerClock) : AccountApi, ProgressApi, FriendsApi, LobbyApi, PlayApi {
     override fun me(token: String): Account = request("GET", "/me", token).read(Account.serializer())
 
     override fun rename(token: String, name: String): Boolean =
@@ -72,7 +79,8 @@ class ServerApi(private val url: String, private val clock: ServerClock) : Accou
     override fun act(token: String, lobby: String, action: LobbyAction): LobbyResponse =
         request("POST", "/lobbies/$lobby/actions", token, json.encodeToString(LobbyAction.serializer(), action)).read(LobbyResponse.serializer())
 
-    override fun history(token: String): PlayerHistory = request("GET", "/me/history", token).read(PlayerHistory.serializer())
+    override fun sync(token: String, upload: ProgressUpload): PlayerProgress =
+        request("POST", "/me/progress", token, json.encodeToString(ProgressUpload.serializer(), upload)).read(PlayerProgress.serializer())
 
     override fun play(token: String, game: String, request: PlayRequest): PlayResult =
         request("POST", "/games/$game/commands", token, json.encodeToString(PlayRequest.serializer(), request), HttpURLConnection.HTTP_CONFLICT, HttpURLConnection.HTTP_NOT_FOUND)

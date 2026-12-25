@@ -24,6 +24,7 @@ import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.bodylimit.RequestBodyLimit
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.path
 import io.ktor.server.request.receive
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
@@ -53,6 +54,7 @@ import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.NewLobby
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
+import ovejasyladrillos.core.ProgressUpload
 import ovejasyladrillos.core.Rules
 import ovejasyladrillos.core.Username
 
@@ -73,7 +75,7 @@ fun main() {
         val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud)) else localGames(store)
         val accounts = FirestoreAccountStore(db)
         val friends = FirestoreFriendStore(db)
-        api(games, accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), LobbyService(accounts, friends, FirestoreLobbyStore(db), games, RealtimePresenceStore.fromEnvironment(project)), tokenVerifier(project), cloud?.let { taskTokens(it) })
+        api(games, accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), LobbyService(accounts, friends, FirestoreLobbyStore(db), games, RealtimePresenceStore.fromEnvironment(project)), ProgressService(FirestoreProgressStore(db)), tokenVerifier(project), cloud?.let { taskTokens(it) })
     }.start(wait = true)
 }
 
@@ -127,6 +129,7 @@ internal fun Application.api(
     accounts: AccountStore,
     friends: FriendService,
     lobbies: LobbyService,
+    progress: ProgressService,
     tokens: TokenVerifier,
     tasks: TokenVerifier? = null,
 ) {
@@ -134,7 +137,7 @@ internal fun Application.api(
     install(ContentNegotiation) { json(Json { encodeDefaults = true }) }
     // Los plazos van con la hora del servidor: con esto la app sabe cuánto se corre el reloj del celular.
     intercept(ApplicationCallPipeline.Plugins) { call.response.header(TIME_HEADER, System.currentTimeMillis()) }
-    install(RequestBodyLimit) { bodyLimit { MAX_BODY } }
+    install(RequestBodyLimit) { bodyLimit { if (it.request.path() == "/me/progress") MAX_PROGRESS else MAX_BODY } }
     install(StatusPages) {
         exception<BadRequestException> { call, _ -> call.respond(HttpStatusCode.BadRequest) }
     }
@@ -164,7 +167,12 @@ internal fun Application.api(
         }
         authenticate {
             get("/me") { call.respond(accounts.find(call.uid)) }
-            get("/me/history") { call.respond(games.history(call.uid)) }
+            // Sin nada para sumar, trae el progreso y acredita lo que estuviera pendiente.
+            post("/me/progress") {
+                val upload = call.receive<ProgressUpload>()
+                if ((upload.guest + upload.games).any { !GAME_ID.matches(it.id) || it.playerCount !in Rules.PLAYER_COUNTS }) throw BadRequestException("Partida inválida")
+                call.respond(progress.sync(call.uid, upload))
+            }
             // Sirve para elegirlo la primera vez y para cambiarlo.
             put("/me/username") {
                 val name = call.receive<Account>().username
@@ -259,5 +267,8 @@ private val SWEEP_PAUSE = 60.seconds
 private const val TIME_HEADER = "X-Hora"
 private const val TASKS = "tareas"
 private const val MAX_BODY = 16L * 1024
+
+/** Entran unas mil partidas. */
+private const val MAX_PROGRESS = 256L * 1024
 private const val MAX_COMMAND_ID = 64
 private val GAME_ID = Regex("[A-Za-z0-9_-]{1,64}")

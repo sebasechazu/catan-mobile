@@ -15,7 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import ovejasyladrillos.core.PlayerHistory
 
 /**
  * Las partidas en Firestore:
@@ -23,7 +22,7 @@ import ovejasyladrillos.core.PlayerHistory
  * - `games/{id}/views/{uid}`: cómo está la mesa para cada persona.
  * - `games/{id}/views/{uid}/events/{version}`: lo que pasó en cada avance, con la versión en que quedó. Lo que juega la
  *   compu a continuación de una persona va en el mismo, porque se cobra por documento.
- * - `history/{uid}`: las partidas que terminó cada persona, en un solo documento.
+ * - `history/{uid}`: las partidas que terminó cada persona, en un solo documento. Lo demás lo lleva [FirestoreProgressStore].
  *
  * El contenido va como texto en `data`: lo leen el servidor y la app con las clases de `core`.
  */
@@ -44,11 +43,6 @@ class FirestoreGameStore(private val db: Firestore) : GameStore {
                 throw e.cause ?: e
             }
         }
-
-    override suspend fun history(uid: String): PlayerHistory = runInterruptible(Dispatchers.IO) {
-        val games = histories.document(uid).get().get().get("games") as List<*>?
-        PlayerHistory(games.orEmpty().map { json.decodeFromString(it as String) })
-    }
 
     override suspend fun overdue(time: Long): List<String> = runInterruptible(Dispatchers.IO) {
         db.collection("games").whereLessThan("nextDeadlineAt", time).orderBy("nextDeadlineAt").limit(MAX_OVERDUE).select("stateVersion")

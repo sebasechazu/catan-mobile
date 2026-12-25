@@ -21,6 +21,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -54,7 +57,7 @@ import ovejasyladrillos.app.tablero.preferredColor
 
 /** Los ajustes. Cada cambio se ve enseguida y queda guardado. */
 @Composable
-internal fun SettingsScreen(settings: Settings, session: Session, isPlaying: Boolean, onClose: () -> Unit) {
+internal fun SettingsScreen(settings: Settings, session: Session, hasUnsent: Boolean, isPlaying: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
     val sounds = LocalSounds.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
@@ -117,7 +120,7 @@ internal fun SettingsScreen(settings: Settings, session: Session, isPlaying: Boo
                     }
                 }
                 // En medio de una partida no se cambia de cuenta.
-                if (!isPlaying) AccountSection(session, onSignedOut = onClose)
+                if (!isPlaying) AccountSection(session, hasUnsent, onSignedOut = onClose)
                 Section("Versión instalada") {
                     Text(version, color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
                 }
@@ -127,18 +130,21 @@ internal fun SettingsScreen(settings: Settings, session: Session, isPlaying: Boo
 }
 
 @Composable
-private fun AccountSection(session: Session, onSignedOut: () -> Unit) {
+private fun AccountSection(session: Session, hasUnsent: Boolean, onSignedOut: () -> Unit) {
     val scope = rememberCoroutineScope()
     val status = session.status
+    // Con partidas sin mandar, el primer toque avisa.
+    var isWarned by remember { mutableStateOf(false) }
     Section("Cuenta") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                (status as? Session.Status.Player)?.username ?: session.problem ?: "Jugás como invitado.",
+                if (isWarned) "Hay partidas sin mandar. Quedan en este celular y se mandan cuando vuelvas a entrar."
+                else (status as? Session.Status.Player)?.username ?: session.problem ?: "Jugás como invitado.",
                 Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 19.sp,
             )
             if (status is Session.Status.Player) {
-                MainButton("Cerrar sesión", {
-                    scope.launch {
+                MainButton(if (isWarned) "Cerrar igual" else "Cerrar sesión", {
+                    if (hasUnsent && !isWarned) isWarned = true else scope.launch {
                         session.signOut()
                         onSignedOut()
                     }
