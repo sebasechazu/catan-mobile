@@ -6,11 +6,13 @@ import java.net.URL
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 import ovejasyladrillos.app.amigos.FriendsApi
+import ovejasyladrillos.app.avisos.DeviceApi
 import ovejasyladrillos.app.partida.PlayApi
 import ovejasyladrillos.app.sala.LobbyApi
 import ovejasyladrillos.app.version.OutdatedException
 import ovejasyladrillos.core.Account
 import ovejasyladrillos.core.ChatRequest
+import ovejasyladrillos.core.DeviceUpdate
 import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
@@ -48,7 +50,7 @@ interface ProgressApi {
 }
 
 /** El servidor, por la red. Hay que llamarlo fuera del hilo de la pantalla. */
-class ServerApi(private val url: String, private val clock: ServerClock, private val onOutdated: () -> Unit) : AccountApi, ProgressApi, FriendsApi, LobbyApi, PlayApi {
+class ServerApi(private val url: String, private val clock: ServerClock, private val onOutdated: () -> Unit) : AccountApi, ProgressApi, FriendsApi, LobbyApi, PlayApi, DeviceApi {
     override fun me(token: String): Account = request("GET", "/me", token).read(Account.serializer())
 
     override fun rename(token: String, name: String): Boolean =
@@ -56,6 +58,10 @@ class ServerApi(private val url: String, private val clock: ServerClock, private
 
     override fun delete(token: String) {
         request("DELETE", "/me", token)
+    }
+
+    override fun device(token: String, device: String, isActive: Boolean) {
+        request("POST", "/me/devices", token, json.encodeToString(DeviceUpdate.serializer(), DeviceUpdate(device, isActive)))
     }
 
     override fun friends(token: String): FriendList = request("GET", "/friends", token).read(FriendList.serializer())

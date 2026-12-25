@@ -56,6 +56,7 @@ class ApiTest {
     private val deleted = mutableListOf<String>()
     private val games = GameService(store, SeededRng(1))
     private val chats = MemoryChatStore()
+    private val devices = MemoryDeviceStore()
     private val lobbies = LobbyService(accounts, bonds, MemoryLobbyStore(), games)
     private val pulses = MemoryPulseStore()
 
@@ -92,7 +93,7 @@ class ApiTest {
 
     private fun server(protocol: Int = GameState.RULES_VERSION, test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         useApp(protocol)
-        application { api(games, ChatService(chats, store), accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), RankingService(accounts, bonds, store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol) }
+        application { api(games, ChatService(chats, store), accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), RankingService(accounts, bonds, store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol, NoticeService(devices, { _, _, _ -> true })) }
         games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
         test()
     }
@@ -315,6 +316,24 @@ class ApiTest {
             assertEquals(HttpStatusCode.NoContent, app.post("/internal/sweep") { bearerAuth(taskToken()) }.status)
             assertEquals(HttpStatusCode.NoContent, app.delete("/me") { bearerAuth(token("ana")) }.status)
         }
+    }
+
+    @Test
+    fun `O16 cada uno anota su celular y se borra con la cuenta`() = server {
+        suspend fun tell(who: String?, body: String) = app.post("/me/devices") {
+            who?.let { bearerAuth(token(it)) }
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.status
+        assertEquals(HttpStatusCode.Unauthorized, tell(null, """{"token":"a:1","isActive":true}"""))
+        assertEquals(HttpStatusCode.BadRequest, tell("ana", """{"token":"","isActive":true}"""))
+        assertEquals(HttpStatusCode.BadRequest, tell("ana", """{"token":"a/b","isActive":true}"""))
+        assertEquals(HttpStatusCode.NoContent, tell("ana", """{"token":"a:1","isActive":true}"""))
+        assertEquals(HttpStatusCode.NoContent, tell("beto", """{"token":"b:1","isActive":true}"""))
+        assertEquals(HttpStatusCode.NoContent, tell("beto", """{"token":"a:1","isActive":false}"""))
+        assertEquals(mapOf("a:1" to "ana", "b:1" to "beto"), devices.owners)
+        assertEquals(HttpStatusCode.NoContent, app.delete("/me") { bearerAuth(token("ana")) }.status)
+        assertEquals(mapOf("b:1" to "beto"), devices.owners)
     }
 
     @Test

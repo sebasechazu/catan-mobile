@@ -50,6 +50,7 @@ import org.slf4j.LoggerFactory
 import ovejasyladrillos.core.Account
 import ovejasyladrillos.core.Chat
 import ovejasyladrillos.core.ChatRequest
+import ovejasyladrillos.core.DeviceUpdate
 import ovejasyladrillos.core.FriendRequest
 import ovejasyladrillos.core.FriendRequestResult
 import ovejasyladrillos.core.GameState
@@ -83,10 +84,11 @@ fun main() {
         val cloud = CloudAlarmConfig.fromEnvironment()
         val pulses = FirestorePulseStore(db)
         val presence = RealtimePresenceStore.fromEnvironment(project)
-        val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud), pulses = pulses, presence = presence) else localGames(store, pulses, presence)
+        val notices = NoticeService(FirestoreDeviceStore(db), CloudNoticeSender.fromEnvironment(project))
+        val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud), pulses = pulses, presence = presence, notices = notices) else localGames(store, pulses, presence, notices)
         val accounts = FirestoreAccountStore(db)
         val friends = FirestoreFriendStore(db)
-        val lobbies = LobbyService(accounts, friends, FirestoreLobbyStore(db), games, presence)
+        val lobbies = LobbyService(accounts, friends, FirestoreLobbyStore(db), games, presence, notices = notices)
         val sweep = Sweep(pulses, games, lobbies)
         if (cloud == null) launch {
             while (true) {
@@ -97,17 +99,17 @@ fun main() {
         api(
             games, ChatService(FirestoreChatStore(db), store), accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), lobbies, ProgressService(FirestoreProgressStore(db)),
             RankingService(accounts, friends, FirestoreRankingStore(db)),
-            FirebaseIdentityStore.fromEnvironment(project), sweep, tokenVerifier(project), cloud?.let { taskTokens(it) },
+            FirebaseIdentityStore.fromEnvironment(project), sweep, tokenVerifier(project), cloud?.let { taskTokens(it) }, notices = notices,
         )
     }.start(wait = true)
 }
 
 /** Las partidas en una computadora de desarrollo: el despertador corre en este mismo proceso. */
-private fun Application.localGames(store: GameStore, pulses: PulseStore, presence: PresenceStore): GameService {
+private fun Application.localGames(store: GameStore, pulses: PulseStore, presence: PresenceStore, notices: NoticeService): GameService {
     // Para no esperar 5 minutos al probar un vencimiento.
     val turn = System.getenv("SEGUNDOS_POR_TURNO")?.let { TurnTimes(turn = it.toLong() * 1_000) } ?: TurnTimes()
     lateinit var games: GameService
-    games = GameService(store, times = turn, alarm = TimerAlarm(this) { games.expire(it) }, pulses = pulses, presence = presence)
+    games = GameService(store, times = turn, alarm = TimerAlarm(this) { games.expire(it) }, pulses = pulses, presence = presence, notices = notices)
     return games
 }
 
@@ -154,8 +156,9 @@ internal fun Application.api(
     tokens: TokenVerifier,
     tasks: TokenVerifier? = null,
     protocol: Int = GameState.RULES_VERSION,
+    notices: NoticeService? = null,
 ) {
-    val deletion = AccountDeletion(accounts, friends, lobbies, games, chats, progress, ranking, identities)
+    val deletion = AccountDeletion(accounts, friends, lobbies, games, chats, progress, ranking, identities, notices)
     // Estricto: un campo de más, como un resultado de dados, se rechaza.
     install(ContentNegotiation) { json(Json { encodeDefaults = true }) }
     // Los plazos van con la hora del servidor: con esto la app sabe cuánto se corre el reloj del celular.
@@ -202,6 +205,13 @@ internal fun Application.api(
             get("/me") { call.respond(accounts.find(call.uid)) }
             delete("/me") {
                 deletion.delete(call.uid)
+                call.respond(HttpStatusCode.NoContent)
+            }
+            // El celular en el que entró, para mandarle los avisos.
+            post("/me/devices") {
+                val device = call.receive<DeviceUpdate>()
+                if (!DEVICE_TOKEN.matches(device.token)) throw BadRequestException("Celular inválido")
+                notices?.register(call.uid, device.token, device.isActive)
                 call.respond(HttpStatusCode.NoContent)
             }
             // Sin nada para sumar, trae el progreso y acredita lo que estuviera pendiente.
@@ -340,4 +350,5 @@ private const val MAX_BODY = 16L * 1024
 /** Entran unas mil partidas. */
 private const val MAX_PROGRESS = 256L * 1024
 private const val MAX_COMMAND_ID = 64
+private val DEVICE_TOKEN = Regex("[A-Za-z0-9_:-]{1,1024}")
 private val GAME_ID = Regex("[A-Za-z0-9_-]{1,64}")

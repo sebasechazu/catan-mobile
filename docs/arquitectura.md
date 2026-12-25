@@ -48,7 +48,7 @@ Backend (Firebase Blaze + Cloud Run en Kotlin/JVM)
 - **¿Cómo se evita una factura inesperada?** La alerta de presupuesto solo avisa, así que además hay un corte: al llegar a \$5 de gasto en el mes, el presupuesto publica en Pub/Sub y una función desactiva la facturación del proyecto. Lo online deja de andar hasta reactivarla a mano; contra la compu se sigue jugando. **No es un tope exacto:** Google informa los gastos con demora, a veces de horas, y se puede pasar de \$5. Los pasos para volver están en la [decisión 0003](decisiones/0003-backend-firebase-cloud-run.md#cómo-volver-después-de-un-corte). También hay topes: Cloud Run con máximo 2 instancias y la cola de Cloud Tasks con límite de envíos por segundo.
 - **¿Qué cambia por turnos?** `isByTurns` va en la sala y en la partida, y elige los plazos (`TurnTimes.BY_TURNS`): 24 h por turno, 12 h para descartar y 4 h como mínimo después de un descarte o de una caída. La compu contesta en el momento y solo se ofrece intercambios con la compu. No se pausa, y se empieza aunque falte alguno.
 - **¿Cuántas a la vez?** Por turnos, las que quiera; en vivo, una. Lo controla el servidor (`LobbyService.isPlayingLive`) al crear una sala, entrar, empezar, pedir la revancha o reanudar, y contesta `BUSY`. Una en pausa no cuenta.
-- **¿Cómo se avisa "es tu turno"?** Cloud Run envía una notificación push vía FCM v1 al cambiar el turno, al pedir descarte, al recibir una invitación, al proponerse reanudar una partida pausada o, solo en partidas por turnos, al recibir una oferta de comercio.
+- **¿Cómo se avisa "es tu turno"?** Cloud Run envía una notificación push vía FCM v1 al cambiar el turno, al pedir descarte, al recibir una invitación, al proponerse reanudar una partida pausada o, solo en partidas por turnos, al recibir una oferta de comercio. El detalle está en [Notificaciones](#notificaciones).
 - **¿Cómo se representan los mapas?** Con coordenadas hexagonales axiales `(q, r)` en JSON declarativos (`VertexId` y `EdgeId` derivados canónicamente). El mismo modelo sirve para el mapa base (19 hex), 5-6 (30 hex) y las expansiones.
 - **¿Cómo se agregan las expansiones como módulos?** El motor funciona como un reducer determinista `(GameState, GameCommand, Rng) -> Result<Pair<GameState, List<GameEvent>>>` con hooks de reglas (`RuleSet`). Los eventos alimentan animaciones 3D, efectos de sonido, resumen al entrar, estadísticas y logros.
 - **¿Cómo funciona la distribución por APK y los links de invitación?** GitHub Actions compila, corre las pruebas del motor, firma con el keystore guardado en los secretos de GitHub (con otra copia fuera de GitHub), publica el APK en GitHub Releases y actualiza `latest.json` en Firebase Hosting; la app lee `latest.json` al abrirse y ofrece abrir la descarga en el navegador. Se separa `appVersion` de `protocolVersion`. Los links de invitación usan App Links con página web de respaldo en Firebase Hosting.
@@ -68,6 +68,7 @@ Para publicar en Firebase Hosting no hay ninguna credencial guardada: GitHub se 
 - `friends/{uid}`: todos los amigos y solicitudes de alguien, en un solo documento porque se cobra por documento leído. Entre los dos suman hasta 100. Los dos lados cambian en la misma transacción.
 - `lobbies/{id}`: la sala completa, con los uid. Solo la lee el servidor. La partida que sale de ella usa el mismo `id`.
 - `friendLinks/{id}`: de quién es cada link de amistad y cuándo vence. Se borran al pedir otro.
+- `devices/{huella del token}`: de quién es cada celular, para mandarle las [notificaciones](#notificaciones). Solo lo lee el servidor.
 - `history/{uid}`: las partidas que terminó alguien, con lo que hizo en cada una, y la experiencia que falta acreditarle. Las online se anotan en la misma transacción que la jugada final. Las del celular las manda la app a `POST /me/progress`, que contesta cómo quedó la cuenta; el tope diario y el pase del invitado están en `AccountProgress`, en `core`. La app guarda una copia por cuenta, con lo que falta mandar.
 - `ranking/{uid}`: los puntos, las victorias y las partidas que suman para el [ranking](#ranking), y el avatar de la última.
 - `home/{uid}`: las salas y las invitaciones de alguien, cuáles de sus partidas están en pausa (`paused`) y cómo está cada una por turnos (`turns`: si le toca, de quién es el turno y cuándo vence), en un solo documento. Cambia en la misma transacción que la sala o la partida.
@@ -90,7 +91,17 @@ En Cloud Run hacen falta una cola de Cloud Tasks, una tarea de Cloud Scheduler p
 - **Qué recibe la app:** `games/{id}/views/{uid}/pause/now`, que escucha durante la partida, y el mapa `paused` de `home/{uid}`, para el inicio. Cambian en la misma transacción que la partida.
 - **Propuesta de seguir:** vale 10 minutos. Repetirla antes no avisa de nuevo.
 - **Cierre a los 30 días:** lo hace el barrido, sin despertador. No suma para nadie.
-- **Una sola en vivo a la vez:** por ahora lo controla la app, no el servidor.
+- **Una sola en vivo a la vez:** para seguir una en pausa no se puede estar jugando otra. Contesta `BUSY`.
+
+## Notificaciones
+Después de guardar un cambio, el servidor compara cómo estaba la partida y cómo quedó (`noticesFor`) y manda un aviso a cada persona a la que ahora le toca hacer algo, menos a quien hizo la jugada. Las invitaciones salen de la sala.
+
+- **Qué lleva:** `Notice`, en `core`: el motivo, la partida, los nombres y hasta cuándo vale. Nunca cartas ni qué se ofrece. El texto lo arma la app (`NoticeText.kt`).
+- **En vivo** no se le manda a quien está conectado a la partida, ni se avisan las ofertas. **Por turnos** se manda siempre, y la app no lo muestra si se está viendo esa partida o la lista del inicio.
+- **Celulares:** la app se anota con `POST /me/devices` al entrar con la cuenta, y de nuevo una vez por semana o si Firebase le cambia el identificador. Cada celular es de la última persona que entró. Se borra al cerrar sesión, al eliminar la cuenta o si FCM contesta que ya no tiene la app.
+- **Si falla,** la jugada sale igual. El servidor espera los envíos antes de contestar, 3 segundos como mucho, porque después Cloud Run le frena el procesador.
+- **En Android** hay dos canales, "Cuando te toca" e "Invitaciones", que se apagan por separado. El permiso se pide una sola vez, al entrar a la primera sala o a Amigos. Hay un aviso por partida: el nuevo reemplaza al anterior, y tocarlo abre esa partida o sala.
+- **En la computadora** el servidor no manda nada: lo anota en su registro ("Aviso por … s").
 
 ## Ranking
 `GET /ranking` devuelve los puntos de una persona y los de sus amigos, por nombre de usuario. La tabla está en `rankingPoints`, en `core`.
@@ -127,7 +138,7 @@ Creada el 2026-12-24 en `us-central1`:
 - **Cola `relojes`** (Cloud Tasks): hasta 5 envíos por segundo, 5 a la vez y 5 intentos.
 - **Tarea `barrido`** (Cloud Scheduler): una vez por minuto. Se frena con `gcloud scheduler jobs pause barrido --location us-central1`.
 - **Cuenta `tareas`**: con ella llaman la cola y la tarea. No tiene permisos sobre el proyecto.
-- **Cuenta `servidor`**: puede usar Firestore y Realtime Database, crear tareas en la cola en nombre de `tareas` y borrar usuarios.
+- **Cuenta `servidor`**: puede usar Firestore y Realtime Database, crear tareas en la cola en nombre de `tareas` y borrar usuarios. **Falta darle permiso para mandar notificaciones** (Firebase Cloud Messaging) y comprobar que ese servicio esté activado, antes de publicar lo de la etapa 5.
 
 Para publicar el servidor, con las variables que ya tiene:
 1. `./gradlew :server:clean :server:installDist`

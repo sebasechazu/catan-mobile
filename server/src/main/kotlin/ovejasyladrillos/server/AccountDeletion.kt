@@ -28,10 +28,12 @@ class AccountDeletion(
     private val progress: ProgressService,
     private val ranking: RankingService,
     private val identities: IdentityStore,
+    private val notices: NoticeService? = null,
 ) {
     suspend fun delete(uid: String) {
         // Primero el nombre: sin él nadie más la puede agregar ni invitar mientras se borra lo demás.
         accounts.delete(uid)
+        notices?.forget(uid)
         friends.forget(uid)
         // Antes que las partidas, para que no empiece una nueva después de haberlas revisado.
         lobbies.forget(uid)

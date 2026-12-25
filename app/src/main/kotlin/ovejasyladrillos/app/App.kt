@@ -1,7 +1,11 @@
 package ovejasyladrillos.app
 
+import android.Manifest
+import android.os.Build
 import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -27,6 +31,9 @@ import ovejasyladrillos.app.ajustes.SettingsScreen
 import ovejasyladrillos.app.amigos.Friends
 import ovejasyladrillos.app.amigos.FriendsApi
 import ovejasyladrillos.app.amigos.FriendsScreen
+import ovejasyladrillos.app.avisos.Devices
+import ovejasyladrillos.app.avisos.Watching
+import ovejasyladrillos.app.avisos.canNotify
 import ovejasyladrillos.app.cuenta.ProgressApi
 import ovejasyladrillos.app.cuenta.GoogleButton
 import ovejasyladrillos.app.cuenta.LoginScreen
@@ -77,7 +84,7 @@ import ovejasyladrillos.core.PlayerLook
 import ovejasyladrillos.core.PlayerProgress
 
 @Composable
-fun App(settings: Settings, profile: Profile, session: Session, progressApi: ProgressApi, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock, gate: OnlineGate, link: AppLink?, onLinkDone: () -> Unit) {
+fun App(settings: Settings, profile: Profile, session: Session, progressApi: ProgressApi, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock, gate: OnlineGate, devices: Devices, link: AppLink?, onLinkDone: () -> Unit) {
     val context = LocalContext.current
     val folder = context.filesDir
     val scope = rememberCoroutineScope()
@@ -191,6 +198,18 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
     // Al volver de una sala o de una partida se ve la lista.
     val isAway = lobby != null || online != null || match != null
     LaunchedEffect(isAway) { if (isAway) isCreating = false }
+    val watched = if (match != null || learning != null) Watching.ALONE else online
+    LaunchedEffect(watched) { Watching.now = Watching.now.copy(game = watched) }
+    LaunchedEffect(hasAccount) {
+        val account = uid?.takeIf { hasAccount } ?: return@LaunchedEffect
+        runCatching { devices.register(account, session.token()) }.onFailure { if (it is CancellationException) throw it }
+    }
+    // Se pide al entrar a la primera sala o a los amigos, que es cuando se entiende para qué.
+    val isWithOthers = hasAccount && (lobby != null || friendsOpen)
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(isWithOthers) {
+        if (Build.VERSION.SDK_INT >= 33 && isWithOthers && !context.canNotify && devices.shouldAsk()) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
     CompositionLocalProvider(LocalSounds provides sounds, LocalOpenRules provides { rulesOpen = true }) {
         if (learning != null) {
             // No toca la partida guardada.

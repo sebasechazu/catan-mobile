@@ -2,6 +2,8 @@ package ovejasyladrillos.server
 
 import java.security.SecureRandom
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.CommandResult
@@ -12,6 +14,7 @@ import ovejasyladrillos.core.GameEngine
 import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.LobbySeat
+import ovejasyladrillos.core.Notice
 import ovejasyladrillos.core.NumberedEvent
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineStep
@@ -47,6 +50,7 @@ class GameService(
     private val presence: PresenceStore = NoPresence,
     /** Los plazos de las partidas por turnos. */
     private val slowTimes: TurnTimes = TurnTimes.BY_TURNS,
+    private val notices: NoticeService? = null,
 ) {
     private val log = LoggerFactory.getLogger(GameService::class.java)
 
@@ -76,7 +80,7 @@ class GameService(
         store.transact(gameId) { Decision(it != null && (it.state.winner != null || it.isClosed || it.seatOf(uid) == null)) }
 
     /** [uid] deja la partida para siempre y la sigue la compu. */
-    suspend fun abandon(gameId: String, uid: String): PlayResult = change(gameId) { game, moment ->
+    suspend fun abandon(gameId: String, uid: String): PlayResult = change(gameId, uid) { game, moment ->
         val progress = game?.let { Progress(it, moment) } ?: return@change Decision(PlayResult.NotPlaying)
         progress.expire()
         val seat = game.seatOf(uid)?.takeIf { !progress.state.players[it].isReplaced && progress.state.winner == null }
@@ -90,7 +94,7 @@ class GameService(
     /** [uid] pide una pausa, la vota o quiere seguir una partida que está en pausa. */
     suspend fun pause(gameId: String, uid: String, action: PauseAction): PauseResult {
         val people = if (action == PauseAction.ASK || action == PauseAction.RESUME) presenceOf(gameId) else null
-        return change(gameId) { game, moment ->
+        return change(gameId, uid) { game, moment ->
             val progress = game?.let { Progress(it, moment) } ?: return@change Decision(PauseResult.NOT_PLAYING)
             progress.expire()
             val seat = progress.seatOf(uid)
@@ -154,7 +158,7 @@ class GameService(
     }
 
     private suspend fun decidePlay(gameId: String, uid: String, commandId: String, command: GameCommand): PlayResult =
-        change(gameId) { game, moment ->
+        change(gameId, uid) { game, moment ->
             val seat = game?.seatOf(uid) ?: return@change Decision(PlayResult.NotPlaying)
             game.processed.find { it.uid == uid && it.commandId == commandId }
                 ?.let { return@change Decision(PlayResult.Accepted(it.stateVersion)) }
@@ -196,13 +200,16 @@ class GameService(
     }
 
     /**
-     * Una transacción que después pone el despertador, si cambió la hora en que tiene que sonar.
+     * Una transacción que después pone el despertador, si cambió la hora en que tiene que sonar, y avisa a los celulares.
+     * [actor] es quien la pidió, si fue una persona.
      * Las caídas del servidor se buscan solo si algo venció: es otra lectura, y casi nunca hace falta.
      */
-    private suspend fun <T> change(gameId: String, decide: (OnlineGame?, Moment) -> Decision<T>): T {
+    private suspend fun <T> change(gameId: String, actor: String? = null, decide: (OnlineGame?, Moment) -> Decision<T>): T {
         var outages: List<Outage>? = if (pulses == null) emptyList() else null
         while (true) {
             var next: Long? = null
+            var news = emptyMap<String, Notice>()
+            var names = emptyMap<String, String>()
             val done = store.transact(gameId) { game ->
                 val now = clock()
                 val known = outages
@@ -211,14 +218,26 @@ class GameService(
                 val decision = decide(game, Moment(now, known.orEmpty()))
                 // Una pausa dura más de lo que acepta el despertador: de cerrarla se ocupa el barrido.
                 next = decision.change?.game?.takeIf { it.pause.rest == null }?.clock?.nextAt?.takeIf { it != game?.clock?.nextAt }
+                news = decision.change?.game?.let { noticesFor(game, it, actor) }.orEmpty()
+                names = news.keys.associateWith { decision.change!!.game.seats.getValue(it).name }
                 Decision(Done(decision.result), decision.change)
             }
             if (done != null) {
-                next?.let { setAlarm(gameId, it) }
+                coroutineScope {
+                    next?.let { launch { setAlarm(gameId, it) } }
+                    if (notices != null && news.isNotEmpty()) launch { notices.send(news - presentAt(gameId, news, names)) }
+                }
                 return done.result
             }
             outages = pulses?.read()?.outagesAt(clock()).orEmpty()
         }
+    }
+
+    /** En vivo, casi siempre están todos mirando la mesa: a esos no hace falta. */
+    private suspend fun presentAt(gameId: String, notices: Map<String, Notice>, names: Map<String, String>): Set<String> {
+        if (notices.values.first().isByTurns) return emptySet()
+        val people = presenceOf(gameId) ?: return emptySet()
+        return names.filterValues { !people[it]?.connections.isNullOrEmpty() }.keys
     }
 
     private class Done<T>(val result: T)

@@ -14,6 +14,8 @@ import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.Notice
+import ovejasyladrillos.core.NoticeKind
 import ovejasyladrillos.core.PLAYER_COLORS
 import ovejasyladrillos.core.PlayerLook
 import ovejasyladrillos.core.Presence
@@ -92,6 +94,7 @@ class LobbyService(
     private val presence: PresenceStore = NoPresence,
     private val clock: Clock = Clock.systemUTC(),
     private val protocol: Int = GameState.RULES_VERSION,
+    private val notices: NoticeService? = null,
 ) {
     private val log = LoggerFactory.getLogger(LobbyService::class.java)
 
@@ -129,7 +132,7 @@ class LobbyService(
 
         val people = if (action is LobbyAction.Start) presenceOf(id) else null
 
-        val result = commit(id) { lobby ->
+        val result = commit(id, uid) { lobby ->
             when {
                 lobby == null -> LobbyResult.CLOSED to null
                 lobby.hasStarted -> when {
@@ -173,7 +176,7 @@ class LobbyService(
         val look = game.seats.getValue(uid).let { PlayerLook(it.color, checkNotNull(it.avatar)) }
         val id = rematchId(gameId)
         val wasPlayed = games.find(id) != null
-        val result = commit(id) { lobby ->
+        val result = commit(id, uid) { lobby ->
             when {
                 wasPlayed || lobby?.hasStarted == true -> LobbyResult.CLOSED to null
                 lobby == null || lobby.isOver() -> LobbyResult.OK to change(
@@ -212,8 +215,8 @@ class LobbyService(
         }
     }
 
-    /** Guarda lo que decida [decide] y después actualiza quiénes pueden avisar que están conectados. */
-    private suspend fun commit(id: String, decide: (Lobby?) -> Pair<LobbyResult, LobbyChange?>): LobbyResult {
+    /** Guarda lo que decida [decide], actualiza quiénes pueden avisar que están conectados y les avisa a los que invitó [by]. */
+    private suspend fun commit(id: String, by: String? = null, decide: (Lobby?) -> Pair<LobbyResult, LobbyChange?>): LobbyResult {
         var before: Lobby? = null
         val (result, change) = store.transact(id) { lobby ->
             before = lobby
@@ -221,9 +224,17 @@ class LobbyService(
         }
         val members = before?.members.orEmpty()
         if (change != null) tellPresence(id, members, change.lobby)
+        change?.lobby?.let { invite(it, it.invited.keys - before?.invited?.keys.orEmpty(), by) }
         // Por si alguno no pudo avisar porque se había cortado al anotarlo.
         if (result == LobbyResult.AWAY) tellPresence(id, emptyList(), before)
         return result
+    }
+
+    private suspend fun invite(lobby: Lobby, guests: Set<String>, by: String?) {
+        if (notices == null || guests.isEmpty()) return
+        val seats = lobby.viewFor("").seats.map { it.name }
+        val host = lobby.members.find { it.uid == by }?.name
+        notices.send(guests.associateWith { Notice(NoticeKind.INVITE, lobby.id, host, seats, lobby.isByTurns, lobby.expiresAt) })
     }
 
     /** Si no se puede consultar no frena a nadie. */
