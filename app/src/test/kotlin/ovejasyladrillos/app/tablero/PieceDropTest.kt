@@ -1,6 +1,6 @@
 package ovejasyladrillos.app.tablero
 
-import ovejasyladrillos.app.partida.Match
+import ovejasyladrillos.app.partida.LocalMatch
 import ovejasyladrillos.app.partida.pieces
 import ovejasyladrillos.core.Building
 import ovejasyladrillos.core.GameConfig
@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PieceDropTest {
-    private val empty = Match.start(GameConfig(), listOf("Turco", "Yorch"), 1).view.pieces()
+    private val empty = LocalMatch.start(GameConfig(), listOf("Turco", "Yorch"), 1).view.pieces()
     private val vertex = empty.robber.vertices.first()
     private val village = empty.copy(buildings = mapOf(vertex to Building(0, isCity = false)))
     private val city = empty.copy(buildings = mapOf(vertex to Building(0, isCity = true)))

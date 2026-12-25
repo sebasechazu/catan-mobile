@@ -94,12 +94,14 @@ internal fun CardsDialog(view: PlayerGameView, onDismiss: () -> Unit, onCard: (D
 }
 
 @Composable
-internal fun DiscardDialog(view: PlayerGameView, names: List<String>, amount: Int, play: (GameCommand) -> Unit) {
+internal fun DiscardDialog(match: Match, names: List<String>, amount: Int, play: (GameCommand) -> Unit) {
+    val view = match.view
     var cards by remember { mutableStateOf(ResourceCounts.NONE) }
     val chosen = cards.total.toInt()
     val who = if (view.activePlayer == view.player) "Sacaste" else "${names[view.activePlayer]} sacó"
     GameDialog("$who un 7", border = Ui.Red) {
         Body("Tenés ${view.hand.total} cartas: elegí $amount para descartar.")
+        AnswerClock(match, "Si no elegís, se descarta al azar.")
         ResourcePicker(cards, max = { if (chosen < amount) view.hand[it] else cards[it] }, hand = view.hand) { cards = it }
         MainButton(
             "Descartar $chosen / $amount",
@@ -385,6 +387,7 @@ internal fun AnswerDialog(
     rival: Int,
     thread: TradeThread,
     said: Said? = null,
+    clock: @Composable () -> Unit = {},
     play: (GameCommand) -> Unit,
 ) {
     val me = view.player
@@ -408,6 +411,7 @@ internal fun AnswerDialog(
         } else {
             // La ventana tapa las fichas: lo que dice va acá.
             if (said?.player == other) Quote(said, names)
+            clock()
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TradeSide("Te da", gets, Ui.Green)
                 TradeSide("Te pide", gives, Ui.Red)
@@ -457,7 +461,7 @@ internal fun OwnOfferDialog(view: PlayerGameView, names: List<String>, offer: Tr
 }
 
 @Composable
-internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLeave: () -> Unit, onRematch: () -> Unit) {
+internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLeave: () -> Unit, onRematch: () -> Unit, rematchNote: String?) {
     val points = match.finalPoints ?: return
     val winner = checkNotNull(match.view.winner)
     val order = points.indices.sortedWith(compareByDescending<Int> { it == winner }.thenByDescending { points[it] })
@@ -471,9 +475,9 @@ internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLe
         return
     }
     val xp = match.result?.let { " +${it.xp} XP" }.orEmpty()
-    GameDialog((if (winner == match.human) "¡Ganaste!" else "¡Ganó ${names[winner]}!") + xp) {
+    GameDialog((if (winner == match.self) "¡Ganaste!" else "¡Ganó ${names[winner]}!") + xp) {
         // Van en el mismo lugar: las dos cosas no entran.
-        if (news != null) NewsLine(news) else match.said?.let { Quote(it, names) }
+        if (rematchNote != null) Body(rematchNote) else if (news != null) NewsLine(news) else match.said?.let { Quote(it, names) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             // El primero en el medio. De a dos no hay tercero.
             for (player in listOfNotNull(order[1], order[0], order.getOrNull(2))) {
@@ -524,7 +528,7 @@ private fun NewsLine(news: News) {
 @Composable
 private fun Quote(said: Said, names: List<String>) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(avatarOf(names[said.player])), null, Modifier.size(34.dp).clip(CircleShape))
+        Image(painterResource(avatarAt(said.player, names[said.player])), null, Modifier.size(34.dp).clip(CircleShape))
         SpeechBubble(said.text)
     }
 }
@@ -558,7 +562,7 @@ private fun PodiumStep(player: Int, name: String, place: Int, points: Int) {
 private fun PlayerAvatar(player: Int, name: String, size: Dp) {
     Box {
         Image(
-            painterResource(avatarOf(name)),
+            painterResource(avatarAt(player, name)),
             null,
             Modifier.size(size).clip(CircleShape).border(3.dp, PLAYER_COLORS[player], CircleShape),
         )

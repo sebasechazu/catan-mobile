@@ -45,3 +45,22 @@ internal fun UpdateDialog(update: Update, onLater: () -> Unit, onClose: () -> Un
         }
     }
 }
+
+/** Para jugar online hace falta la versión nueva. [update] falta si no se pudo leer cuál es. */
+@Composable
+internal fun OutdatedDialog(update: Update?, onClose: () -> Unit) {
+    val browser = LocalUriHandler.current
+    val url = update?.apkUrl ?: Update.DOWNLOADS
+    var failed by remember { mutableStateOf(false) }
+    GameDialog("Hace falta actualizar", onDismiss = onClose) {
+        Text(
+            if (failed) "No se pudo abrir el navegador. La descarga está en $url"
+            else "Para jugar online todos necesitan la misma versión" + (update?.let { ", la ${it.name}" } ?: "") + ". Si tenés una partida online empezada, la podés terminar. Contra la compu se juega igual.",
+            Modifier.width(440.dp), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 21.sp,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MainButton("Ahora no", onClose, primary = false)
+            MainButton("Actualizar", { if (runCatching { browser.openUri(url) }.isSuccess) onClose() else failed = true })
+        }
+    }
+}

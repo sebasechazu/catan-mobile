@@ -30,12 +30,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -58,7 +60,11 @@ import kotlin.math.PI
 import kotlin.math.sin
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
+import ovejasyladrillos.app.tablero.tableSeats
 import ovejasyladrillos.core.PlayerGameView
+
+/** Los lugares de quienes no tienen la partida abierta. */
+internal val LocalAway = compositionLocalOf { emptySet<Int>() }
 
 /** Una esquina del tablero. */
 internal enum class Corner(val isTop: Boolean, val isStart: Boolean) {
@@ -153,6 +159,7 @@ private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, award: Awa
     val name = view.players[player].id
     val points = view.visiblePoints(player)
     val isActive = player == view.activePlayer
+    val isAway = player in LocalAway.current
     val pulse = rememberTurnPulse(isActive)
     val shine = remember { Animatable(1f) }
     LaunchedEffect(award) {
@@ -163,9 +170,10 @@ private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, award: Awa
     val avatar = @Composable {
         Box {
             Image(
-                painterResource(avatarOf(name)), null,
-                Modifier.size(42.dp).clip(CircleShape).background(Ui.PanelLight).border(3.dp, PLAYER_COLORS[player], CircleShape),
+                painterResource(avatarAt(player, name)), null,
+                Modifier.size(42.dp).clip(CircleShape).background(Ui.PanelLight).border(3.dp, PLAYER_COLORS[player], CircleShape).alpha(if (isAway) 0.35f else 1f),
             )
+            if (isAway) Box(Modifier.align(Alignment.Center)) { Icon(R.drawable.icono_sin_conexion, 22.dp) }
             PlayerBadge(player, 17.dp, Modifier.align(if (corner.isStart) Alignment.BottomEnd else Alignment.BottomStart))
         }
     }
@@ -185,7 +193,7 @@ private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, award: Awa
             .clickable(onClick = withClick(onClick))
             .clearAndSetSemantics {
                 contentDescription = "$name: $points puntos, $cards cartas" +
-                    (if (isActive) ", está jugando" else "") + if (isOpen) ". Cerrar detalle" else ". Ver detalle"
+                    (if (isActive) ", está jugando" else "") + (if (isAway) ", sin conexión" else "") + if (isOpen) ". Cerrar detalle" else ". Ver detalle"
             }
             .padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -295,7 +303,7 @@ private fun SeatDetail(view: PlayerGameView, player: Int, onClose: () -> Unit) {
                     public.id, Modifier.weight(1f, fill = false),
                     color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                Text(if (isMe) "Jugador" else "Compu", color = Ui.Faded, fontSize = 12.sp, maxLines = 1)
+                Text(if (player in LocalAway.current) "Sin conexión" else if (tableSeats?.get(player)?.isBot ?: !isMe) "Compu" else "Jugador", color = Ui.Faded, fontSize = 12.sp, maxLines = 1)
             }
             Box(
                 Modifier.size(32.dp).clip(CircleShape).clickable(onClick = withClick(onClose)),

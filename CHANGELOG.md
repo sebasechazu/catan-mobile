@@ -41,6 +41,24 @@
 - Pruebas automáticas en GitHub con cada pull request, y publicación del APK firmado como versión de prueba al subir una etiqueta `v*`.
 - Informe de cierres con Crashlytics en las versiones publicadas, y `latest.json` en Firebase Hosting, que se actualiza al publicar.
 - Identificador de la app (`com.ovejasyladrillos`), secretos de GitHub Actions y lo que necesita la etapa 0 (Firebase en el plan pago y un celular modesto).
+- Turnos y colocación vencidos en el motor, y eventos filtrados para cada jugador.
+- Alerta de \$1 y corte automático en \$5 en el proyecto de Firebase (`corte-de-gasto`).
+- Amigos: agregar por nombre de usuario, contestar solicitudes y eliminar. El ícono avisa cuántas hay sin contestar.
+- Sala para armar una partida online: invitar amigos, sumar a la compu, elegir color, sacar y empezar.
+- Partida online en la app, de 2, 3 o 4: las jugadas de los demás se ven una por una, se puede salir y volver, y si se corta la conexión la jugada se reenvía sin repetirse. Las partidas online también dan experiencia (25 más que contra la compu), logros y estadísticas, que quedan en la cuenta.
+- Relojes de la partida online: 5 minutos por turno y 1 para descartar, que vencen aunque nadie tenga la app abierta. La compu espera 30 segundos a que le contesten una oferta. Si el servidor estuvo caído no hay castigo, y se devuelve el tiempo que faltó.
+- Las salas que no empiezan en 24 horas se cierran solas.
+- Revancha online: abre una sala con las mismas reglas e invita a los mismos, y en el final se ve quién la propone.
+- Al entrar con una cuenta, la experiencia, los logros y las estadísticas de invitado pasan enteros a ella. Lo que se juega después contra la compu también se guarda en la cuenta y acredita hasta 200 XP por día; el perfil muestra lo que falta.
+- Para jugar online todos necesitan la misma versión de las reglas: si la app quedó vieja, avisa y ofrece actualizar. Lo que ya empezó se puede terminar.
+- Cada cuenta tiene su propia partida guardada contra la compu. Al entrar, la que se jugaba sin cuenta pasa a ella; si ya había otra, se elige con cuál seguir.
+- Eliminar la cuenta desde Configuración: se borra todo lo suyo, la compu sigue en las partidas abiertas y en las demás figura como "Jugador eliminado".
+- Links para mandar por WhatsApp u otra app: uno para entrar a una sala y otro para hacerse amigos, que dura 7 días. Quien no tiene el juego ve una página para descargarlo.
+- En la sala y en la partida online se ve quién no está conectado, pasados 30 segundos. Para empezar tienen que estar todos.
+- Abandonar una partida online: la compu sigue en ese lugar y la persona puede quedarse mirando, sin ver las cartas de nadie. Pasa lo mismo al dejar vencer 3 turnos seguidos. Si no queda ninguna persona, la partida se cierra.
+- Pantalla de entrada: con Google o sin cuenta, nombre de usuario único que se puede cambiar, y cerrar sesión.
+- Firestore en `us-central1`, con reglas que solo le dejan leer a cada uno su vista (`firestore.rules`).
+- Base del servidor online (`server`): recibe jugadas con el token de Firebase, no repite las reenviadas y hace jugar a la compu. Publicada en Cloud Run para medirla.
 
 ### Cambiado
 - No actualizar la app ya no frena el reloj ni reemplaza a las 24 h: la versión anterior sirve 7 días para las partidas abiertas.

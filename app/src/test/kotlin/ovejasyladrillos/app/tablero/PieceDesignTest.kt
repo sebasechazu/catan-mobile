@@ -4,14 +4,14 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import ovejasyladrillos.app.partida.Match
+import ovejasyladrillos.app.partida.LocalMatch
 import ovejasyladrillos.app.partida.pieces
 import ovejasyladrillos.core.Building
 import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.HexSide
 
 class PieceDesignTest {
-    private val empty = Match.start(GameConfig(), listOf("Turco", "Yorch"), 1).view.pieces()
+    private val empty = LocalMatch.start(GameConfig(), listOf("Turco", "Yorch"), 1).view.pieces()
 
     @AfterTest
     fun restore() {

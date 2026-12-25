@@ -3,6 +3,7 @@ package ovejasyladrillos.app.tutorial
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import ovejasyladrillos.app.partida.LocalMatch
 import ovejasyladrillos.app.partida.Match
 import ovejasyladrillos.app.partida.describe
 import ovejasyladrillos.app.partida.label
@@ -64,7 +65,7 @@ sealed interface LessonStep {
 
 /** El tutorial: una partida corta ya armada, con los dados arreglados, que se juega de a un paso. */
 class Lesson {
-    val match = Match(startState(), FixedRng(ROLLS), script = ::rivalCommand)
+    val match = LocalMatch(startState(), FixedRng(ROLLS), script = ::rivalCommand)
 
     private var index by mutableIntStateOf(0)
 

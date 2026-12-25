@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -49,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +65,7 @@ import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.DiceMode
 import ovejasyladrillos.core.GameConfig
 
-/** Armar una partida contra la compu, eligiendo quién ocupa cada lugar. */
+/** Armar una partida: contra la compu, eligiendo quién ocupa cada lugar, o con amigos, que pasa a la sala. */
 @Composable
 fun NewGameScreen(
     hasSaved: Boolean,
@@ -73,6 +73,13 @@ fun NewGameScreen(
     onTutorial: () -> Unit,
     onSettings: () -> Unit,
     onProfile: () -> Unit,
+    onFriends: () -> Unit,
+    requests: Int,
+    onInvite: (players: Int, GameConfig) -> Unit,
+    /** Vuelve a la partida online, si hay una. */
+    onOnline: (() -> Unit)?,
+    inviteProblem: String?,
+    isInviting: Boolean,
     update: Update?,
     onCloseUpdate: () -> Unit,
     onStart: (GameConfig, List<String>) -> Unit,
@@ -109,6 +116,13 @@ fun NewGameScreen(
             )
             if (hasSaved) MainButton("Seguir la partida", onContinue, color = Ui.Blue)
             MainButton("Tutorial", onTutorial, primary = false, icon = R.drawable.icono_tutorial)
+            Box {
+                IconButton(
+                    R.drawable.icono_jugadores_2,
+                    if (requests == 0) "Abrir tus amigos" else "Abrir tus amigos: $requests para contestar", withClick(onFriends),
+                )
+                if (requests > 0) CountBadge(requests, Modifier.align(Alignment.TopEnd).clearAndSetSemantics {})
+            }
             RulesButton()
             IconButton(R.drawable.icono_ajustes, "Abrir la configuración", withClick(onSettings))
             ProfileFace(
@@ -152,22 +166,22 @@ fun NewGameScreen(
                         1 -> "Falta elegir un rival"
                         else -> "Falta elegir $count rivales"
                     }
-                    if (update == null) {
-                        Text(missing.orEmpty(), Modifier.weight(1f), color = Color.White, fontSize = 16.sp)
-                    } else {
-                        MainButton(
-                            "Actualizar", { updating = true }, Modifier.weight(1f),
-                            color = Ui.Blue, icon = R.drawable.icono_actualizar,
-                        )
+                    if (update != null) {
+                        MainButton("Actualizar", { updating = true }, Modifier.weight(1f), color = Ui.Purple, icon = R.drawable.icono_actualizar)
                     }
+                    // Con amigos los lugares se ocupan en la sala.
                     MainButton(
-                        // El aviso de la versión nueva ocupa el lugar de lo que falta.
-                        if (update != null && missing != null) missing else "Crear partida",
+                        if (onOnline != null) "Partida online" else if (isInviting) "Creando…" else "Con amigos", onOnline ?: { onInvite(players, config) },
+                        Modifier.weight(1f), enabled = !isInviting, color = Ui.Blue, icon = R.drawable.icono_jugadores_2,
+                    )
+                    MainButton(
+                        missing ?: "Contra la compu",
                         { if (hasSaved) confirming = true else start() },
-                        Modifier.widthIn(min = 190.dp),
+                        Modifier.weight(1.2f),
                         enabled = missing == null,
                     )
                 }
+                if (inviteProblem != null) Text(inviteProblem, color = Ui.Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Section("Tablero") {

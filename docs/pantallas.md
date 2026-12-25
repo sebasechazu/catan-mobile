@@ -46,7 +46,7 @@ Inicio / Login (Google o Invitado local)
    - Reglas caseras (switches combinables): **Ladrón amigable** y **Sin ladrón al principio**.
 
 4. **Lobby / invitar amigos**
-   - Ranuras para cada asiento (humano o bot). Para sumar un bot se elige entre los de la compu que quedan libres, igual que al crear partida. Muestra **color asignado + símbolo** (`● ▲ ■ ◆`); si dos amigos chocan en color preferido, permite cambiarlo ahí.
+   - Ranuras para cada asiento (humano o bot). Para sumar un bot se elige entre los de la compu que quedan libres, igual que al crear partida. Muestra el **color asignado** (el símbolo `● ▲ ■ ◆` va con el orden de juego, que se sortea recién al empezar); si dos amigos chocan en color preferido, permite cambiarlo ahí.
    - Botón **Invitar amigo** (notificación en app o push) y **Compartir link** (WhatsApp).
    - Solo el creador ve **Empezar** y **Sacar** a un jugador. Se muestra cuánto falta para que el lobby se cierre (24 h).
    - Botón **Empezar** (cuando todos los humanos aceptaron o se llenó con bots, con al menos 2 humanos). Si nadie aceptó, botón **Jugar contra la compu**, que pasa la partida al celular con la misma configuración.

@@ -50,6 +50,9 @@ import ovejasyladrillos.app.FitText
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.partida.Choice
 import ovejasyladrillos.app.partida.Icon
+import ovejasyladrillos.app.cuenta.Session
+import ovejasyladrillos.app.cuenta.UsernameDialog
+import ovejasyladrillos.app.partida.MainButton
 import ovejasyladrillos.app.partida.Match
 import ovejasyladrillos.app.partida.ScreenBar
 import ovejasyladrillos.app.partida.Section
@@ -60,18 +63,22 @@ import ovejasyladrillos.app.partida.withClick
 import ovejasyladrillos.app.tablero.PieceDesign
 import ovejasyladrillos.app.tablero.playerPalette
 import ovejasyladrillos.app.tablero.preferredColor
+import ovejasyladrillos.core.AccountProgress
 import ovejasyladrillos.core.Achievement
 import ovejasyladrillos.core.Level
 import ovejasyladrillos.core.PlayerHistory
+import ovejasyladrillos.core.PlayerProgress
 import ovejasyladrillos.core.achievements
-import ovejasyladrillos.core.level
 
 private enum class Tab(val label: String) { LOOK("Aspecto"), ACHIEVEMENTS("Logros"), STATS("Estadísticas") }
 
 /** Cómo te ven en la partida y cómo te fue. Cada cambio queda guardado enseguida. */
 @Composable
-internal fun ProfileScreen(profile: Profile, history: PlayerHistory, onClose: () -> Unit) {
+internal fun ProfileScreen(profile: Profile, session: Session, progress: PlayerProgress, onClose: () -> Unit) {
+    val history = progress.history
     var tab by rememberSaveable { mutableStateOf(Tab.LOOK) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
+    val username = (session.status as? Session.Status.Player)?.username
     val won = remember(history) { history.achievements }
     BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize().background(Ui.Bar)) {
@@ -93,13 +100,19 @@ internal fun ProfileScreen(profile: Profile, history: PlayerHistory, onClose: ()
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 ProfileFace(96.dp)
-                Text(Match.HUMAN, color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                LevelBar(history.level)
+                Text(username ?: Match.HUMAN, color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                LevelBar(progress.level)
                 Text(
-                    if (tab != Tab.LOOK) "Cuentan las partidas que terminás en este celular."
-                    else "Jugás como invitado. Tu perfil queda en este celular.",
+                    when {
+                        username != null && progress.pendingXp > 0 -> "Te faltan acreditar ${progress.pendingXp} XP. Contra la compu entran hasta ${AccountProgress.DAILY_XP} por día."
+                        tab != Tab.LOOK && username != null -> "Cuentan todas las partidas de tu cuenta."
+                        tab != Tab.LOOK -> "Cuentan las partidas que terminás en este celular."
+                        username != null -> "Tu avatar, tu color y tus piezas quedan en este celular."
+                        else -> "Jugás como invitado. Tu perfil queda en este celular."
+                    },
                     color = Ui.Faded, fontSize = 14.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
                 )
+                if (username != null && tab == Tab.LOOK) MainButton("Cambiar nombre", { renaming = true }, primary = false)
             }
             Column(Modifier.weight(2.4f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (tab) {
@@ -110,6 +123,7 @@ internal fun ProfileScreen(profile: Profile, history: PlayerHistory, onClose: ()
             }
         }
     }
+    if (renaming) UsernameDialog(session, username, onClose = { renaming = false }, onDone = { renaming = false })
 }
 
 /** El nivel y cuánto falta para el próximo. */
@@ -240,6 +254,7 @@ private fun Stats(history: PlayerHistory) {
     Section("Partidas") {
         Tiles(
             "Terminadas" to history.games.size,
+            "Online" to history.games.count { it.online },
             "Ganadas" to history.wins,
             "Ganadas en duelo" to history.games.count { it.won && it.playerCount == 2 },
             "Mejor puntaje" to history.bestPoints,

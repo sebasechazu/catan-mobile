@@ -22,7 +22,7 @@ class MatchTest {
     private val rivals = listOf("Turco", "Yorch", "Gushtavo")
 
     /** Juega con la compu también en el lugar de la persona, y revisa que la pantalla ofrezca cada lugar que usa. */
-    private fun Match.playOut(onStep: (Match) -> Unit = {}) {
+    private fun LocalMatch.playOut(onStep: (LocalMatch) -> Unit = {}) {
         repeat(20_000) {
             if (view.winner != null) return
             val command = nextCommand() ?: assertNotNull(Bot.nextCommand(view), "Nadie juega en ${view.phase}")
@@ -62,7 +62,7 @@ class MatchTest {
         for (seed in 0L until 20L) {
             val names = rivals.take(3 - (seed % 3).toInt())
             val config = GameConfig(friendlyRobber = seed / 2 % 2 == 1L, delayedRobber = seed / 4 % 2 == 1L)
-            val match = Match.start(config, names, seed)
+            val match = LocalMatch.start(config, names, seed)
             assertEquals(names.toSet(), match.rivals.toSet())
             assertNull(match.finalPoints)
             match.playOut()
@@ -74,7 +74,7 @@ class MatchTest {
     fun `en Duelo en la isla se guardan las dos tiradas del turno y lo que saco la persona`() {
         var twoRolls = 0
         var forced = 0
-        for (seed in 0L until 20L) Match.start(GameConfig(), rivals.take(1), seed).playOut { match ->
+        for (seed in 0L until 20L) LocalMatch.start(GameConfig(), rivals.take(1), seed).playOut { match ->
             val view = match.view
             if (view.hasRolled) {
                 assertEquals(2, match.rolls.size)
@@ -97,11 +97,11 @@ class MatchTest {
 
     @Test
     fun `guardada y retomada sigue igual`() {
-        val whole = Match.start(GameConfig(), rivals, 7)
+        val whole = LocalMatch.start(GameConfig(), rivals, 7)
         // La misma partida: cada una nueva tiene su propio identificador.
-        var resumed = Match.fromJson(whole.toJson())
+        var resumed = LocalMatch.fromJson(whole.toJson())
         whole.playOut {
-            resumed = Match.fromJson(resumed.toJson())
+            resumed = LocalMatch.fromJson(resumed.toJson())
             assertNull(resumed.play(resumed.nextCommand() ?: assertNotNull(Bot.nextCommand(resumed.view))))
             assertEquals(it.view, resumed.view)
         }
@@ -112,7 +112,7 @@ class MatchTest {
     fun `la compu espera a que la persona conteste, y lo que no se puede pagar se rechaza solo`() {
         var waited = 0
         var rejected = 0
-        for (seed in 0L until 20L) Match.start(GameConfig(), rivals, seed).playOut { match ->
+        for (seed in 0L until 20L) LocalMatch.start(GameConfig(), rivals, seed).playOut { match ->
             val view = match.view
             val thread = view.tradeOffer?.threads?.get(match.human)?.takeIf { !it.waitingForActive } ?: return@playOut
             if (view.activePlayer == match.human) return@playOut
@@ -141,7 +141,7 @@ class MatchTest {
 
     @Test
     fun `fuera de su turno no hay lugares para tocar`() {
-        val match = Match.start(GameConfig(), rivals, 3)
+        val match = LocalMatch.start(GameConfig(), rivals, 3)
         match.playOut {
             if (it.view.activePlayer != it.human) assertTrue(it.view.spots(building = true).isEmpty())
             if (it.view.phase == Phase.Turn) assertTrue(it.view.spots(building = false).isEmpty())
@@ -151,7 +151,7 @@ class MatchTest {
     @Test
     fun `cada jugada suena con lo suyo, en orden y sin repetir`() {
         val heard = HashSet<Sound>()
-        for (seed in 0L until 10L) Match.start(GameConfig(), rivals, seed).playOut { match ->
+        for (seed in 0L until 10L) LocalMatch.start(GameConfig(), rivals, seed).playOut { match ->
             assertEquals(match.lastSounds.distinct(), match.lastSounds)
             heard += match.lastSounds
         }
@@ -162,14 +162,14 @@ class MatchTest {
 
     @Test
     fun `el resultado cuenta lo mismo aunque la partida se corte y se retome`() {
-        var match = Match.start(GameConfig(), rivals, 5)
-        val whole = Match.fromJson(match.toJson())
+        var match = LocalMatch.start(GameConfig(), rivals, 5)
+        val whole = LocalMatch.fromJson(match.toJson())
         whole.playOut()
         repeat(20_000) {
             if (match.view.winner != null) return@repeat
             assertNull(match.result)
             assertNull(match.facts)
-            match = Match.fromJson(match.toJson())
+            match = LocalMatch.fromJson(match.toJson())
             assertNull(match.play(match.nextCommand() ?: assertNotNull(Bot.nextCommand(match.view))))
         }
         val result = assertNotNull(match.result)
@@ -184,8 +184,8 @@ class MatchTest {
 
     @Test
     fun `una partida guardada antes de las estadisticas se puede seguir`() {
-        val old = SavedGame.fromJson(Match.start(GameConfig(), rivals, 1).toJson()).copy(id = null, stats = null)
-        val match = Match.fromJson(old.toJson())
+        val old = SavedGame.fromJson(LocalMatch.start(GameConfig(), rivals, 1).toJson()).copy(id = null, stats = null)
+        val match = LocalMatch.fromJson(old.toJson())
         match.playOut()
         assertNotNull(match.result)
     }

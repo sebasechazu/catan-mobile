@@ -33,6 +33,9 @@ fun ResourceCounts.describe(): String =
 private val Int.tokens: String
     get() = if (this == 1) "1 ficha" else "$this fichas"
 
+private val Resource?.oneCard: String
+    get() = if (this == null) "una carta" else "1 $label"
+
 /** El evento contado para [human], sin nada que no pueda saber. [active] es el dueño del turno en que pasó. */
 fun GameEvent.describe(names: List<String>, human: Int, active: Int): LogLine? {
     fun line(player: Int, you: String, other: String) =
@@ -59,15 +62,15 @@ fun GameEvent.describe(names: List<String>, human: Int, active: Int): LogLine? {
         is GameEvent.CardsDiscarded -> line(player, "Descartaste ${cards.describe()}", "descartó ${cards.total} cartas")
         is GameEvent.RobberMoved -> line(player, "Moviste al ladrón", "movió al ladrón")
         is GameEvent.CardStolen -> when (human) {
-            thief -> LogLine(thief, "Le robaste 1 ${resource.label} a ${names[victim]}")
-            victim -> LogLine(thief, "${names[thief]} te robó 1 ${resource.label}")
+            thief -> LogLine(thief, "Le robaste ${resource.oneCard} a ${names[victim]}")
+            victim -> LogLine(thief, "${names[thief]} te robó ${resource.oneCard}")
             else -> LogLine(thief, "${names[thief]} le robó una carta a ${names[victim]}")
         }
         is GameEvent.SettlementBuilt -> line(player, "Pusiste un poblado", "puso un poblado")
         is GameEvent.CityBuilt -> line(player, "Hiciste una ciudad", "hizo una ciudad")
         is GameEvent.RoadBuilt -> line(player, "Pusiste un camino", "puso un camino")
         is GameEvent.DevCardBought ->
-            line(player, "Compraste una carta: ${card.label}", "compró una carta de desarrollo")
+            line(player, "Compraste una carta: ${card?.label}", "compró una carta de desarrollo")
         is GameEvent.DevCardPlayed -> line(player, "Jugaste ${card.label}", "jugó ${card.label}")
         is GameEvent.YearOfPlentyTaken -> line(player, "Tomaste ${cards.describe()}", "tomó ${cards.describe()}")
         is GameEvent.MonopolyTaken -> {
@@ -112,14 +115,20 @@ fun GameEvent.describe(names: List<String>, human: Int, active: Int): LogLine? {
         is GameEvent.NeutralRoadPlaced -> line(player, "Le pusiste un camino a un neutral", "le puso un camino a un neutral")
         is GameEvent.TokensGained -> line(player, "Ganaste ${count.tokens}", "ganó ${count.tokens}")
         is GameEvent.TokensPaid -> line(player, "Pagaste ${count.tokens}", "pagó ${count.tokens}")
-        // De a dos, los dos participan y saben qué cartas son.
-        is GameEvent.ForcedTradeTaken -> line(
-            player,
-            "Le sacaste ${cards.describe().ifEmpty { "0 cartas" }} a ${names[rival]}",
-            "te sacó ${cards.describe().ifEmpty { "0 cartas" }}",
-        )
-        is GameEvent.ForcedTradeGiven -> line(player, "Le diste ${cards.describe()} a ${names[rival]}", "te dio ${cards.describe()}")
+        // De a dos, los dos participan y saben qué cartas son. Sin cartas, es lo que ve un espectador.
+        is GameEvent.ForcedTradeTaken -> cards?.describe()?.ifEmpty { "0 cartas" }.let { what ->
+            if (what == null) line(player, "", "le sacó cartas a ${names[rival]}")
+            else line(player, "Le sacaste $what a ${names[rival]}", "te sacó $what")
+        }
+        is GameEvent.ForcedTradeGiven -> cards?.describe().let { what ->
+            if (what == null) line(player, "", "le dio cartas a ${names[rival]}")
+            else line(player, "Le diste $what a ${names[rival]}", "te dio $what")
+        }
         is GameEvent.KnightDiscarded -> line(player, "Descartaste un Caballero", "descartó un Caballero")
+        is GameEvent.TurnExpired -> line(player, "Se te terminó el tiempo", "se quedó sin tiempo")
+        is GameEvent.PlayerReplaced ->
+            LogLine(player, if (abandoned) "${names[player]} abandonó: sigue la compu" else "${names[player]} no volvió: sigue la compu")
+        is GameEvent.CardLost -> line(player, "Perdiste 1 ${resource.label}", "perdió 1 ${resource.label}")
         is GameEvent.GameWon -> line(winner, "¡Ganaste la partida!", "ganó la partida")
     }
 }

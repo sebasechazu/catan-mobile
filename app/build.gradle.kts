@@ -1,12 +1,17 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.firebase.crashlytics) apply false
 }
 
+// Con -Pemuladores=true sale una app aparte, que se instala al lado de la publicada y usa el servidor y las cuentas
+// de la computadora (docs/arquitectura.md).
+val usesEmulators = providers.gradleProperty("emuladores").orNull == "true"
+
 // google-services.json no está en el repositorio. Sin él la app compila igual, pero no informa los cierres.
-if (file("google-services.json").exists()) {
+if (!usesEmulators && file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
 }
@@ -25,6 +30,9 @@ android {
         // Dónde está latest.json. Vacía, la app no busca versiones nuevas.
         val latestUrl = providers.gradleProperty("latestUrl").getOrElse("")
         buildConfigField("String", "LATEST_URL", "\"$latestUrl\"")
+        manifestPlaceholders["nombre"] = "@string/app_name"
+        buildConfigField("boolean", "EMULATORS", "false")
+        buildConfigField("String", "SERVER_URL", "\"https://servidor-4ikjcxovwa-uc.a.run.app\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
@@ -40,6 +48,15 @@ android {
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
 
+    if (usesEmulators) {
+        buildTypes.getByName("debug") {
+            applicationIdSuffix = ".prueba"
+            manifestPlaceholders["nombre"] = "Ovejas prueba"
+            buildConfigField("boolean", "EMULATORS", "true")
+            buildConfigField("String", "SERVER_URL", "\"http://localhost:8080\"")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -51,6 +68,8 @@ android {
     }
 
     testOptions {
+        // El registro de Android no existe en la computadora.
+        unitTests.isReturnDefaultValues = true
         unitTests.all { it.useJUnitPlatform() }
     }
 }
@@ -64,6 +83,12 @@ dependencies {
     implementation(libs.sceneview)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.database)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
 
     testImplementation(libs.junit.jupiter)
     testImplementation(kotlin("test-junit5"))

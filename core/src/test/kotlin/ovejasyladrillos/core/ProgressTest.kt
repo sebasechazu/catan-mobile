@@ -24,6 +24,12 @@ class ProgressTest {
     }
 
     @Test
+    fun `O18 online da 25 mas`() {
+        assertEquals(75, game().copy(online = true).xp)
+        assertEquals(125, game(won = true).copy(online = true).xp)
+    }
+
+    @Test
     fun `cada nivel cuesta 100 mas que el anterior`() {
         assertEquals(Level(1, 0, 100), Level.of(0))
         assertEquals(Level(1, 99, 100), Level.of(99))

@@ -8,14 +8,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Una versión más nueva que la instalada, para bajar desde el navegador. */
-data class Update(val name: String, val notes: String, val apkUrl: String) {
+data class Update(val name: String, val notes: String, val apkUrl: String, val protocol: Int) {
     companion object {
         /** Lo que dice latest.json, si es más nuevo que [installed]. */
         fun from(latest: String, installed: Int): Update? {
             val fields = Json.parseToJsonElement(latest).jsonObject
             fun text(name: String) = fields.getValue(name).jsonPrimitive.content
             if (fields.getValue("versionCode").jsonPrimitive.int <= installed) return null
-            return Update(text("appVersion"), text("notas"), text("apkUrl")).takeIf { it.apkUrl.startsWith("https://") }
+            return Update(text("appVersion"), text("notas"), text("apkUrl"), fields.getValue("protocolVersion").jsonPrimitive.int).takeIf { it.apkUrl.startsWith("https://") }
         }
 
         /** Consulta [url]. Si no se puede leer, es como si no hubiera nada nuevo: la app abre igual. */
@@ -35,6 +35,9 @@ data class Update(val name: String, val notes: String, val apkUrl: String) {
                 connection.disconnect()
             }
         }
+
+        /** Para cuando hace falta actualizar y no se pudo leer cuál es la nueva. */
+        const val DOWNLOADS = "https://github.com/sebasechazu/ovejas-y-ladrillos/releases/latest"
 
         private const val TIMEOUT = 5_000
     }

@@ -1,5 +1,6 @@
 package ovejasyladrillos.app
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -12,59 +13,196 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ovejasyladrillos.app.ajustes.Settings
 import ovejasyladrillos.app.ajustes.SettingsScreen
+import ovejasyladrillos.app.amigos.Friends
+import ovejasyladrillos.app.amigos.FriendsApi
+import ovejasyladrillos.app.amigos.FriendsScreen
+import ovejasyladrillos.app.cuenta.ProgressApi
+import ovejasyladrillos.app.cuenta.GoogleButton
+import ovejasyladrillos.app.cuenta.LoginScreen
+import ovejasyladrillos.app.cuenta.ServerClock
+import ovejasyladrillos.app.cuenta.Session
+import ovejasyladrillos.app.cuenta.UsernameDialog
+import ovejasyladrillos.app.enlace.AppLink
+import ovejasyladrillos.app.enlace.LinkDialog
 import ovejasyladrillos.app.partida.GameScreen
 import ovejasyladrillos.app.partida.LocalSounds
-import ovejasyladrillos.app.partida.Match
+import ovejasyladrillos.app.partida.LocalMatch
 import ovejasyladrillos.app.partida.NewGameScreen
+import ovejasyladrillos.app.partida.OnlineGameScreen
+import ovejasyladrillos.app.partida.PlayApi
 import ovejasyladrillos.app.partida.SavedMatch
 import ovejasyladrillos.app.partida.Sounds
+import ovejasyladrillos.app.partida.TwoMatches
+import ovejasyladrillos.app.partida.TwoMatchesDialog
+import ovejasyladrillos.app.perfil.AccountHistory
 import ovejasyladrillos.app.perfil.Profile
 import ovejasyladrillos.app.perfil.ProfileScreen
 import ovejasyladrillos.app.perfil.SavedHistory
+import ovejasyladrillos.app.perfil.newsFrom
 import ovejasyladrillos.app.reglamento.LocalOpenRules
 import ovejasyladrillos.app.reglamento.RulebookScreen
+import ovejasyladrillos.app.sala.FirestoreFeed
+import ovejasyladrillos.app.sala.InvitationDialog
+import ovejasyladrillos.app.sala.Lobbies
+import ovejasyladrillos.app.sala.LobbyApi
+import ovejasyladrillos.app.sala.LobbyScreen
+import ovejasyladrillos.app.sala.PresenceFeed
 import ovejasyladrillos.app.tutorial.Lesson
+import ovejasyladrillos.app.version.OnlineGate
+import ovejasyladrillos.app.version.OutdatedDialog
 import ovejasyladrillos.app.version.Update
+import ovejasyladrillos.core.LobbyAction
+import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PlayerLook
+import ovejasyladrillos.core.PlayerProgress
 
 @Composable
-fun App(settings: Settings, profile: Profile) {
+fun App(settings: Settings, profile: Profile, session: Session, progressApi: ProgressApi, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock, gate: OnlineGate, link: AppLink?, onLinkDone: () -> Unit) {
     val context = LocalContext.current
     val folder = context.filesDir
     val scope = rememberCoroutineScope()
     val sounds = remember { Sounds(context.applicationContext, settings, scope) }
     DisposableEffect(sounds) { onDispose(sounds::release) }
-    val saved = remember { SavedMatch(folder) }
     val history = remember { SavedHistory(folder) }
-    var pending by remember { mutableStateOf<Match?>(null) }
-    var playing by remember { mutableStateOf<Match?>(null) }
-    LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) { history.load() }
-        pending = withContext(Dispatchers.IO) { saved.load() }
-    }
+    var pending by remember { mutableStateOf<LocalMatch?>(null) }
+    var playing by remember { mutableStateOf<LocalMatch?>(null) }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { history.load() } }
 
     var update by remember { mutableStateOf<Update?>(null) }
+    // Sigue acá aunque se cierre el aviso: hace falta para jugar online.
+    var newest by remember { mutableStateOf<Update?>(null) }
     LaunchedEffect(Unit) {
-        update = withContext(Dispatchers.IO) { Update.find(BuildConfig.LATEST_URL, BuildConfig.VERSION_CODE) }
+        val latest = withContext(Dispatchers.IO) { Update.find(BuildConfig.LATEST_URL, BuildConfig.VERSION_CODE) }
+        update = latest
+        gate.check(latest)
+        newest = latest
     }
 
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
 
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var profileOpen by rememberSaveable { mutableStateOf(false) }
+    var friendsOpen by rememberSaveable { mutableStateOf(false) }
+    // Una lista nueva por cada vez que se entra. Se trae al abrir la app o volver a ella, para avisar si hay solicitudes.
+    val hasAccount = session.status is Session.Status.Player
+    val friends = remember(hasAccount) { if (hasAccount) Friends(friendsApi, session::token) else null }
+    LaunchedEffect(friends) { friends?.load() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { scope.launch { friends?.load() } }
+    val lobbies = remember(hasAccount) { if (hasAccount && feed != null) Lobbies(lobbyApi, feed, canStart = gate::allows, token = session::token) else null }
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(lobbies) {
+        val uid = session.uid
+        // Solo mientras la app está a la vista.
+        if (lobbies != null && uid != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { lobbies.listen(uid) }
+    }
+    // El progreso de la cuenta. Lo que se jugó sin cuenta pasa a ella al entrar.
+    val account = remember(hasAccount) { session.uid?.takeIf { hasAccount }?.let { AccountHistory(folder, it) } }
+    // La partida contra la compu de esta cuenta, o la de quien juega sin cuenta.
+    val guestSaved = remember { SavedMatch(folder) }
+    val saved = remember(account) { session.uid?.takeIf { account != null }?.let { SavedMatch(folder, it) } ?: guestSaved }
+    var loaded by remember { mutableStateOf<SavedMatch?>(null) }
+    var twoMatches by remember { mutableStateOf<TwoMatches?>(null) }
+    LaunchedEffect(saved, playing == null) {
+        // Si se entra con una cuenta en medio de una partida, se espera a que salga.
+        if (playing != null || loaded === saved) return@LaunchedEffect
+        pending = null
+        twoMatches = null
+        val (match, two) = withContext(Dispatchers.IO) {
+            val two = if (saved === guestSaved) null else saved.takeFrom(guestSaved)
+            saved.load().takeIf { two == null } to two
+        }
+        pending = match
+        twoMatches = two
+        loaded = saved
+    }
+    // Dónde se guarda la partida abierta: sigue ahí aunque en el medio se entre con una cuenta.
+    val playingSaved = remember(playing) { saved }
+    val leaveMatch = {
+        if (playingSaved === saved) pending = playing?.takeIf { it.view.winner == null }
+        playing = null
+    }
+    val sync: suspend () -> Unit = {
+        try {
+            val token = session.token()
+            withContext(Dispatchers.IO) { account?.sync(history) { progressApi.sync(token, it) } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Perfil", "No se pudo sincronizar el progreso", e)
+        }
+    }
+    LaunchedEffect(account) { withContext(Dispatchers.IO) { account?.load() } }
+    LaunchedEffect(account, account?.unsent, profileOpen) { if (account != null) sync() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (account != null) scope.launch { sync() } }
+    val progress = account?.progress(history.history) ?: PlayerProgress(history.history)
+    val look = { PlayerLook(profile.color, profile.avatar.name) }
     var lesson by remember { mutableStateOf<Lesson?>(null) }
+
+    // La partida online abierta. Se abre sola cuando empieza la sala en la que se está.
+    var onlineId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(lobbies?.started) {
+        onlineId = lobbies?.started?.id ?: return@LaunchedEffect
+        lobbies.clearStarted()
+    }
 
     val match = playing
     val learning = lesson
+    val lobby = lobbies?.current
+    val online = onlineId
+    val uid = session.uid
     CompositionLocalProvider(LocalSounds provides sounds, LocalOpenRules provides { rulesOpen = true }) {
         if (learning != null) {
             // No toca la partida guardada.
             GameScreen(learning.match, saved = null, isPaused = rulesOpen || settingsOpen, onLeave = { lesson = null }, onSettings = { settingsOpen = true }, lesson = learning)
+        } else if (match == null && online != null && lobbies != null && feed != null && uid != null) {
+            key(online) {
+                OnlineGameScreen(
+                    id = online,
+                    uid = uid,
+                    feed = feed,
+                    presence = presence,
+                    clock = clock,
+                    send = { request -> session.token().let { token -> withContext(Dispatchers.IO) { playApi.play(token, online, request) } } },
+                    quit = { session.token().let { token -> withContext(Dispatchers.IO) { playApi.abandon(token, online) } } },
+                    onMissing = { lobbies.finish(online, LobbyAction.Start) },
+                    rematchNote = lobbies.problem ?: lobbies.rematchHost(online)?.let { "$it quiere la revancha" },
+                    onRematch = {
+                        scope.launch {
+                            if (!lobbies.rematch(online)) return@launch
+                            onlineId = null
+                            lobbies.finish(online, LobbyAction.Leave)
+                        }
+                    },
+                    onFinish = { account?.add(it) },
+                    news = remember(progress, online) { progress.newsFrom(online) },
+                    isPaused = rulesOpen || settingsOpen,
+                    onSettings = { settingsOpen = true },
+                    onLeave = { isOver ->
+                        onlineId = null
+                        if (isOver) scope.launch { lobbies.finish(online, LobbyAction.Leave) }
+                    },
+                )
+            }
         } else if (profileOpen) {
-            ProfileScreen(profile, history.history) { profileOpen = false }
+            ProfileScreen(profile, session, progress) { profileOpen = false }
+        } else if (match == null && lobby != null) {
+            LobbyScreen(lobby, lobbies!!, friends, presence, clock, hasSaved = pending != null || twoMatches != null, onAlone = { rivals ->
+                scope.launch { if (lobbies.act(lobby, LobbyAction.Leave)) playing = LocalMatch.start(lobby.config, rivals) }
+            })
+        } else if (friendsOpen) {
+            FriendsScreen(friends, session.problem, signIn = { GoogleButton(session) }) { friendsOpen = false }
+        } else if (match == null && (session.status == Session.Status.New || session.status == Session.Status.ChoosingName)) {
+            LoginScreen(session, update, onCloseUpdate = { update = null })
         } else if (match == null) {
             NewGameScreen(
                 hasSaved = pending != null,
@@ -72,29 +210,84 @@ fun App(settings: Settings, profile: Profile) {
                 onTutorial = { lesson = Lesson() },
                 onSettings = { settingsOpen = true },
                 onProfile = { profileOpen = true },
+                onFriends = { friendsOpen = true },
+                requests = friends?.list?.received?.size ?: 0,
+                // Sin cuenta, la pantalla de amigos ofrece entrar.
+                onInvite = { players, config ->
+                    if (lobbies == null) friendsOpen = true
+                    else scope.launch { lobbies.create(NewLobby(players, config, look())) }
+                },
+                onOnline = lobbies?.playing?.let { game -> { onlineId = game.id } },
+                inviteProblem = lobbies?.problem,
+                isInviting = lobbies?.isBusy == true,
                 update = update,
                 onCloseUpdate = { update = null },
-                onStart = { config, rivals -> playing = Match.start(config, rivals) },
+                onStart = { config, rivals -> playing = LocalMatch.start(config, rivals) },
             )
         } else {
             key(match) {
                 GameScreen(
                     match = match,
-                    saved = saved,
+                    saved = playingSaved,
                     isPaused = rulesOpen || settingsOpen,
                     onSettings = { settingsOpen = true },
-                    onLeave = {
-                        pending = match.takeIf { it.view.winner == null }
-                        playing = null
-                    },
-                    onFinish = history::add,
-                    news = history.news?.takeIf { it.gameId == match.id },
-                    onRematch = { playing = Match.start(match.config, match.rivals) },
+                    onLeave = leaveMatch,
+                    onFinish = { if (account != null) account.add(it) else history.add(it) },
+                    news = remember(progress, match) { progress.newsFrom(match.id) },
+                    onRematch = { playing = LocalMatch.start(match.config, match.rivals) },
                 )
             }
         }
+        val two = twoMatches
+        val isAtHome = link == null && lobby == null && match == null && learning == null && online == null
+        // Contesta también con "atrás", y lo que no se elige se borra: nunca tapada por otra pantalla.
+        val isCovered = settingsOpen || rulesOpen || profileOpen || friendsOpen || session.status !is Session.Status.Player
+        if (two != null && isAtHome && !isCovered) TwoMatchesDialog(two) { isGuest ->
+            twoMatches = null
+            pending = if (isGuest) two.guest else two.account
+            scope.launch(Dispatchers.IO) { saved.keep(guestSaved, isGuest) }
+        }
+        // En medio de una partida contra la compu no interrumpe: aparece al salir.
+        val invitation = lobbies?.invitation
+        if (invitation != null && two == null && isAtHome) {
+            InvitationDialog(
+                invitation, lobbies,
+                onAnswer = { scope.launch { lobbies.act(invitation, it) } },
+                onJoin = { scope.launch { lobbies.act(invitation, LobbyAction.Join(look())) } },
+            )
+        }
+        if (link != null && session.status != Session.Status.ChoosingName) {
+            LinkDialog(
+                link, lobbies, friends, look,
+                signIn = { GoogleButton(session) },
+                problem = session.problem,
+                onOpen = { room ->
+                    // La partida contra la compu queda guardada.
+                    if (playing != null) leaveMatch()
+                    lesson = null
+                    profileOpen = false
+                    friendsOpen = false
+                    if (room.hasStarted) onlineId = room.id
+                    onLinkDone()
+                },
+                onClose = onLinkDone,
+            )
+        }
         // Se abren por encima de todo: la partida queda como estaba.
-        if (settingsOpen) SettingsScreen(settings) { settingsOpen = false }
+        if (settingsOpen) SettingsScreen(settings, session, hasUnsent = account != null && (account.unsent.isNotEmpty() || history.history.games.isNotEmpty()), onDelete = {
+            val old = account
+            session.delete().also {
+                if (it) withContext(Dispatchers.IO) {
+                    old?.delete()
+                    if (old != null) saved.delete()
+                }
+            }
+        }, isPlaying = match != null || learning != null || online != null) { settingsOpen = false }
         if (rulesOpen) RulebookScreen { rulesOpen = false }
+        // En medio de una partida no interrumpe: espera a que salga.
+        if (gate.isAsking && match == null && learning == null) OutdatedDialog(newest, gate::close)
+        if (session.status == Session.Status.ChoosingName) {
+            UsernameDialog(session, current = null, onClose = { scope.launch { session.signOut() } })
+        }
     }
 }

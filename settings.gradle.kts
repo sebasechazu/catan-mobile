@@ -18,3 +18,4 @@ rootProject.name = "ovejas-y-ladrillos"
 
 include(":app")
 include(":core")
+include(":server")

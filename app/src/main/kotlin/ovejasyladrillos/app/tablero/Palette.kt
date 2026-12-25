@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.Terrain
 
 /** Un color para elegir, con el nombre con el que se lo conoce. */
@@ -45,6 +46,9 @@ enum class PlayerPalette(val label: String, val choices: List<PlayerColor>) {
         return (others.take(seat) + preferred + others.drop(seat)).map { choices[it].color }
     }
 
+    /** Los que se eligieron en la sala. Los neutrales llevan los primeros que quedan. */
+    fun online(chosen: List<Int>): List<Color> = (chosen + (choices.indices - chosen.toSet())).take(SEATS).map { choices[it].color }
+
     companion object {
         const val COLORS = 6
         private const val SEATS = 4
@@ -60,9 +64,12 @@ internal var preferredColor by mutableIntStateOf(0)
 /** Dónde se sienta la persona en la partida que está en pantalla. */
 internal var humanSeat by mutableIntStateOf(0)
 
+/** Quién es cada uno en la partida online que está en pantalla. En las demás, nada. */
+internal var tableSeats by mutableStateOf<List<LobbySeat>?>(null)
+
 /** El color de cada jugador, en el orden en que se sientan. */
 val PLAYER_COLORS: List<Color>
-    get() = playerPalette.bySeat(preferredColor, humanSeat)
+    get() = tableSeats?.let { playerPalette.online(it.map { seat -> seat.color }) } ?: playerPalette.bySeat(preferredColor, humanSeat)
 
 internal object Palette {
     val SEA = Color(0xFF1C86C9)

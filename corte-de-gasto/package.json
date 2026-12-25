@@ -1,0 +1,9 @@
+{
+  "name": "corte-de-gasto",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "scripts": { "test": "node --test" },
+  "engines": { "node": "24" },
+  "dependencies": { "@google-cloud/functions-framework": "5.0.5" }
+}

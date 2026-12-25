@@ -1,11 +1,42 @@
 {
   "hosting": {
     "public": "hosting/public",
+    "rewrites": [
+      { "source": "/sala/**", "destination": "/invitacion.html" },
+      { "source": "/amigo/**", "destination": "/invitacion.html" }
+    ],
     "headers": [
       {
         "source": "/latest.json",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
       }
     ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "database": {
+    "rules": "database.rules.json"
+  },
+  "emulators": {
+    "hosting": {
+      "port": 5000
+    },
+    "database": {
+      "port": 9000
+    },
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8085
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
   }
 }

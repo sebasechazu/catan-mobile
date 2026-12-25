@@ -1,9 +1,13 @@
 package ovejasyladrillos.core
 
+import kotlinx.serialization.Serializable
+
 /** Los que más hicieron algo, con cuánto. Son varios si empataron. */
+@Serializable
 public data class Leaders(val players: List<Int>, val count: Int)
 
 /** Los datos curiosos de una partida, para mostrar al terminar. */
+@Serializable
 public data class GameFacts(
     /** Cuántas veces salió cada suma, de 2 a 12. */
     val rolls: Map<Int, Int>,

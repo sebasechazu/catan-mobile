@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- El link es de quien lo recibe: que no quede en buscadores ni viaje a otros sitios. -->
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta property="og:title" content="Ovejas y Ladrillos">
+  <meta property="og:description" content="Te invitaron a jugar. Abrí el link desde tu celular.">
+  <meta property="og:image" content="https://ovejas-y-ladrillos.web.app/icono.png">
+  <title>Ovejas y Ladrillos</title>
+  <link rel="icon" href="/icono.png">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      background: #0b1226; color: #fff; font: 18px/1.45 system-ui, sans-serif; text-align: center; }
+    main { max-width: 440px; }
+    img { width: 112px; height: 112px; border-radius: 24px; }
+    h1 { color: #fbbf24; margin: 14px 0 6px; font-size: 30px; }
+    a { display: block; margin: 14px 0; padding: 15px; border-radius: 14px; font-weight: 800; text-decoration: none; }
+    .abrir { background: #fbbf24; color: #0b1226; }
+    .bajar { background: #1e293b; color: #fff; border: 1px solid #475569; }
+    small { color: #cbd5e1; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icono.png" alt="">
+    <h1>Ovejas y Ladrillos</h1>
+    <p id="texto">Te invitaron a jugar.</p>
+    <a class="abrir" id="abrir" href="#">Abrir en el juego</a>
+    <a class="bajar" href="https://github.com/sebasechazu/ovejas-y-ladrillos/releases">Descargar el juego</a>
+    <small>Es gratis y para celulares con Android. Si recién lo instalás, volvé a tocar el link que te mandaron.</small>
+  </main>
+  <script>
+    const parts = location.pathname.match(/^\/(sala|amigo)\/([A-Za-z0-9]{8,64})\/?$/);
+    const open = document.getElementById("abrir");
+    if (parts) {
+      document.getElementById("texto").textContent =
+        parts[1] === "sala" ? "Te invitaron a una partida." : "Alguien quiere sumarte como amigo.";
+      open.href = "intent://" + location.host + parts[0] + "#Intent;scheme=https;package=com.ovejasyladrillos;end";
+    } else {
+      open.remove();
+    }
+  </script>
+</body>
+</html>

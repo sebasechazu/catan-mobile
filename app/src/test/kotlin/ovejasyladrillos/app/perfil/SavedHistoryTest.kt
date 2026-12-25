@@ -9,6 +9,7 @@ import kotlin.test.assertNull
 import ovejasyladrillos.core.Achievement
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.PlayerHistory
+import ovejasyladrillos.core.PlayerProgress
 import ovejasyladrillos.core.PlayerStats
 
 class SavedHistoryTest {
@@ -41,10 +42,9 @@ class SavedHistoryTest {
 
     @Test
     fun `avisa lo nuevo una sola vez`() {
-        val history = SavedHistory(folder)
-        history.add(game)
-        assertEquals(News("a", level = 2, listOf(Achievement.FIRST_COLONY, Achievement.MINIMALIST)), history.news)
-        history.add(game.copy(id = "b", won = false))
-        assertNull(history.news)
+        val first = PlayerProgress(PlayerHistory(listOf(game)))
+        assertEquals(News(level = 2, listOf(Achievement.FIRST_COLONY, Achievement.MINIMALIST)), first.newsFrom("a"))
+        assertNull(PlayerProgress(first.history + game.copy(id = "b", won = false)).newsFrom("b"))
+        assertNull(first.newsFrom("otra"))
     }
 }

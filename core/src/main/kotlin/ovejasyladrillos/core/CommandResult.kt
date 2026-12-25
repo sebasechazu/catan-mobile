@@ -1,5 +1,7 @@
 package ovejasyladrillos.core
 
+import kotlinx.serialization.Serializable
+
 public sealed interface CommandResult {
     public data class Accepted(val state: GameState, val events: List<GameEvent>) : CommandResult
 
@@ -7,9 +9,13 @@ public sealed interface CommandResult {
     public data class Rejected(val reason: RejectReason) : CommandResult
 }
 
+@Serializable
 public enum class RejectReason {
     GAME_OVER,
     UNKNOWN_PLAYER,
+
+    /** Online: la jugada llegó después de que se le venciera el turno. */
+    TIME_OVER,
     NOT_YOUR_TURN,
     WRONG_PHASE,
     MUST_ROLL_FIRST,

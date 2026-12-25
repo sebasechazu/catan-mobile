@@ -108,6 +108,7 @@ import ovejasyladrillos.app.tablero.ROLL_TIME
 import ovejasyladrillos.app.tablero.rememberBoardCameraState
 import ovejasyladrillos.app.perfil.News
 import ovejasyladrillos.app.tablero.humanSeat
+import ovejasyladrillos.app.tablero.tableSeats
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
@@ -134,6 +135,8 @@ private const val AWARD_WAIT = 600L
 private const val SHOWN_LOG = 30
 /** Que se vea la jugada que ganó antes de abrir el final. */
 private const val END_PAUSE = 1_200L
+/** Desde cuándo se avisa que la jugada todavía está en camino. */
+private const val SLOW_TIME = 1_500L
 
 /** Las ventanas que abre la persona. Las que abre el juego (descarte, ofertas, final) salen del estado. */
 private sealed interface Panel {
@@ -141,6 +144,7 @@ private sealed interface Panel {
     data object Cards : Panel
     data object Tokens : Panel
     data object Leave : Panel
+    data object Abandon : Panel
     data class Card(val card: DevCard) : Panel
     data class Victim(val target: BoardTarget, val victims: List<Int>) : Panel
 }
@@ -159,15 +163,25 @@ fun GameScreen(
     isPaused: Boolean,
     onLeave: () -> Unit,
     onSettings: () -> Unit = {},
+    /** Falta si no se puede pedir otra. */
     onRematch: () -> Unit = {},
+    rematchNote: String? = null,
     onFinish: (FinishedGame) -> Unit = {},
     news: News? = null,
     lesson: Lesson? = null,
 ) {
     // Antes de dibujar nada: los colores se reparten según dónde se sienta la persona.
-    remember(match) { humanSeat = match.human }
+    remember(match) {
+        humanSeat = match.human
+    }
     val view = match.view
     val me = view.player
+    val isWatching = view.isWatching
+    val replaced = view.players.map { it.isReplaced }
+    // A quien reemplazó la compu se lo ve con cara de robot.
+    remember(match, replaced) {
+        tableSeats = (match as? OnlineMatch)?.seats?.mapIndexed { i, seat -> if (replaced[i]) seat.copy(isBot = true) else seat }
+    }
     val names = view.players.map { it.id }
     var building by remember { mutableStateOf(false) }
     var cardsOpen by rememberSaveable { mutableStateOf(false) }
@@ -182,7 +196,7 @@ fun GameScreen(
     val paused by rememberUpdatedState(isPaused)
 
     fun play(command: GameCommand) {
-        if (lesson != null && !lesson.allows(command)) return
+        if (match.isBusy || lesson != null && !lesson.allows(command)) return
         // La pantalla solo ofrece jugadas válidas; un rechazo es un toque que llegó tarde.
         if (match.play(command) == null) {
             sounds?.play(match.lastSounds)
@@ -242,7 +256,7 @@ fun GameScreen(
                     }
                     is TableStep.Fly -> next.cards.flightTime()
                     is TableStep.Show -> {
-                        val text = GameEvent.DevCardPlayed(next.player, next.card).describe(names, me, next.player)
+                        val text = GameEvent.DevCardPlayed(next.player, next.card).describe(names, match.self, next.player)
                         cardNotice = text?.let { PlaceNotice(emptyList(), it.text) }
                         SHOW_TIME
                     }
@@ -278,7 +292,7 @@ fun GameScreen(
     }
 
     LaunchedEffect(view.stateVersion) {
-        if (saved == null) return@LaunchedEffect
+        if (saved == null || match !is LocalMatch) return@LaunchedEffect
         val json = if (view.winner == null) match.toJson() else null
         withContext(NonCancellable + Dispatchers.IO) {
             if (json != null) {
@@ -291,6 +305,7 @@ fun GameScreen(
         }
     }
     LaunchedEffect(view.stateVersion) {
+        if (match !is LocalMatch) return@LaunchedEffect
         val command = withContext(Dispatchers.Default) { match.nextCommand() } ?: return@LaunchedEffect
         delay(if (view.tradeOffer != null) ANSWER_PAUSE else MOVE_PAUSE)
         // Que se vea el robo entero, y que lleguen todas las cartas, antes de seguir. En pausa la compu espera.
@@ -298,6 +313,32 @@ fun GameScreen(
         check(match.play(command) == null) { "La compu hizo una jugada inválida: $command" }
         sounds?.play(match.lastSounds)
         lesson?.played(command)
+    }
+
+    // Lo que llega del servidor se muestra de a una jugada, igual que las de la compu.
+    if (match is OnlineMatch) LaunchedEffect(match) {
+        var wasMine = match.view.activePlayer == me
+        while (true) {
+            val next = snapshotFlow { match.next }.filterNotNull().first()
+            snapshotFlow { match.theft?.id == arrived && match.moves?.id == movesDone }.first { it }
+            if (next.active != me) delay(if (match.view.tradeOffer != null) ANSWER_PAUSE else MOVE_PAUSE)
+            match.showNext()
+            sounds?.play(match.lastSounds)
+            val isMine = match.view.activePlayer == me
+            // Se le terminó el tiempo con algo abierto: ya no lo puede usar.
+            if (wasMine && !isMine || next.events.any { it.event == GameEvent.TurnExpired(me) }) {
+                building = false
+                chosen = null
+                if (panel != Panel.Leave) panel = null
+            }
+            wasMine = isMine
+        }
+    }
+    var isSlow by remember { mutableStateOf(false) }
+    LaunchedEffect(match.isBusy) {
+        isSlow = false
+        if (match.isBusy) delay(SLOW_TIME)
+        isSlow = match.isBusy
     }
 
     // El texto del tutorial cambia recién cuando ya se vio la jugada.
@@ -347,8 +388,8 @@ fun GameScreen(
         missedNotice = null
         missed = 0
     }
-    val spots = remember(view, building, isRolling, asked) {
-        if (isRolling) emptyList() else view.spots(building).filter { lesson == null || it == asked?.target }
+    val spots = remember(view, building, isRolling, asked, match.isBusy) {
+        if (isRolling || match.isBusy || isWatching) emptyList() else view.spots(building).filter { lesson == null || it == asked?.target }
     }
     val pieces = remember(view.buildings, view.roads, view.robber) { view.pieces() }
     val neutralOptions = remember(view, chosen) { chosen?.let(view::neutralsAt).orEmpty() }
@@ -359,6 +400,8 @@ fun GameScreen(
     CompositionLocalProvider(LocalLessonPointer provides pointer.takeIf { lesson != null }) { Box(Modifier.fillMaxSize().background(Ui.Bar)) {
         Column(Modifier.fillMaxSize()) {
             val text = when {
+                match.problem != null -> match.problem!!
+                isSlow -> "Enviando la jugada…"
                 isRolling -> "Tirando los dados"
                 shownStep is LessonStep.Read -> "Leé y tocá “Seguir”"
                 else -> prompt(view, names, building, chosen)
@@ -438,6 +481,7 @@ fun GameScreen(
                 ) {
                     val target = shown.chosen
                     when {
+                        isWatching -> WatchingBar { panel = Panel.Leave }
                         target != null -> {
                             // Al confirmar, el lugar ya pasa a ofrecer otra cosa: que no cambie mientras se va.
                             val piece = remember(target) { view.pieceAt(target) }
@@ -458,7 +502,7 @@ fun GameScreen(
                             for (piece in Piece.entries) BuildCost(piece, view.whyNot(piece))
                             MainButton("Cancelar", ifCurrent { building = false }, primary = false)
                         }
-                        else -> Actions(match, isRolling, { play(it) }, ifCurrent { building = true }, { panel = it }, lesson, isPointed = settled && panel == null)
+                        else -> Actions(match, isRolling || match.isBusy, { play(it) }, ifCurrent { building = true }, { panel = it }, lesson, isPointed = settled && panel == null)
                     }
                 }
             }
@@ -466,7 +510,7 @@ fun GameScreen(
         // Los paneles ocupan todo el alto y se abren por encima, sin mover lo de abajo.
         // El detalle de un jugador ocupa el lugar de las pestañas.
         val showTabs = detail == null
-        SidePanel(cardsOpen, showTabs, atStart = true, name = "tus cartas", { cardsOpen = !cardsOpen }, isPointed = (shownStep as? LessonStep.Read)?.showsCards == true && !cardsOpen && panel == null) {
+        if (!isWatching) SidePanel(cardsOpen, showTabs, atStart = true, name = "tus cartas", { cardsOpen = !cardsOpen }, isPointed = (shownStep as? LessonStep.Read)?.showsCards == true && !cardsOpen && panel == null) {
             MyCards(view, view.shownHand(arriving)) { if (lesson == null) panel = Panel.Cards }
         }
         // En el tutorial ese lado es de la explicación.
@@ -476,15 +520,19 @@ fun GameScreen(
         }
 
         val offer = view.tradeOffer
-        val discard = (view.phase as? Phase.Discard)?.pending?.get(me)?.takeIf { !isRolling }
+        val discard = (view.phase as? Phase.Discard)?.pending?.get(me)?.takeIf { !isRolling && !match.isBusy && !isWatching }
         when {
             lesson != null && lesson.step == null -> LessonEnd(onLeave)
-            view.winner != null -> if (showEnd) GameOverDialog(match, names, news, onLeave, onRematch)
-            discard != null -> DiscardDialog(view, names, discard, ::play)
+            view.winner != null -> if (showEnd) GameOverDialog(match, names, news, onLeave, onRematch, rematchNote)
+            match is OnlineMatch && match.isClosed -> GameDialog("La partida se cerró") {
+                Body("No queda nadie jugando.")
+                MainButton("Volver al inicio", onLeave)
+            }
+            discard != null -> DiscardDialog(match, names, discard, ::play)
             // Primero se ve llegar lo que se sacó.
-            view.phase == Phase.ForcedTrade && view.activePlayer == me -> if (pending == null) GiveCardsDialog(match, names, ::play)
+            view.phase == Phase.ForcedTrade && view.activePlayer == me && !isWatching -> if (pending == null) GiveCardsDialog(match, names, ::play)
             offer != null && view.activePlayer != me -> offer.threads[me]?.let { thread ->
-                if (!thread.waitingForActive && view.hand.covers(thread.terms.activeGets)) AnswerDialog(view, names, offer.id, me, thread, match.said, play = ::play)
+                if (!thread.waitingForActive && view.hand.covers(thread.terms.activeGets)) AnswerDialog(view, names, offer.id, me, thread, match.said, clock = { AnswerClock(match) }, play = ::play)
             }
             offer != null -> OwnOfferDialog(view, names, offer, ::play)
             else -> when (val open = panel) {
@@ -505,11 +553,31 @@ fun GameScreen(
                         }
                     }
                 }
-                Panel.Leave -> GameDialog(if (lesson == null) "¿Salir de la partida?" else "¿Salir del tutorial?", onDismiss = { panel = null }) {
-                    Body(if (lesson == null) "Queda guardada y la podés seguir después." else "Lo podés empezar de nuevo cuando quieras.")
+                Panel.Leave -> if (isWatching) GameDialog("¿Dejar de mirar?", onDismiss = { panel = null }) {
+                    Body("Si salís, no vas a poder volver a esta partida.")
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MainButton("Seguir mirando", { panel = null })
+                        MainButton("Salir", onLeave, primary = false)
+                    }
+                } else GameDialog(if (lesson == null) "¿Salir de la partida?" else "¿Salir del tutorial?", onDismiss = { panel = null }) {
+                    Body(if (match is OnlineMatch) "Podés volver, pero el reloj sigue: si se te vencen ${Rules.MAX_MISSED_TURNS} turnos seguidos, sigue la compu." else if (lesson == null) "Queda guardada y la podés seguir después." else "Lo podés empezar de nuevo cuando quieras.")
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         MainButton(if (lesson == null) "Seguir jugando" else "Seguir", { panel = null })
                         MainButton("Salir", onLeave, primary = false)
+                        if (match is OnlineMatch) MainButton("Abandonar", { panel = Panel.Abandon }, color = Ui.Red)
+                    }
+                }
+                Panel.Abandon -> GameDialog("¿Abandonar la partida?", onDismiss = { panel = null }, border = Ui.Red) {
+                    Body("La compu juega en tu lugar hasta el final, y no podés volver a jugarla.")
+                    Body("Podés quedarte mirando, sin ver las cartas de nadie.")
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MainButton("Seguir jugando", { panel = null })
+                        MainButton("Abandonar", {
+                            panel = null
+                            building = false
+                            chosen = null
+                            (match as OnlineMatch).abandon()
+                        }, color = Ui.Red)
                     }
                 }
             }
@@ -523,7 +591,7 @@ private fun prompt(view: PlayerGameView, names: List<String>, building: Boolean,
     val phase = view.phase
     val active = names[view.activePlayer]
     if (phase is Phase.Discard) return "Salió un 7: descartando"
-    if (view.activePlayer != view.player) {
+    if (view.activePlayer != view.player || view.isWatching) {
         return when (phase) {
             is Phase.SetupSettlement, is Phase.SetupRoad -> "$active está eligiendo dónde empezar"
             Phase.MoveRobber -> "$active mueve al ladrón"
@@ -572,6 +640,7 @@ private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: 
             Label("Turno")
             PlayerBadge(view.activePlayer, 20.dp)
             Text(view.players[view.activePlayer].id, color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp)
+            TurnClock(match)
         }
         Text(
             text,
@@ -600,6 +669,13 @@ private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: 
         IconButton(R.drawable.icono_ajustes, "Configuración", onSettings)
         SoundButton()
     }
+}
+
+/** En lugar de los botones, para quien ya no juega. */
+@Composable
+private fun RowScope.WatchingBar(onLeave: () -> Unit) {
+    Body("Estás mirando: la compu juega en tu lugar")
+    MainButton("Dejar de mirar", onLeave, primary = false)
 }
 
 private val PlayerGameView.isMyTurn: Boolean
