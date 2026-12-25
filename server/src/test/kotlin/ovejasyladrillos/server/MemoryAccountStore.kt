@@ -17,4 +17,8 @@ class MemoryAccountStore : AccountStore {
         names[uid] = name
         return true
     }
+
+    override suspend fun delete(uid: String) {
+        names -= uid
+    }
 }

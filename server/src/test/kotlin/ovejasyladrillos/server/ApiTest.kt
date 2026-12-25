@@ -6,6 +6,7 @@ import com.auth0.jwk.SigningKeyNotFoundException
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
@@ -42,6 +43,7 @@ class ApiTest {
     private val store = MemoryGameStore()
     private val accounts = MemoryAccountStore()
     private val bonds = MemoryFriendStore()
+    private val deleted = mutableListOf<String>()
     private val games = GameService(store, SeededRng(1))
 
     private val tasks = CloudAlarmConfig("projects/p/locations/l/queues/q", "tareas@p.iam.gserviceaccount.com", "https://servidor.example")
@@ -70,7 +72,7 @@ class ApiTest {
         .sign(Algorithm.RSA256(null, key.private as RSAPrivateKey))
 
     private fun server(test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), LobbyService(accounts, bonds, MemoryLobbyStore(), games), ProgressService(store), firebaseTokens(project, keys), taskTokens(tasks, keys)) }
+        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), LobbyService(accounts, bonds, MemoryLobbyStore(), games), ProgressService(store), { deleted += it }, firebaseTokens(project, keys), taskTokens(tasks, keys)) }
         games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
         test()
     }
@@ -218,6 +220,19 @@ class ApiTest {
         assertEquals(300, Json.decodeFromString<PlayerProgress>(sync("ana", "{\"guest\":[$many]}").bodyAsText()).history.wins)
         assertEquals("{\"history\":{\"games\":[]},\"pendingXp\":0}", sync("beto", "{}").bodyAsText())
         for (bad in listOf(game("no vale"), game("a").replace("3", "9"), "{}")) assertEquals(HttpStatusCode.BadRequest, sync("ana", "{\"games\":[$bad]}").status)
+    }
+
+    @Test
+    fun `O31 cada uno elimina solo su cuenta`() = server {
+        assertEquals(HttpStatusCode.Unauthorized, client.delete("/me").status)
+        rename("ana", "ana_1")
+        rename("beto", "beto_1")
+        assertEquals(HttpStatusCode.NoContent, client.delete("/me") { bearerAuth(token("ana")) }.status)
+        assertEquals(listOf("ana"), deleted)
+        assertEquals("beto_1", accounts.find("beto").username)
+        assertEquals(HttpStatusCode.NotFound, client.post("/games/g/abandon") { bearerAuth(token("ana")) }.status)
+        // El nombre queda libre.
+        assertEquals(HttpStatusCode.OK, rename("caro", "Ana_1"))
     }
 
     @Test

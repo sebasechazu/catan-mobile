@@ -32,6 +32,10 @@ class FirestoreFriendStore(private val db: Firestore) : FriendStore {
         }
     }
 
+    override suspend fun delete(uid: String) {
+        withContext(Dispatchers.IO) { document(uid).delete().get() }
+    }
+
     private fun DocumentSnapshot.bonds(): Bonds =
         (get("bonds") as? Map<*, *>).orEmpty().entries.associate { (uid, bond) -> uid as String to Bond.valueOf(bond as String) }
 

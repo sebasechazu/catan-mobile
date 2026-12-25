@@ -81,6 +81,18 @@ class Session(private val identity: Identity?, private val api: AccountApi, priv
         status = saved()
     }
 
+    /** Borra la cuenta para siempre. Devuelve si se pudo: si no, sigue adentro y puede probar de nuevo. */
+    suspend fun delete(): Boolean {
+        var isDone = false
+        attempt("No se pudo eliminar la cuenta. Fijate si tenés internet y probá de nuevo.") {
+            val token = checkNotNull(identity).token()
+            withContext(Dispatchers.IO) { api.delete(token) }
+            isDone = true
+        }
+        if (isDone) signOut()
+        return isDone
+    }
+
     fun clearProblem() {
         problem = null
     }

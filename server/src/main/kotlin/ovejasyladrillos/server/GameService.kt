@@ -73,6 +73,23 @@ class GameService(
         Decision(PlayResult.Accepted(version), progress.toChange())
     }
 
+    /** [uid] eliminó su cuenta: en las partidas abiertas la sigue la compu, y en todas deja de figurar su nombre. */
+    suspend fun forget(uid: String) {
+        for (id in store.playedBy(uid)) {
+            change(id) { game ->
+                if (game == null || uid in game.deleted) return@change Decision(Unit)
+                val progress = Progress(game.without(uid), clock())
+                progress.expire()
+                game.seatOf(uid)?.takeIf { !progress.state.players[it].isReplaced && progress.state.winner == null }?.let {
+                    progress.abandon(it)
+                    progress.playBots()
+                }
+                Decision(Unit, progress.toChange())
+            }
+            store.deleteView(id, uid)
+        }
+    }
+
     /** Aplica una jugada de [uid]. Si [commandId] ya se había aceptado, contesta lo mismo y no hace nada. */
     suspend fun play(gameId: String, uid: String, commandId: String, command: GameCommand): PlayResult =
         change(gameId) { game ->
@@ -231,7 +248,7 @@ class GameService(
                 processed = (game.processed + listOfNotNull(command)).takeLast(MAX_PROCESSED),
                 clock = nextClock(),
             )
-            val updates = state.players.indices.filter { it !in game.bots }.associate { seat ->
+            val updates = state.players.indices.filter { it !in game.bots && state.players[it].id !in game.deleted }.associate { seat ->
                 val steps = happened.mapIndexedNotNull { i, played ->
                     val seen = played.events.visibleTo(seat.takeIf { !played.state.players[seat].isReplaced }, played.active).map { NumberedEvent(++counts[seat], it) }
                     // Lo que no puede saber no se manda, salvo la última, que dice cómo quedó todo.

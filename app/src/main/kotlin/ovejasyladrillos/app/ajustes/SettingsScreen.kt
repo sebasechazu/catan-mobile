@@ -21,6 +21,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -41,7 +42,9 @@ import kotlinx.coroutines.launch
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.cuenta.GoogleButton
 import ovejasyladrillos.app.cuenta.Session
+import ovejasyladrillos.app.partida.Body
 import ovejasyladrillos.app.partida.Choice
+import ovejasyladrillos.app.partida.GameDialog
 import ovejasyladrillos.app.partida.LocalSounds
 import ovejasyladrillos.app.partida.MainButton
 import ovejasyladrillos.app.partida.PlayerBadge
@@ -57,11 +60,12 @@ import ovejasyladrillos.app.tablero.preferredColor
 
 /** Los ajustes. Cada cambio se ve enseguida y queda guardado. */
 @Composable
-internal fun SettingsScreen(settings: Settings, session: Session, hasUnsent: Boolean, isPlaying: Boolean, onClose: () -> Unit) {
+internal fun SettingsScreen(settings: Settings, session: Session, hasUnsent: Boolean, onDelete: suspend () -> Boolean, isPlaying: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
     val sounds = LocalSounds.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     BackHandler(onBack = onClose)
+    var isDeleting by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxSize()
@@ -94,6 +98,9 @@ internal fun SettingsScreen(settings: Settings, session: Session, hasUnsent: Boo
                         Choice("Grande", settings.isTextLarge, { settings.isTextLarge = true }, Modifier.weight(1f))
                     }
                 }
+                Section("Versión instalada") {
+                    Text(version, color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Section("Efectos de sonido") {
@@ -120,17 +127,32 @@ internal fun SettingsScreen(settings: Settings, session: Session, hasUnsent: Boo
                     }
                 }
                 // En medio de una partida no se cambia de cuenta.
-                if (!isPlaying) AccountSection(session, hasUnsent, onSignedOut = onClose)
-                Section("Versión instalada") {
-                    Text(version, color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
-                }
+                if (!isPlaying) AccountSection(session, hasUnsent, onDelete = { isDeleting = true }, onSignedOut = onClose)
             }
+        }
+    }
+    if (isDeleting) DeleteDialog(session, onDelete, onDone = onClose, onClose = { isDeleting = false })
+}
+
+@Composable
+private fun DeleteDialog(session: Session, onDelete: suspend () -> Boolean, onDone: () -> Unit, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val close = { if (!session.isBusy) onClose() }
+    LaunchedEffect(Unit) { session.clearProblem() }
+    GameDialog("¿Eliminar la cuenta?", onDismiss = close, border = Ui.Red) {
+        Body(
+            if (session.isBusy) "Eliminando…"
+            else session.problem ?: "Se borran tu nombre, tus amigos, tu experiencia y tus logros.\nEn las partidas abiertas sigue la compu. No se puede deshacer.",
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MainButton("Cancelar", close, enabled = !session.isBusy, primary = false)
+            MainButton("Eliminar para siempre", { scope.launch { if (onDelete()) onDone() } }, enabled = !session.isBusy, color = Ui.Red)
         }
     }
 }
 
 @Composable
-private fun AccountSection(session: Session, hasUnsent: Boolean, onSignedOut: () -> Unit) {
+private fun AccountSection(session: Session, hasUnsent: Boolean, onDelete: () -> Unit, onSignedOut: () -> Unit) {
     val scope = rememberCoroutineScope()
     val status = session.status
     // Con partidas sin mandar, el primer toque avisa.
@@ -153,6 +175,7 @@ private fun AccountSection(session: Session, hasUnsent: Boolean, onSignedOut: ()
                 GoogleButton(session)
             }
         }
+        if (status is Session.Status.Player) MainButton("Eliminar cuenta", onDelete, primary = false)
     }
 }
 

@@ -17,4 +17,8 @@ class MemoryFriendStore : FriendStore {
         }
         result
     }
+
+    override suspend fun delete(uid: String) {
+        saved -= uid
+    }
 }

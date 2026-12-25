@@ -22,6 +22,8 @@ interface FriendStore {
 
     /** Lee los lazos de los dos, llama a [decide] y guarda todo junto, o nada. Puede llamarla más de una vez. */
     suspend fun <T> transact(uid: String, other: String, decide: (mine: Bonds, theirs: Bonds) -> Pair<T, BondChange?>): T
+
+    suspend fun delete(uid: String)
 }
 
 /** Amistades y solicitudes. Al otro se lo nombra por su usuario: su uid no sale del servidor. */
@@ -67,10 +69,20 @@ class FriendService(
 
     /** Elimina a un amigo, rechaza su solicitud o retira la propia. Desaparece para los dos, sin aviso. */
     suspend fun remove(uid: String, username: String) {
-        val other = accounts.owner(username) ?: return
+        unlink(uid, accounts.owner(username) ?: return)
+    }
+
+    private suspend fun unlink(uid: String, other: String) {
         store.transact(uid, other) { mine, theirs ->
             Unit to if (other in mine || uid in theirs) BondChange(mine - other, theirs - uid) else null
         }
+    }
+
+    /** Borra los lazos de [uid], de los dos lados, y sus links. */
+    suspend fun forget(uid: String) {
+        links.delete(links.of(uid).map { it.id })
+        for (other in store.read(uid).keys) unlink(uid, other)
+        store.delete(uid)
     }
 
     /** Un link que dura 7 días. Si ya hay uno casi nuevo sirve ese, así tocar muchas veces no los junta. */

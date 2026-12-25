@@ -64,6 +64,12 @@ data class LobbyChange(val lobby: Lobby?, val views: Map<String, LobbyView?>)
 interface LobbyStore {
     /** Lee la sala, llama a [decide] y guarda todo junto, o nada. Puede llamarla más de una vez. */
     suspend fun <T> transact(id: String, decide: (Lobby?) -> Pair<T, LobbyChange?>): T
+
+    /** Las salas que ve [uid]: las suyas y a las que lo invitaron. */
+    suspend fun seenBy(uid: String): Set<String>
+
+    /** Borra el documento donde [uid] las ve. */
+    suspend fun deleteViews(uid: String)
 }
 
 /** Las salas: quién entra, quién manda y cuándo se empieza. */
@@ -154,6 +160,12 @@ class LobbyService(
             }
         }
         return LobbyResponse(result, id.takeIf { result == LobbyResult.OK })
+    }
+
+    /** Saca a [uid] de todas las salas y borra sus invitaciones. De la partida que haya empezado se ocupa [GameService.forget]. */
+    suspend fun forget(uid: String) {
+        for (id in store.seenBy(uid)) commit(id) { lobby -> LobbyResult.OK to lobby?.let { change(it, it.without(uid)) } }
+        store.deleteViews(uid)
     }
 
     /** Guarda lo que decida [decide] y después actualiza quiénes pueden avisar que están conectados. */

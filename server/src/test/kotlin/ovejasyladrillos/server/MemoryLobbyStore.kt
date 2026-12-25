@@ -19,4 +19,10 @@ class MemoryLobbyStore : LobbyStore {
         }
         result
     }
+
+    override suspend fun seenBy(uid: String) = seen.keys.filter { it.first == uid }.mapTo(mutableSetOf()) { it.second }
+
+    override suspend fun deleteViews(uid: String) {
+        seen.keys.removeIf { it.first == uid }
+    }
 }

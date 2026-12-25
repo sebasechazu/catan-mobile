@@ -44,6 +44,14 @@ class FirestoreGameStore(private val db: Firestore) : GameStore {
             }
         }
 
+    override suspend fun playedBy(uid: String): List<String> = runInterruptible(Dispatchers.IO) {
+        db.collection("games").whereArrayContains("players", uid).select("stateVersion").get().get().documents.map { it.id }
+    }
+
+    override suspend fun deleteView(gameId: String, uid: String) {
+        runInterruptible(Dispatchers.IO) { db.recursiveDelete(db.document("games/$gameId/views/$uid")).get() }
+    }
+
     override suspend fun overdue(time: Long): List<String> = runInterruptible(Dispatchers.IO) {
         db.collection("games").whereLessThan("nextDeadlineAt", time).orderBy("nextDeadlineAt").limit(MAX_OVERDUE).select("stateVersion")
             .get().get().documents.map { it.id }
@@ -56,7 +64,7 @@ class FirestoreGameStore(private val db: Firestore) : GameStore {
 
     private fun Transaction.save(document: DocumentReference, change: GameChange) {
         val game = change.game
-        set(document, mapOf("data" to json.encodeToString(game), "stateVersion" to game.state.stateVersion, "nextDeadlineAt" to game.clock.nextAt))
+        set(document, mapOf("data" to json.encodeToString(game), "stateVersion" to game.state.stateVersion, "nextDeadlineAt" to game.clock.nextAt, "players" to game.people))
         for ((uid, update) in change.updates) {
             val view = document.collection("views").document(uid)
             val version = update.table.view.stateVersion

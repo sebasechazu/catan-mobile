@@ -36,6 +36,14 @@ class FirestoreLobbyStore(private val db: Firestore) : LobbyStore {
         }
     }
 
+    override suspend fun seenBy(uid: String): Set<String> = withContext(Dispatchers.IO) {
+        (db.collection("home").document(uid).get().get().get("lobbies") as Map<*, *>?).orEmpty().keys.mapTo(mutableSetOf()) { it as String }
+    }
+
+    override suspend fun deleteViews(uid: String) {
+        withContext(Dispatchers.IO) { db.collection("home").document(uid).delete().get() }
+    }
+
     private fun Lobby.toDocument(): Map<String, Any> {
         val data = mapOf("data" to json.encodeToString(this))
         // Para el barrido que cierra las vencidas. La que empezó ya no vence.

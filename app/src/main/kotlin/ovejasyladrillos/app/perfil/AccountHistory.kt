@@ -70,6 +70,10 @@ class AccountHistory(folder: File, uid: String, private val now: () -> Long = { 
         syncedAt = now()
     }
 
+    /** La cuenta ya no existe. */
+    @Synchronized
+    fun delete() = file.delete()
+
     @Synchronized
     private fun receive(account: PlayerProgress, sent: List<FinishedGame>) =
         // Pudo terminar otra mientras tanto.

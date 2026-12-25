@@ -22,6 +22,12 @@ interface GameStore {
      */
     suspend fun <T> transact(gameId: String, decide: (OnlineGame?) -> Decision<T>): T
 
+    /** Todas las partidas en las que juega o jugó [uid]. */
+    suspend fun playedBy(uid: String): List<String>
+
+    /** Borra lo que veía [uid] de una partida. */
+    suspend fun deleteView(gameId: String, uid: String)
+
     /** Las partidas con un plazo vencido antes de [time]. Pueden no venir todas juntas. */
     suspend fun overdue(time: Long): List<String>
 }

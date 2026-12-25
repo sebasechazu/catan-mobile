@@ -18,6 +18,8 @@ import ovejasyladrillos.core.ProgressUpload
 interface ProgressStore {
     /** Lee el progreso de [uid], guarda lo que devuelva [change] y lo devuelve. Puede llamar a [change] más de una vez. */
     suspend fun update(uid: String, change: (AccountProgress) -> AccountProgress): AccountProgress
+
+    suspend fun delete(uid: String)
 }
 
 /** El progreso de cada cuenta. Las partidas online las anota [GameStore]; acá se suman las que se jugaron en el celular. */
@@ -29,6 +31,8 @@ class ProgressService(private val store: ProgressStore, private val clock: Clock
         val games = ProgressUpload(upload.guest.map { it.copy(online = false) }, upload.games.map { it.copy(online = false) })
         return store.update(uid) { it.after(games, today) }.let { PlayerProgress(it.history, it.pendingXp) }
     }
+
+    suspend fun forget(uid: String) = store.delete(uid)
 
     private companion object {
         val ARGENTINA: ZoneId = ZoneId.of("America/Argentina/Buenos_Aires")
@@ -63,6 +67,10 @@ class FirestoreProgressStore(private val db: Firestore) : ProgressStore {
         } catch (e: ExecutionException) {
             throw e.cause ?: e
         }
+    }
+
+    override suspend fun delete(uid: String) {
+        withContext(Dispatchers.IO) { db.collection("history").document(uid).delete().get() }
     }
 
     private companion object {

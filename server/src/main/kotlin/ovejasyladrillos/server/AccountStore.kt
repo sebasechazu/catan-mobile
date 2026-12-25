@@ -19,6 +19,9 @@ interface AccountStore {
 
     /** Le pone [name] a [uid] y libera el que tenía. Devuelve false si lo usa otra persona. */
     suspend fun rename(uid: String, name: String): Boolean
+
+    /** Borra la cuenta y deja libre su nombre. */
+    suspend fun delete(uid: String)
 }
 
 /**
@@ -57,6 +60,18 @@ class FirestoreAccountStore(private val db: Firestore) : AccountStore {
                 transaction.set(wanted, mapOf("uid" to uid))
                 transaction.set(user, mapOf("username" to name), SetOptions.merge())
                 true
+            }.get()
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
+        }
+    }
+
+    override suspend fun delete(uid: String): Unit = withContext(Dispatchers.IO) {
+        val user = db.collection("users").document(uid)
+        try {
+            db.runTransaction { transaction ->
+                transaction.get(user).get().getString("username")?.let { transaction.delete(db.collection("usernames").document(Username.key(it))) }
+                transaction.delete(user)
             }.get()
         } catch (e: ExecutionException) {
             throw e.cause ?: e

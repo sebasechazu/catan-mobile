@@ -28,6 +28,9 @@ interface AccountApi {
 
     /** Devuelve false si el nombre ya es de otra persona. */
     fun rename(token: String, name: String): Boolean
+
+    /** Borra la cuenta y todo lo suyo. */
+    fun delete(token: String)
 }
 
 /** El progreso de la cuenta. Si no se puede consultar, tira [IOException]. */
@@ -42,6 +45,10 @@ class ServerApi(private val url: String, private val clock: ServerClock) : Accou
 
     override fun rename(token: String, name: String): Boolean =
         request("PUT", "/me/username", token, account(name), HttpURLConnection.HTTP_CONFLICT).code == HttpURLConnection.HTTP_OK
+
+    override fun delete(token: String) {
+        request("DELETE", "/me", token)
+    }
 
     override fun friends(token: String): FriendList = request("GET", "/friends", token).read(FriendList.serializer())
 

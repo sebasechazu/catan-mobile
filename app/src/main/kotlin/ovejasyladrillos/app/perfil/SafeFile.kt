@@ -16,6 +16,10 @@ internal class SafeFile(folder: File, name: String) {
         }
     }
 
+    fun delete() {
+        file.delete()
+    }
+
     /** Escribe aparte y después reemplaza. */
     fun write(text: String) {
         val written = File(file.path + ".nueva")

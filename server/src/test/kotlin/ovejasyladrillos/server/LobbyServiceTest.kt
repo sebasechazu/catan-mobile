@@ -2,6 +2,7 @@ package ovejasyladrillos.server
 
 import com.google.cloud.firestore.Firestore
 import com.google.cloud.firestore.FirestoreOptions
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -9,10 +10,12 @@ import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -29,8 +32,10 @@ import ovejasyladrillos.core.NewLobby
 import ovejasyladrillos.core.OnlineTable
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerGameView
+import ovejasyladrillos.core.PlayerHistory
 import ovejasyladrillos.core.PlayerLook
 import ovejasyladrillos.core.SeededRng
+import ovejasyladrillos.core.Username
 
 /** Las mismas pruebas para la memoria y para Firestore. [seen] es lo que le llega a una persona de una sala. */
 abstract class LobbyServiceTest(
@@ -38,6 +43,7 @@ abstract class LobbyServiceTest(
     private val bonds: FriendStore,
     store: LobbyStore,
     games: GameStore,
+    private val progress: ProgressStore,
     private val seen: suspend (uid: String, lobby: String) -> LobbyView?,
     private val gameSeen: suspend (uid: String, game: String) -> PlayerGameView?,
 ) {
@@ -276,6 +282,58 @@ abstract class LobbyServiceTest(
     }
 
     @Test
+    fun `O31 quien elimina la cuenta desaparece de todos lados y la compu sigue por ella`() = test(players = 3) { lobby ->
+        suspend fun play(lobby: String) {
+            invite(beto, lobby = lobby)
+            act(beto, LobbyAction.Join(look(4)), lobby)
+            act(ana, LobbyAction.AddBot("Turco"), lobby)
+            act(ana, LobbyAction.Start, lobby)
+        }
+        suspend fun create(name: String) = service.create(uid(name), NewLobby(3, GameConfig(), look(2)))!!.id!!
+        // Una terminada de la que ya salió, una por la mitad, una sala propia y una invitación.
+        play(lobby)
+        playToTheEnd(lobby)
+        act(ana, LobbyAction.Leave, lobby)
+        val open = create(ana).also { play(it) }
+        val waiting = create(ana).also { invite(beto, lobby = it) }
+        val other = create(beto)
+        assertEquals(LobbyResult.OK, service.act(other, uid(beto), LobbyAction.Invite(ana))!!.result)
+        assertEquals(1, progress.update(uid(ana)) { it }.history.games.size)
+
+        val friends = FriendService(accounts, bonds, MemoryFriendLinkStore())
+        var signedOut = 0
+        val deletion = AccountDeletion(accounts, friends, service, play, ProgressService(progress), {
+            // La primera vez se corta justo al final.
+            if (signedOut++ == 0) throw IOException("Se cortó")
+        })
+        assertFailsWith<IOException> { deletion.delete(uid(ana)) }
+        deletion.delete(uid(ana))
+
+        assertNull(accounts.owner(ana))
+        assertEquals(emptyMap(), bonds.read(uid(beto)))
+        assertEquals(PlayerHistory(), progress.update(uid(ana)) { it }.history)
+        for (id in listOf(lobby, open, waiting, other)) {
+            assertNull(view(ana, id), id)
+            assertNull(gameSeen(uid(ana), id), id)
+        }
+        assertNull(view(beto, waiting))
+        assertEquals(emptyList(), view(beto, other)!!.invited)
+        assertEquals(listOf(beto), names(beto, open)!!.filter { it != "Turco" })
+        for (id in listOf(lobby, open)) {
+            assertEquals(setOf(Username.DELETED, beto, "Turco"), gameSeen(uid(beto), id)!!.players.map { it.id }.toSet())
+        }
+        // Lo que pasa después tampoco le llega.
+        assertTrue(gameSeen(uid(beto), open)!!.players.single { it.id == Username.DELETED }.isReplaced)
+        repeat(6) { i ->
+            val command = assertNotNull(Bot.nextCommand(gameSeen(uid(beto), open)!!))
+            assertIs<PlayResult.Accepted>(play.play(open, uid(beto), "d$i", command))
+        }
+        assertNull(gameSeen(uid(ana), open))
+        // Beto puede pedir la revancha, y queda un lugar libre.
+        assertEquals(listOf(beto, "Turco"), view(beto, service.rematch(lobby, uid(beto)).id!!)!!.seats.map { it.name })
+    }
+
+    @Test
     fun `A08 si la piden a la vez se encuentran en la misma sala`() = test(players = 2) { lobby ->
         invite(beto, lobby = lobby)
         act(beto, LobbyAction.Join(look(0)), lobby)
@@ -347,7 +405,7 @@ private val lobbies = MemoryLobbyStore()
 private val games = MemoryGameStore()
 
 class MemoryLobbyServiceTest : LobbyServiceTest(
-    MemoryAccountStore(), MemoryFriendStore(), lobbies, games,
+    MemoryAccountStore(), MemoryFriendStore(), lobbies, games, games,
     seen = { uid, id -> lobbies.seen[uid to id] },
     gameSeen = { uid, id -> games.sentTo(id, uid).lastOrNull()?.table?.view },
 )
@@ -356,7 +414,7 @@ private val db: Firestore by lazy { FirestoreOptions.newBuilder().setProjectId("
 
 @EnabledIfEnvironmentVariable(named = "FIRESTORE_EMULATOR_HOST", matches = ".+")
 class FirestoreLobbyServiceTest : LobbyServiceTest(
-    FirestoreAccountStore(db), FirestoreFriendStore(db), FirestoreLobbyStore(db), FirestoreGameStore(db),
+    FirestoreAccountStore(db), FirestoreFriendStore(db), FirestoreLobbyStore(db), FirestoreGameStore(db), FirestoreProgressStore(db),
     seen = { uid, id -> (db.document("home/$uid").get().get().get("lobbies") as? Map<*, *>)?.get(id)?.let { Json.decodeFromString<LobbyView>(it as String) } },
     gameSeen = { uid, id -> db.document("games/$id/views/$uid").get().get().getString("data")?.let { Json.decodeFromString<OnlineTable>(it).view } },
 )

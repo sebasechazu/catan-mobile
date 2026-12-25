@@ -26,6 +26,16 @@ class MemoryGameStore : GameStore, ProgressStore {
     override suspend fun update(uid: String, change: (AccountProgress) -> AccountProgress) =
         lock.withLock { change(histories.getOrElse(uid, ::AccountProgress)).also { histories[uid] = it } }
 
+    override suspend fun delete(uid: String) {
+        lock.withLock { histories -= uid }
+    }
+
+    override suspend fun playedBy(uid: String) = lock.withLock { games.values.filter { uid in it.people }.map { it.id } }
+
+    override suspend fun deleteView(gameId: String, uid: String) {
+        lock.withLock { sent -= gameId to uid }
+    }
+
     suspend fun history(uid: String): PlayerHistory = update(uid) { it }.history
 
     override suspend fun overdue(time: Long): List<String> =

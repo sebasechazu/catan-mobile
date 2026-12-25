@@ -75,7 +75,7 @@ fun main() {
         val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud)) else localGames(store)
         val accounts = FirestoreAccountStore(db)
         val friends = FirestoreFriendStore(db)
-        api(games, accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), LobbyService(accounts, friends, FirestoreLobbyStore(db), games, RealtimePresenceStore.fromEnvironment(project)), ProgressService(FirestoreProgressStore(db)), tokenVerifier(project), cloud?.let { taskTokens(it) })
+        api(games, accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), LobbyService(accounts, friends, FirestoreLobbyStore(db), games, RealtimePresenceStore.fromEnvironment(project)), ProgressService(FirestoreProgressStore(db)), FirebaseIdentityStore.fromEnvironment(project), tokenVerifier(project), cloud?.let { taskTokens(it) })
     }.start(wait = true)
 }
 
@@ -130,9 +130,11 @@ internal fun Application.api(
     friends: FriendService,
     lobbies: LobbyService,
     progress: ProgressService,
+    identities: IdentityStore,
     tokens: TokenVerifier,
     tasks: TokenVerifier? = null,
 ) {
+    val deletion = AccountDeletion(accounts, friends, lobbies, games, progress, identities)
     // Estricto: un campo de más, como un resultado de dados, se rechaza.
     install(ContentNegotiation) { json(Json { encodeDefaults = true }) }
     // Los plazos van con la hora del servidor: con esto la app sabe cuánto se corre el reloj del celular.
@@ -167,6 +169,10 @@ internal fun Application.api(
         }
         authenticate {
             get("/me") { call.respond(accounts.find(call.uid)) }
+            delete("/me") {
+                deletion.delete(call.uid)
+                call.respond(HttpStatusCode.NoContent)
+            }
             // Sin nada para sumar, trae el progreso y acredita lo que estuviera pendiente.
             post("/me/progress") {
                 val upload = call.receive<ProgressUpload>()

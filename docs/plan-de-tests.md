@@ -307,7 +307,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [ ] **O30. El lobby no queda colgado.** (RF-44) *Probado en `LobbyServiceTest`, también con el link; falta el barrido.*
     - **Éxito:** Si se va el creador, otro humano puede empezar. El orden de los jugadores lo sortea el servidor.
     - **Fallo:** A las 24 horas sin empezar se cierra. Se rechaza que empiece o saque a alguien quien no es el creador, y entrar con el link de un lobby lleno o cerrado.
-- [ ] **O31. La cuenta y las amistades se manejan bien.** (RF-32, RF-45) *Falta eliminar la cuenta.*
+- [x] **O31. La cuenta y las amistades se manejan bien.** (RF-32, RF-45) *Probado en `FriendServiceTest`, `LobbyServiceTest`, `ApiTest` y `SessionTest`.*
     - **Éxito:** Se elige un nombre único y se puede cambiar. Una solicitud aceptada crea la amistad. Cerrar sesión y volver a entrar no pierde lo pendiente.
     - **Fallo:** Se rechaza un nombre repetido, aunque cambien las mayúsculas, también si dos lo piden a la vez. Al eliminar la cuenta se borran sus datos, la compu la reemplaza en las partidas abiertas y en las terminadas figura como "Jugador eliminado". Un link de amistad vencido no agrega a nadie.
 

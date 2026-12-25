@@ -37,6 +37,10 @@ class SessionTest {
             this.name = name
             return true
         }
+        override fun delete(token: String) {
+            if (isDown) throw IOException()
+            name = null
+        }
     }
 
     private fun open(identity: Identity? = google) = Session(identity, server, fakePreferences(saved))
@@ -81,6 +85,23 @@ class SessionTest {
         val session = open().apply { signIn(Activity()) }
         assertEquals(Status.New, session.status)
         assertNull(session.problem)
+    }
+
+    @Test
+    fun `O31 eliminar la cuenta vuelve al inicio, y si no se puede sigue adentro`() = runBlocking {
+        server.name = "ana"
+        val session = open().apply { signIn(Activity()) }
+        server.isDown = true
+        assertFalse(session.delete())
+        assertNotNull(session.problem)
+        assertEquals(Status.Player("ana"), session.status)
+        server.isDown = false
+        assertTrue(session.delete())
+        assertNull(google.uid)
+        assertEquals(Status.New, open().status)
+        // La misma cuenta de Google empieza de cero.
+        session.signIn(Activity())
+        assertEquals(Status.ChoosingName, session.status)
     }
 
     @Test

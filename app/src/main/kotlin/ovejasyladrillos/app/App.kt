@@ -240,7 +240,10 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
             )
         }
         // Se abren por encima de todo: la partida queda como estaba.
-        if (settingsOpen) SettingsScreen(settings, session, hasUnsent = account != null && (account.unsent.isNotEmpty() || history.history.games.isNotEmpty()), isPlaying = match != null || learning != null || online != null) { settingsOpen = false }
+        if (settingsOpen) SettingsScreen(settings, session, hasUnsent = account != null && (account.unsent.isNotEmpty() || history.history.games.isNotEmpty()), onDelete = {
+            val old = account
+            session.delete().also { if (it) withContext(Dispatchers.IO) { old?.delete() } }
+        }, isPlaying = match != null || learning != null || online != null) { settingsOpen = false }
         if (rulesOpen) RulebookScreen { rulesOpen = false }
         if (session.status == Session.Status.ChoosingName) {
             UsernameDialog(session, current = null, onClose = { scope.launch { session.signOut() } })

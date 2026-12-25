@@ -10,6 +10,7 @@ import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineTable
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.PlayerStats
+import ovejasyladrillos.core.Username
 import ovejasyladrillos.core.spectatorViewFrom
 import ovejasyladrillos.core.viewFor
 
@@ -33,7 +34,17 @@ data class OnlineGame(
     /** Las últimas jugadas aceptadas, de la más vieja a la más nueva. */
     val processed: List<ProcessedCommand> = emptyList(),
     val clock: GameClock = GameClock(),
+    /** Los que eliminaron la cuenta: no reciben nada más. */
+    val deleted: Set<String> = emptySet(),
 ) {
+    /** Las personas, por uid. */
+    val people: List<String>
+        get() = state.players.indices.filter { it !in bots }.map { state.players[it].id }
+
+    /** Sin el nombre de [uid]. */
+    fun without(uid: String): OnlineGame =
+        copy(seats = seats + (uid to seats.getValue(uid).copy(name = Username.DELETED)), deleted = deleted + uid)
+
     private fun endFor(seat: Int): GameEnd? =
         if (state.winner == null) null
         else GameEnd(
