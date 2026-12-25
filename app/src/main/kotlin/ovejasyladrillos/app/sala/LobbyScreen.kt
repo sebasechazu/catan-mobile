@@ -95,7 +95,7 @@ internal fun closingText(left: Long): String {
 
 private enum class Asking { BOT, COLOR, FRIEND, LEAVE, ALONE }
 
-/** La sala mientras se arma una partida con amigos. [onAlone] la cierra y juega contra la compu, con esos rivales. */
+/** La sala mientras se arma una partida con amigos. Una por turnos se puede dejar abierta y volver al inicio. [onAlone] la cierra y juega contra la compu, con esos rivales. */
 @Composable
 internal fun LobbyScreen(lobby: LobbyView, lobbies: Lobbies, friends: Friends?, presence: PresenceFeed?, clock: ServerClock, hasSaved: Boolean, onAlone: (rivals: List<String>) -> Unit) {
     val scope = rememberCoroutineScope()
@@ -106,7 +106,8 @@ internal fun LobbyScreen(lobby: LobbyView, lobbies: Lobbies, friends: Friends?, 
         removing = null
         scope.launch { lobbies.act(lobby, action) }
     }
-    BackHandler { asking = Asking.LEAVE }
+    val back = { if (lobby.isByTurns) lobbies.setAside(lobby) else asking = Asking.LEAVE }
+    BackHandler(onBack = back)
     val closing by produceState(closingText(lobby.expiresAt - System.currentTimeMillis()), lobby.expiresAt) {
         while (true) {
             value = closingText(lobby.expiresAt - System.currentTimeMillis())
@@ -120,8 +121,9 @@ internal fun LobbyScreen(lobby: LobbyView, lobbies: Lobbies, friends: Friends?, 
     val isAlone = lobby.seats.count { !it.isBot } == 1
     LaunchedEffect(Unit) { lobbies.clearProblem() }
     Column(Modifier.fillMaxSize().background(Ui.Bar)) {
-        ScreenBar("Sala", "Salir de la sala", { asking = Asking.LEAVE }) {
+        ScreenBar("Sala", if (lobby.isByTurns) "Volver al inicio" else "Salir de la sala", back) {
             Text("${lobby.pace} · ${lobby.config.describe()} · $closing", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (lobby.isByTurns) MainButton("Salir", { asking = Asking.LEAVE }, primary = false)
         }
         Column(
             Modifier

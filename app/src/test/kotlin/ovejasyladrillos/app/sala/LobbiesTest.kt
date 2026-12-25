@@ -7,10 +7,16 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.HomeTask
+import ovejasyladrillos.core.HomeTurn
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
@@ -92,6 +98,59 @@ class LobbiesTest {
         val saved = listOf(Json.encodeToString(LobbyView.serializer(), game))
         assertEquals(listOf(game.copy(paused = paused)), FirestoreFeed.parse(saved, mapOf("a" to Json.encodeToString(PausedGame.serializer(), paused), "b" to "{}")))
         assertEquals(listOf(game), FirestoreFeed.parse(saved, emptyMap<String, String>()))
+        val turn = HomeTurn(HomeTask.WAIT, "beto", 7)
+        assertEquals(listOf(game.copy(turn = turn)), FirestoreFeed.parse(saved, turns = mapOf("a" to Json.encodeToString(HomeTurn.serializer(), turn))))
+    }
+
+    @Test
+    fun `O14 las abiertas van en orden, primero donde le toca`() = runBlocking {
+        val hour = 60 * 60_000L
+        val seats = listOf(LobbySeat("ana", 0), LobbySeat("beto", 1), LobbySeat("caro", 2))
+        fun game(id: String) = lobby(id, you = 0, hasStarted = true).copy(seats = seats)
+        fun slow(id: String, task: HomeTask, endsAt: Long? = null) = game(id).copy(isByTurns = true, turn = HomeTurn(task, "beto", endsAt))
+        val room = lobby("sala", you = 0, expiresAt = 5 * hour + 50).copy(isByTurns = true, seats = seats.take(1))
+        val lobbies = lobbies(
+            slow("final", HomeTask.OVER), slow("espera", HomeTask.WAIT, 11 * hour + 50), room, lobby("invitacion", you = null, expiresAt = hour),
+            game("pausa").copy(paused = PausedGame(closesAt = 50 + 48 * hour)), game("vivo"),
+            slow("lejos", HomeTask.PLAY, 20 * hour + 50), slow("cerca", HomeTask.DISCARD, hour / 2 + 50),
+        )
+        lobbies.listen("ana")
+        assertEquals("sala", lobbies.current?.id)
+        lobbies.setAside(lobbies.current!!)
+        assertNull(lobbies.current)
+        assertEquals("vivo", lobbies.playing?.id)
+        assertEquals(
+            listOf(
+                "cerca: Por turnos · Quedan 30 min", "lejos: Por turnos · Quedan 20 h", "vivo: En vivo · 3 jugadores",
+                "pausa: En vivo · Se cierra en 2 días", "sala: Por turnos · 1 de 3 lugares · Se cierra en 5 h",
+                "espera: Por turnos · Turno de beto · Quedan 11 h", "final: Por turnos",
+            ),
+            lobbies.openGames(50).map { "${it.game.id}: ${it.detail}" },
+        )
+        assertEquals("Con beto y caro", lobbies.openGames(50).first().title)
+        assertEquals("Tu sala", lobbies.openGames(50).first { it.kind == OpenGame.Kind.ROOM }.title)
+        lobbies.openRoom("sala")
+        assertEquals("sala", lobbies.current?.id)
+    }
+
+    @Test
+    fun `O14 una sala que dejo para despues no lo interrumpe al empezar`() = runBlocking {
+        val room = lobby("a", you = 0).copy(isByTurns = true)
+        val rooms = MutableStateFlow(listOf(room))
+        val lobbies = Lobbies(api, { rooms }, { 50 }) { "token" }
+        val listening = launch(Dispatchers.Unconfined) { lobbies.listen("ana") }
+        lobbies.setAside(room)
+        rooms.value = listOf(room.copy(hasStarted = true))
+        yield()
+        assertNull(lobbies.started)
+        assertEquals(1, lobbies.openGames(50).size)
+        listening.cancel()
+    }
+
+    @Test
+    fun `dice cuanto queda en horas y minutos`() {
+        val minute = 60_000L
+        assertEquals(listOf("1 min", "1 min", "2 min", "1 h", "17 h 20 min"), listOf(-5, minute, minute + 1, 60 * minute, 1040 * minute).map(::leftText))
     }
 
     @Test

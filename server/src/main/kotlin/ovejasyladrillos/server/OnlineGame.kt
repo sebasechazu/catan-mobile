@@ -6,11 +6,14 @@ import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.GameEnd
 import ovejasyladrillos.core.GameFacts
 import ovejasyladrillos.core.GameState
+import ovejasyladrillos.core.HomeTask
+import ovejasyladrillos.core.HomeTurn
 import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineTable
 import ovejasyladrillos.core.PauseVote
 import ovejasyladrillos.core.PausedGame
+import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.PlayerStats
 import ovejasyladrillos.core.TablePause
@@ -86,6 +89,25 @@ data class OnlineGame(
     fun pausedFor(seat: Int): PausedGame? = pause.rest?.takeIf { seat !in computers }?.let { rest ->
         PausedGame(rest.closesAt, rest.proposer?.let { seats.getValue(state.players[it].id).name }, rest.proposedAt)
     }
+
+    /** Lo que muestra el inicio de quien está en [seat], si es una partida por turnos. */
+    fun turnFor(seat: Int): HomeTurn? {
+        if (!isByTurns) return null
+        // No cambia más: puede haber dejado de verla.
+        if (state.players[seat].isReplaced) return HomeTurn(HomeTask.WATCH)
+        if (state.winner != null || isClosed) return HomeTurn(HomeTask.OVER)
+        val isDiscarding = state.phase is Phase.Discard
+        val task = when {
+            isDiscarding -> if (seat in state.waitingFor) HomeTask.DISCARD else HomeTask.WAIT
+            seat == state.activePlayer -> HomeTask.PLAY
+            seat in state.waitingFor -> HomeTask.ANSWER
+            else -> HomeTask.WAIT
+        }
+        return HomeTurn(task, seats.getValue(state.players[state.activePlayer].id).name, if (isDiscarding) clock.wait?.endsAt else clock.turnEndsAt)
+    }
+
+    /** Si [uid] la está jugando en vivo. Una en pausa no cuenta. */
+    fun isLiveFor(uid: String): Boolean = !isByTurns && state.winner == null && !isClosed && pause.rest == null && seatOf(uid) != null
 
     /** El lugar de [uid], o nada si no juega, si lo reemplazó la compu o si nadie siguió la partida después de una pausa. */
     fun seatOf(uid: String): Int? = if (pause.hasLapsed) null else

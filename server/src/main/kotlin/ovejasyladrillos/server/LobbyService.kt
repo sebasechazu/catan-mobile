@@ -73,6 +73,9 @@ interface LobbyStore {
     /** Las salas que ve [uid]: las suyas y a las que lo invitaron. */
     suspend fun seenBy(uid: String): Set<String>
 
+    /** Lo mismo, como las ve. */
+    suspend fun viewsOf(uid: String): List<LobbyView>
+
     /** Borra el documento donde [uid] las ve. */
     suspend fun deleteViews(uid: String)
 
@@ -95,6 +98,7 @@ class LobbyService(
     /** Devuelve null si [uid] todavía no tiene nombre. */
     suspend fun create(uid: String, new: NewLobby): LobbyResponse? {
         val name = accounts.find(uid).username ?: return null
+        if (!new.isByTurns && isPlayingLive(uid)) return LobbyResponse(LobbyResult.BUSY)
         // Es también lo que lleva el link: no se tiene que poder adivinar.
         val id = secretId()
         val lobby = Lobby(id, new.config, new.playerCount, listOf(Member(uid, name, new.look)), expiresAt = clock.millis() + LIFE.toMillis(), protocol = protocol, isByTurns = new.isByTurns)
@@ -119,6 +123,8 @@ class LobbyService(
         val name = if (action is LobbyAction.Join) accounts.find(uid).username ?: return null else ""
         val guest = (action as? LobbyAction.Invite)?.let { friend(uid, it.friend) ?: return LobbyResponse(LobbyResult.NOT_FRIENDS) }
 
+        if ((action is LobbyAction.Join || action is LobbyAction.Start) && isBusy(id, uid, action)) return LobbyResponse(LobbyResult.BUSY)
+
         val canLeave = action is LobbyAction.Leave && games.canLeave(id, uid)
 
         val people = if (action is LobbyAction.Start) presenceOf(id) else null
@@ -142,12 +148,24 @@ class LobbyService(
         return LobbyResponse(result, id.takeIf { result == LobbyResult.OK })
     }
 
+    /** Si [uid] ya juega una partida en vivo, sin contar [except]. Se juega una sola a la vez; por turnos, las que quiera. */
+    suspend fun isPlayingLive(uid: String, except: String? = null): Boolean =
+        store.viewsOf(uid).any { it.hasStarted && !it.isByTurns && it.id != except && games.isLive(it.id, uid) }
+
+    /** Si [action] metería en la partida en vivo de esta sala a alguien que ya juega otra. */
+    private suspend fun isBusy(id: String, uid: String, action: LobbyAction): Boolean {
+        val lobby = store.transact(id) { it to null }?.takeIf { !it.isByTurns && !it.hasStarted } ?: return false
+        val members = lobby.members.map { it.uid }
+        return if (action is LobbyAction.Start) members.any { isPlayingLive(it) } else uid !in members && isPlayingLive(uid)
+    }
+
     /**
      * [uid] quiere la revancha de una partida terminada: abre la sala con las mismas reglas y los mismos rivales de la
      * compu, e invita a los demás. Si otro ya la abrió, entra a esa.
      */
     suspend fun rematch(gameId: String, uid: String): LobbyResponse {
         val game = games.find(gameId)?.takeIf { it.state.winner != null } ?: return LobbyResponse(LobbyResult.CLOSED)
+        if (!game.isByTurns && isPlayingLive(uid, except = rematchId(gameId))) return LobbyResponse(LobbyResult.BUSY)
         val (bots, people) = game.state.players.map { it.id }.withIndex().partition { it.index in game.bots }
         val names = accounts.names(people.map { it.value }.toSet())
         val name = names[uid] ?: return LobbyResponse(LobbyResult.CLOSED)

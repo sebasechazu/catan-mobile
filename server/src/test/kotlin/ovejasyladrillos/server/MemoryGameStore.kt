@@ -4,6 +4,7 @@ import java.io.IOException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import ovejasyladrillos.core.AccountProgress
+import ovejasyladrillos.core.HomeTurn
 import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.PlayerHistory
 import ovejasyladrillos.core.Score
@@ -14,6 +15,12 @@ class MemoryGameStore : GameStore, ProgressStore, RankingStore {
 
     /** Que falle lo próximo que se quiera guardar. */
     var fail = false
+
+    /** Lo que muestra el inicio de cada partida por turnos, por partida y uid. */
+    val turns = mutableMapOf<Pair<String, String>, HomeTurn>()
+
+    /** Cuántas veces se guardó. */
+    var turnWrites = 0
     private val games = mutableMapOf<String, OnlineGame>()
     private val histories = mutableMapOf<String, AccountProgress>()
     private val scores = mutableMapOf<String, Score>()
@@ -29,6 +36,8 @@ class MemoryGameStore : GameStore, ProgressStore, RankingStore {
             games[gameId] = change.game
             for ((uid, result) in change.results) histories.getOrElse(uid, ::AccountProgress).let { histories[uid] = it.copy(history = it.history + result) }
             for ((uid, score) in change.scores) add(uid, score)
+            for ((uid, turn) in change.turns) turns[gameId to uid] = turn
+            turnWrites += change.turns.size
             for ((uid, update) in change.updates) sent.merge(gameId to uid, listOf(update)) { old, new -> old + new }
         }
         result

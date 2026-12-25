@@ -206,6 +206,7 @@ class OnlineMatch(
         PauseResult.ALONE -> "No hay nadie más conectado para votar la pausa"
         PauseResult.ALREADY_ASKED -> "Ya pediste una pausa: podés de nuevo en tu próximo turno"
         PauseResult.NOT_PLAYING -> "Ya no jugás esta partida"
+        PauseResult.BUSY -> "Ya estás jugando otra en vivo: terminala o pausala"
     }
 
     private fun show(step: OnlineStep, quietly: Boolean) {

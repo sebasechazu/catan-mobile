@@ -23,8 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ovejasyladrillos.app.amigos.Pages
-import ovejasyladrillos.app.amigos.PersonRow
 import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.PauseAction
@@ -116,22 +114,6 @@ internal fun BreakDialog(match: OnlineMatch, rest: GameBreak, names: List<String
     }
 }
 
-/** Las partidas en pausa, desde el inicio. Con [isPlaying] no se puede volver a ninguna: hay una sola en vivo a la vez. */
-@Composable
-internal fun PausedDialog(games: List<LobbyView>, isPlaying: Boolean, now: Long, onResume: (LobbyView) -> Unit, onDismiss: () -> Unit) =
-    GameDialog("Partidas en pausa", onDismiss = onDismiss) {
-        Column(Modifier.widthIn(min = 440.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (isPlaying) Body("Para seguir una, primero terminá la que estás jugando.", Ui.Accent)
-            Pages(games.map { it.id }, 3) { id ->
-                val game = games.first { it.id == id }
-                val paused = game.paused!!
-                PersonRow("Con ${game.others.inWords()}", "Se cierra en ${daysText(paused.closesAt - now)}") {
-                    MainButton(if (paused.isProposed(now)) "Entrar" else "Proponer seguir", { onResume(game) }, enabled = !isPlaying, color = Ui.Blue)
-                }
-            }
-        }
-    }
-
 /** Alguien está esperando para seguir una partida en pausa. */
 @Composable
 internal fun ResumeDialog(game: LobbyView, onResume: () -> Unit, onDismiss: () -> Unit) =
@@ -142,7 +124,3 @@ internal fun ResumeDialog(game: LobbyView, onResume: () -> Unit, onDismiss: () -
             MainButton("Entrar", onResume)
         }
     }
-
-/** Los demás que la juegan, sin quien mira. */
-private val LobbyView.others: List<String>
-    get() = seats.filterIndexed { i, _ -> i != you }.map { it.name }

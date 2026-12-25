@@ -33,11 +33,14 @@ Inicio / Login (Google o Invitado local)
    - La primera vez con Google, después de entrar: **elegir nombre de usuario** (avisa al momento si ya está usado).
 
 2. **Pantalla principal**
-   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros. Las en vivo pausadas tienen un botón **Proponer reanudar**, que avisa a los demás y abre la sala de reanudación, y muestran cuántos días quedan antes de que se cierren solas (30 días). En la **sala de reanudación** se ve quién llegó y quién falta; cuando pasaron los 7 días de pausa y las 48 h de aviso, aparece **Seguir sin los que faltan**; antes, se muestra cuánto falta.
+   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros. Las en vivo pausadas tienen un botón **Reanudar**, que avisa a los demás y abre la sala de reanudación, y muestran cuántos días quedan antes de que se cierren solas (30 días). En la **sala de reanudación** se ve quién llegó y quién falta; cuando pasaron los 7 días de pausa y las 48 h de aviso, aparece **Seguir sin los que faltan**; antes, se muestra cuánto falta.
    - Botón destacado **Nueva partida** y acceso rápido a **Compu rápida** (offline). Hay una sola partida contra la compu guardada: empezar otra pide confirmar que se descarta.
    - Barra superior compacta: Perfil (nivel/avatar), Amigos/Ranking, Tutorial/Reglas, Configuración.
 
-   - *Por ahora* las pausadas están en el botón de pausa de la barra de arriba, que aparece si hay alguna y dice cuántas son. Si alguien propone seguir una, se avisa con una ventana. La lista completa llega con las partidas por turnos.
+   - En la lista van de a 3, con flechas para ver el resto. También están las salas por turnos que se dejaron abiertas y, al final, la guardada contra la compu. Sin ninguna partida online abierta, el inicio es directamente **Crear partida**.
+   - Con una partida en vivo en marcha, no se puede reanudar otra ni empezar una nueva en vivo: por turnos, sí.
+   - De una sala por turnos se puede volver al inicio sin salir de ella. Si empieza mientras tanto, no interrumpe: aparece en la lista.
+   - Si alguien propone seguir una partida en pausa, se avisa con una ventana.
 
 3. **Crear partida**
    - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Duelo en la isla*, el modo de a dos).

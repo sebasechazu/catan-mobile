@@ -57,6 +57,7 @@ import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PauseAction
 import ovejasyladrillos.core.PauseRequest
 import ovejasyladrillos.core.PauseResponse
 import ovejasyladrillos.core.PauseResult
@@ -293,7 +294,12 @@ internal fun Application.api(
             post("/games/{id}/pause") {
                 val action = call.receive<PauseRequest>().action
                 val gameId = call.parameters["id"]!!
-                call.respond(PauseResponse(if (GAME_ID.matches(gameId)) games.pause(gameId, call.uid, action) else PauseResult.NOT_PLAYING))
+                val result = when {
+                    !GAME_ID.matches(gameId) -> PauseResult.NOT_PLAYING
+                    action == PauseAction.RESUME && lobbies.isPlayingLive(call.uid, except = gameId) -> PauseResult.BUSY
+                    else -> games.pause(gameId, call.uid, action)
+                }
+                call.respond(PauseResponse(result))
             }
             post("/games/{id}/rematch") {
                 if (call.protocol < protocol) return@post call.respond(HttpStatusCode.UpgradeRequired)

@@ -70,21 +70,14 @@ import ovejasyladrillos.core.LobbyView
 /** Armar una partida: contra la compu, eligiendo quién ocupa cada lugar, o con amigos, que pasa a la sala. */
 @Composable
 fun NewGameScreen(
+    bar: @Composable () -> Unit,
     hasSaved: Boolean,
-    onContinue: () -> Unit,
-    onTutorial: () -> Unit,
-    onSettings: () -> Unit,
     onProfile: () -> Unit,
     onFriends: () -> Unit,
-    requests: Int,
     /** Falta si todavía no entró con su cuenta. */
     onInvite: ((players: Int, GameConfig, isByTurns: Boolean) -> Unit)?,
-    /** Vuelve a la partida online, si hay una. */
-    onOnline: (() -> Unit)?,
-    /** Las partidas online en pausa. */
-    paused: List<LobbyView>,
-    time: () -> Long,
-    onResume: (LobbyView) -> Unit,
+    /** Ya juega una en vivo: hay una sola a la vez. */
+    isPlayingLive: Boolean,
     inviteProblem: String?,
     isInviting: Boolean,
     update: Update?,
@@ -97,52 +90,13 @@ fun NewGameScreen(
     var config by remember { mutableStateOf(GameConfig()) }
     var choosing by remember { mutableStateOf<Int?>(null) }
     var confirming by remember { mutableStateOf(false) }
-    var showsPaused by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
     var choosingPace by remember { mutableStateOf(false) }
     val rivals = seats.take(players - 1)
     val start = { onStart(config, rivals.filterNotNull()) }
 
     Column(Modifier.fillMaxSize().background(Ui.Bar)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-                .padding(horizontal = 16.dp)
-                .height(58.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Image(painterResource(R.drawable.icono_app), null, Modifier.size(52.dp).scale(1.35f))
-            Text(
-                "Ovejas y Ladrillos",
-                Modifier.weight(1f),
-                color = Ui.Accent,
-                fontFamily = PixelifySans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 26.sp,
-                maxLines = 1,
-            )
-            if (hasSaved) MainButton("Seguir la partida", onContinue, color = Ui.Blue)
-            MainButton("Tutorial", onTutorial, primary = false, icon = R.drawable.icono_tutorial)
-            if (paused.isNotEmpty()) Box {
-                IconButton(R.drawable.icono_pausa, "Partidas en pausa: ${paused.size}", withClick { showsPaused = true })
-                CountBadge(paused.size, Modifier.align(Alignment.TopEnd).clearAndSetSemantics {})
-            }
-            Box {
-                IconButton(
-                    R.drawable.icono_jugadores_2,
-                    if (requests == 0) "Abrir tus amigos" else "Abrir tus amigos: $requests para contestar", withClick(onFriends),
-                )
-                if (requests > 0) CountBadge(requests, Modifier.align(Alignment.TopEnd).clearAndSetSemantics {})
-            }
-            RulesButton()
-            IconButton(R.drawable.icono_ajustes, "Abrir la configuración", withClick(onSettings))
-            ProfileFace(
-                ICON_BUTTON,
-                Modifier.clip(CircleShape).clickable(onClick = withClick(onProfile)).semantics { contentDescription = "Abrir tu perfil" },
-            )
-        }
+        bar()
         Row(
             Modifier
                 .weight(1f)
@@ -184,7 +138,7 @@ fun NewGameScreen(
                     }
                     // Con amigos los lugares se ocupan en la sala.
                     MainButton(
-                        if (onOnline != null) "Partida online" else if (isInviting) "Creando…" else "Con amigos", onOnline ?: { if (onInvite == null) onFriends() else choosingPace = true },
+                        if (isInviting) "Creando…" else "Con amigos", { if (onInvite == null) onFriends() else choosingPace = true },
                         Modifier.weight(1f), enabled = !isInviting, color = Ui.Blue, icon = R.drawable.icono_jugadores_2,
                     )
                     MainButton(
@@ -250,7 +204,6 @@ fun NewGameScreen(
             if (seats[seat] != null) MainButton("Dejar libre", { choose(null) }, primary = false)
         }
     }
-    if (showsPaused && paused.isNotEmpty()) PausedDialog(paused, isPlaying = onOnline != null, time(), onResume) { showsPaused = false }
     if (choosingPace && onInvite != null) {
         fun invite(isByTurns: Boolean) {
             choosingPace = false
@@ -258,7 +211,10 @@ fun NewGameScreen(
         }
         GameDialog("¿Cómo la juegan?", onDismiss = { choosingPace = false }) {
             Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Pace("En vivo", "5 minutos por turno, con todos conectados.", R.drawable.icono_en_vivo, { invite(false) })
+                Pace(
+                    "En vivo", if (isPlayingLive) "Ya estás jugando una: terminala o pausala para empezar otra." else "5 minutos por turno, con todos conectados.",
+                    R.drawable.icono_en_vivo, { invite(false) }, enabled = !isPlayingLive,
+                )
                 Pace("Por turnos", "24 horas por turno. Cada uno juega cuando puede, y puede durar semanas.", R.drawable.icono_por_turnos, { invite(true) })
             }
         }
@@ -273,14 +229,16 @@ fun NewGameScreen(
             onClose = { updating = false },
         )
     }
-    if (confirming) {
-        GameDialog("¿Empezar otra partida?", onDismiss = { confirming = false }) {
-            Body("La que tenés guardada se pierde.")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MainButton("Volver", { confirming = false }, primary = false)
-                MainButton("Empezar otra", start)
-            }
-        }
+    if (confirming) DiscardDialog(start) { confirming = false }
+}
+
+/** Hay una sola partida guardada contra la compu. */
+@Composable
+internal fun DiscardDialog(onStart: () -> Unit, onDismiss: () -> Unit) = GameDialog("¿Empezar otra partida?", onDismiss = onDismiss) {
+    Body("La que tenés guardada contra la compu se pierde.")
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        MainButton("Volver", onDismiss, primary = false)
+        MainButton("Empezar otra", onStart)
     }
 }
 
@@ -335,10 +293,10 @@ private fun PlayerCountChoice(
 
 /** Una forma de jugar con amigos. */
 @Composable
-private fun Pace(name: String, about: String, @DrawableRes icon: Int, onClick: () -> Unit) {
+private fun Pace(name: String, about: String, @DrawableRes icon: Int, onClick: () -> Unit, enabled: Boolean = true) {
     Column(
-        Modifier.width(210.dp).fillMaxHeight().clip(Ui.Shape).background(Ui.PanelLight).border(1.5.dp, Ui.Line, Ui.Shape)
-            .clickable(role = Role.Button, onClick = withClick(onClick)).padding(12.dp),
+        Modifier.width(210.dp).fillMaxHeight().alpha(if (enabled) 1f else 0.6f).clip(Ui.Shape).background(Ui.PanelLight).border(1.5.dp, Ui.Line, Ui.Shape)
+            .clickable(enabled, role = Role.Button, onClick = withClick(onClick)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

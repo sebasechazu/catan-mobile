@@ -38,6 +38,8 @@ public data class LobbyView(
     val paused: PausedGame? = null,
     /** Con 24 horas por turno, en lugar de en vivo. */
     val isByTurns: Boolean = false,
+    /** Cómo está la partida por turnos, si empezó. También va aparte de la sala. */
+    val turn: HomeTurn? = null,
 ) {
     public val isHost: Boolean
         get() = you == 0
@@ -108,6 +110,9 @@ public enum class LobbyResult {
 
     /** Alguno no tiene la sala abierta. */
     AWAY,
+
+    /** Quien entra, o alguno de los que van a empezar, ya juega otra partida en vivo. */
+    BUSY,
 }
 
 /** [id] es la sala, si salió bien. */

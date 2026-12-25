@@ -78,6 +78,9 @@ public enum class PauseResult {
 
     /** La partida no existe, terminó o quien pide ya no la juega. */
     NOT_PLAYING,
+
+    /** Ya juega otra partida en vivo. */
+    BUSY,
 }
 
 @Serializable

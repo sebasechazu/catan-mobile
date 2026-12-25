@@ -284,7 +284,7 @@ Lo jugado con la v0.2.0 no va a contar para el ranking de la etapa 4: el histori
 
 **Requisitos (11):** RF-05, RF-06, RF-07, RF-08, RF-10, RF-19, RF-20, RF-23, RF-33, RF-34, RF-43.
 
-**Cómo va (2026-12-25):** empezada. Está el reloj de 24 horas en el servidor, con las 12 horas para descartar, y se elige **En vivo** o **Por turnos** al tocar "Con amigos". Se vio en local en el emulador de Android, con la otra persona simulada. Falta: varias partidas a la vez en la principal, el resumen, las notificaciones, seguir sin quien no vuelve y el plazo de 7 días de las versiones. Hasta entonces, una partida por turnos ocupa el lugar de la única partida online.
+**Cómo va (2026-12-25):** empezada. Está el reloj de 24 horas en el servidor, con las 12 horas para descartar, y se elige **En vivo** o **Por turnos** al tocar "Con amigos". Se vio en local en el emulador de Android, con la otra persona simulada. La principal muestra todas las partidas abiertas, primero donde te toca, y el servidor no deja jugar dos en vivo a la vez (O14). Falta: el resumen, las notificaciones, seguir sin quien no vuelve y el plazo de 7 días de las versiones.
 
 **Pantallas:** principal con varias partidas y las que te toca jugar primero, resumen desde tu último turno, **Seguir sin los que faltan** en la sala de reanudación, y actualización obligatoria con el tiempo que queda.
 

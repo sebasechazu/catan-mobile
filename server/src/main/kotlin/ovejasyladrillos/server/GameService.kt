@@ -62,11 +62,14 @@ class GameService(
             val state = GameEngine.newGame(config, people.keys.toList() + bots.map { it.name }, rng)
             val botSeats = state.players.indices.filterTo(mutableSetOf()) { state.players[it].id !in people }
             val game = OnlineGame(gameId, state, people + bots.associateBy { it.name }, botSeats, isByTurns = isByTurns)
-            Decision(true, Progress(game, moment).apply { playBots() }.toChange())
+            Decision(true, Progress(game, moment, isNew = true).apply { playBots() }.toChange())
         }
     }
 
     suspend fun find(gameId: String): OnlineGame? = store.transact(gameId) { Decision(it) }
+
+    /** Si [uid] está jugando [gameId] en vivo. */
+    suspend fun isLive(gameId: String, uid: String): Boolean = store.transact(gameId) { Decision(it?.isLiveFor(uid) == true) }
 
     /** Si a [uid] ya no lo espera nadie: la partida terminó, se cerró o la compu juega en su lugar. */
     suspend fun canLeave(gameId: String, uid: String): Boolean =
@@ -235,7 +238,7 @@ class GameService(
     }
 
     /** Una partida que avanza una o más jugadas dentro de la misma transacción. */
-    private inner class Progress(private val game: OnlineGame, private val moment: Moment) {
+    private inner class Progress(private val game: OnlineGame, private val moment: Moment, private val isNew: Boolean = false) {
         private val now = moment.now
         private val times = if (game.isByTurns) slowTimes else this@GameService.times
         var state: GameState = game.state
@@ -440,7 +443,13 @@ class GameService(
                 state.players[seat].id to PlayerUpdate(table, OnlineChange(steps, table.end, table.clock).takeIf { happened.isNotEmpty() }, after.pauseFor(seat).takeIf { isPauseNew })
             }
             val paused = state.players.indices.filter { state.players[it].id in updates && after.pausedFor(it) != game.pausedFor(it) }
-            return GameChange(after.copy(eventCounts = counts), updates, paused.associate { state.players[it].id to after.pausedFor(it) })
+            val turns = buildMap {
+                for ((seat, player) in state.players.withIndex()) {
+                    val turn = after.turnFor(seat) ?: continue
+                    if (player.id in updates && (isNew || turn != game.turnFor(seat))) put(player.id, turn)
+                }
+            }
+            return GameChange(after.copy(eventCounts = counts), updates, paused.associate { state.players[it].id to after.pausedFor(it) }, turns)
         }
     }
 

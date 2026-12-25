@@ -252,7 +252,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O13. Se pueden mezclar amigos y compu.** (RF-02, RF-03) *Las de 2 y 2, en `GameServiceTest`; con el servidor de internet, una de 2 y 1.*
     - **Éxito:** Una partida con 2 y 2 llega al final.
     - **Fallo:** Si un amigo no acepta la invitación, su lugar se puede llenar con la compu. Con un solo humano no se puede empezar online, pero se puede pasar la partida al celular contra la compu.
-- [ ] **O14. Se respeta el cupo de partidas.** (RF-06, RF-07) *Que una pausada no ocupe lugar, en `LobbiesTest`; falta que el servidor rechace una segunda en vivo, y las partidas por turnos.*
+- [x] **O14. Se respeta el cupo de partidas.** (RF-06, RF-07) *Probado en `LobbyServiceTest`, `ByTurnsTest` y `LobbiesTest`.*
     - **Éxito:** Se pueden tener varias por turnos a la vez y una en vivo. Una pausada no ocupa lugar.
     - **Fallo:** Se rechaza entrar a una segunda partida en vivo.
 - [ ] **O15. Solo juegan juntas las versiones compatibles.** (RF-43) *Probado en `ApiTest`, `LobbyServiceTest` y `OnlineGateTest`; falta el plazo de 7 días, para las partidas por turnos.*

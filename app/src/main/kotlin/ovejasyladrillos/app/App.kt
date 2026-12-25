@@ -1,6 +1,7 @@
 package ovejasyladrillos.app
 
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -35,6 +36,8 @@ import ovejasyladrillos.app.cuenta.UsernameDialog
 import ovejasyladrillos.app.enlace.AppLink
 import ovejasyladrillos.app.enlace.LinkDialog
 import ovejasyladrillos.app.partida.GameScreen
+import ovejasyladrillos.app.partida.HomeBar
+import ovejasyladrillos.app.partida.HomeScreen
 import ovejasyladrillos.app.partida.LocalSounds
 import ovejasyladrillos.app.partida.LocalMatch
 import ovejasyladrillos.app.partida.NewGameScreen
@@ -42,6 +45,7 @@ import ovejasyladrillos.app.partida.OnlineGameScreen
 import ovejasyladrillos.app.partida.PlayApi
 import ovejasyladrillos.app.partida.ResumeDialog
 import ovejasyladrillos.app.partida.SavedMatch
+import ovejasyladrillos.app.partida.ScreenBar
 import ovejasyladrillos.app.partida.Sounds
 import ovejasyladrillos.app.partida.TwoMatches
 import ovejasyladrillos.app.partida.TwoMatchesDialog
@@ -57,11 +61,14 @@ import ovejasyladrillos.app.sala.InvitationDialog
 import ovejasyladrillos.app.sala.Lobbies
 import ovejasyladrillos.app.sala.LobbyApi
 import ovejasyladrillos.app.sala.LobbyScreen
+import ovejasyladrillos.app.sala.OpenGame
 import ovejasyladrillos.app.sala.PresenceFeed
 import ovejasyladrillos.app.tutorial.Lesson
 import ovejasyladrillos.app.version.OnlineGate
 import ovejasyladrillos.app.version.OutdatedDialog
 import ovejasyladrillos.app.version.Update
+import ovejasyladrillos.core.Bot
+import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
@@ -173,11 +180,17 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
         }
     }
 
+    // Armando otra, con partidas ya abiertas.
+    var isCreating by rememberSaveable { mutableStateOf(false) }
+
     val match = playing
     val learning = lesson
     val lobby = lobbies?.current
     val online = onlineId
     val uid = session.uid
+    // Al volver de una sala o de una partida se ve la lista.
+    val isAway = lobby != null || online != null || match != null
+    LaunchedEffect(isAway) { if (isAway) isCreating = false }
     CompositionLocalProvider(LocalSounds provides sounds, LocalOpenRules provides { rulesOpen = true }) {
         if (learning != null) {
             // No toca la partida guardada.
@@ -224,22 +237,55 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
         } else if (match == null && (session.status == Session.Status.New || session.status == Session.Status.ChoosingName)) {
             LoginScreen(session, update, onCloseUpdate = { update = null })
         } else if (match == null) {
-            NewGameScreen(
-                hasSaved = pending != null,
+            val hasOpen = lobbies != null && lobbies.openGames(clock.time()).isNotEmpty()
+            // Con partidas en la lista, desde ahí se siguen la guardada y el tutorial.
+            val bar: @Composable () -> Unit = {
+                HomeBar(
+                    onContinue = { playing = pending }.takeIf { pending != null && !hasOpen },
+                    onTutorial = { lesson = Lesson() }.takeIf { !hasOpen },
+                    onSettings = { settingsOpen = true },
+                    onProfile = { profileOpen = true },
+                    onFriends = { friendsOpen = true },
+                    requests = friends?.list?.received?.size ?: 0,
+                )
+            }
+            if (hasOpen && !isCreating) HomeScreen(
+                bar = bar,
+                games = lobbies!!::openGames,
+                time = clock::time,
+                saved = pending?.rivals,
+                isPlayingLive = lobbies.playing != null,
+                update = update,
+                onCloseUpdate = { update = null },
+                onOpen = { open ->
+                    when (open.kind) {
+                        OpenGame.Kind.ROOM -> lobbies.openRoom(open.game.id)
+                        OpenGame.Kind.PAUSED -> resume(open.game)
+                        else -> onlineId = open.game.id
+                    }
+                },
                 onContinue = { playing = pending },
+                onNew = {
+                    lobbies.clearProblem()
+                    isCreating = true
+                },
+                onQuick = { playing = LocalMatch.start(GameConfig(), Bot.NAMES) },
                 onTutorial = { lesson = Lesson() },
-                onSettings = { settingsOpen = true },
+            ) else NewGameScreen(
+                bar = {
+                    if (hasOpen) {
+                        BackHandler { isCreating = false }
+                        ScreenBar("Nueva partida", "Volver al inicio", { isCreating = false })
+                    } else bar()
+                },
+                hasSaved = pending != null,
                 onProfile = { profileOpen = true },
                 onFriends = { friendsOpen = true },
-                requests = friends?.list?.received?.size ?: 0,
                 // Sin cuenta, la pantalla de amigos ofrece entrar.
                 onInvite = lobbies?.let { open ->
                     { players, config, isByTurns -> scope.launch { open.create(NewLobby(players, config, look(), isByTurns)) } }
                 },
-                onOnline = lobbies?.playing?.let { game -> { onlineId = game.id } },
-                paused = lobbies?.paused.orEmpty(),
-                time = clock::time,
-                onResume = ::resume,
+                isPlayingLive = lobbies?.playing != null,
                 inviteProblem = lobbies?.problem,
                 isInviting = lobbies?.isBusy == true,
                 update = update,
@@ -294,7 +340,8 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
                     lesson = null
                     profileOpen = false
                     friendsOpen = false
-                    if (room.hasStarted) onlineId = room.id
+                    onlineId = room.id.takeIf { room.hasStarted }
+                    if (!room.hasStarted) lobbies?.openRoom(room.id)
                     onLinkDone()
                 },
                 onClose = onLinkDone,

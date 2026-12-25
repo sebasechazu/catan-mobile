@@ -2,14 +2,18 @@ package ovejasyladrillos.server
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import ovejasyladrillos.core.Bot
+import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.HomeTask
+import ovejasyladrillos.core.HomeTurn
 import ovejasyladrillos.core.PauseAction
 import ovejasyladrillos.core.PauseResult
 import ovejasyladrillos.core.Phase
@@ -185,4 +189,52 @@ class ByTurnsTest {
         assertEquals(PauseResult.NOT_NOW, service.pause("g", "ana", PauseAction.ASK))
         assertNull(game().pause.vote)
     }
+
+    @Test
+    fun `O14 el inicio dice a quien le toca y cuando vence`() = runBlocking {
+        val service = service()
+        val active = service.start("Turco")
+        val me = uidOf(active)
+        val other = (people - me).single()
+        fun turn(uid: String) = store.turns.getValue("g" to uid)
+        val name = game().seats.getValue(me).name
+        val ends = assertNotNull(table(me).clock.turnEndsAt)
+        assertEquals(HomeTurn(HomeTask.PLAY, name, ends), turn(me))
+        assertEquals(HomeTurn(HomeTask.WAIT, name, ends), turn(other))
+
+        // Lo que no lo cambia no se vuelve a escribir.
+        give(active to ResourceCounts(0, 0, 2, 0, 0), seatOf(other) to ResourceCounts(2, 0, 0, 0, 0))
+        val writes = store.turnWrites
+        assertIs<PlayResult.Accepted>(service.play(me, GameCommand.EndTurn(active)))
+        assertTrue(store.turnWrites > writes)
+
+        assertIs<PlayResult.Accepted>(service.abandon("g", other))
+        assertEquals(HomeTask.WATCH, turn(other).task)
+        // No queda nadie más que lo mire: si abandona también, se cierra.
+        assertIs<PlayResult.Accepted>(service.abandon("g", me))
+        assertEquals(HomeTask.WATCH, turn(me).task)
+    }
+
+    @Test
+    fun `O14 el inicio dice quien tiene que descartar`() = runBlocking {
+        val service = service()
+        val active = service.rollSeven(left = 20 * HOUR)
+        val (me, other) = uidOf(active) to (people - uidOf(active)).single()
+        val ends = assertNotNull(game().clock.wait).endsAt
+        val name = game().seats.getValue(me).name
+        assertEquals(HomeTurn(HomeTask.DISCARD, name, ends), store.turns["g" to other])
+        assertEquals(HomeTurn(HomeTask.WAIT, name, ends), store.turns["g" to me])
+    }
+
+    @Test
+    fun `O14 una en vivo no se anota por turnos`() = runBlocking {
+        service().create("g", GameConfig(), named(people), emptyList())
+        assertEquals(emptyMap(), store.turns)
+        assertTrue(game().isLiveFor("ana"))
+        assertFalse(game().isLiveFor("intruso"))
+        assertFalse(game().copy(isByTurns = true).isLiveFor("ana"))
+        assertFalse(game().copy(pause = GamePause(rest = GameBreak(closesAt = 5))).isLiveFor("ana"))
+    }
+
+    private suspend fun seatOf(uid: String) = game().state.players.indexOfFirst { it.id == uid }
 }
