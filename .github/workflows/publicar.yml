@@ -29,6 +29,9 @@ jobs:
           java-version: 25
       - name: La etiqueta coincide con la versión de la app
         run: grep -qF "versionName = \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts
+      # Se arma de nuevo al final. Acá, para no publicar un APK si las reglas cambiaron demasiado pronto.
+      - name: Comprobar el plazo de la versión anterior
+        run: python3 hosting/crear_latest.py
       - name: Preparar la clave
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

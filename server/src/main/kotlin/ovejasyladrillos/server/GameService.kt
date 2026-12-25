@@ -76,6 +76,10 @@ class GameService(
     /** Si [uid] está jugando [gameId] en vivo. */
     suspend fun isLive(gameId: String, uid: String): Boolean = store.transact(gameId) { Decision(it?.isLiveFor(uid) == true) }
 
+    /** Si [uid] puede terminar [gameId] con una versión vencida de la app: solo si es en vivo y no está en pausa. */
+    suspend fun canFinish(gameId: String, uid: String): Boolean = GAME_ID.matches(gameId) &&
+        store.transact(gameId) { Decision(it != null && !it.isByTurns && it.pause.rest == null && uid in it.people) }
+
     /** Si a [uid] ya no lo espera nadie: la partida terminó, se cerró o la compu juega en su lugar. */
     suspend fun canLeave(gameId: String, uid: String): Boolean =
         store.transact(gameId) { Decision(it != null && (it.state.winner != null || it.isClosed || it.seatOf(uid) == null)) }

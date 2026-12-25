@@ -10,6 +10,10 @@ internal data class OpenGame(val game: LobbyView, val kind: Kind, val label: Str
     /** En el orden en que aparecen. */
     enum class Kind { MINE, LIVE, PAUSED, ROOM, WAITING, OVER }
 
+    /** Si con una versión vencida de la app ya no se puede entrar. Una en vivo se termina igual, y una terminada se puede mirar. */
+    val needsUpdate: Boolean
+        get() = kind == Kind.MINE || kind == Kind.PAUSED || kind == Kind.WAITING
+
     val title: String
         get() = game.others.let { if (it.isEmpty()) "Tu sala" else "Con ${it.inWords()}" }
 }

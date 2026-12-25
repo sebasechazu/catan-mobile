@@ -33,6 +33,9 @@ import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.PauseRequest
+import ovejasyladrillos.core.PauseAction
+import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.PlayerLook
 import ovejasyladrillos.core.NewLobby
 import ovejasyladrillos.core.LobbyAction
@@ -91,9 +94,9 @@ class ApiTest {
         app = createClient { defaultRequest { version?.let { header(GameState.VERSION_HEADER, it) } } }
     }
 
-    private fun server(protocol: Int = GameState.RULES_VERSION, test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
+    private fun server(protocol: Int = GameState.RULES_VERSION, limit: VersionLimit? = null, test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         useApp(protocol)
-        application { api(games, ChatService(chats, store), accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), RankingService(accounts, bonds, store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol, NoticeService(devices, { _, _, _ -> true })) }
+        application { api(games, ChatService(chats, store), accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), RankingService(accounts, bonds, store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol, NoticeService(devices, { _, _, _ -> true }), limit) }
         games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
         test()
     }
@@ -304,6 +307,48 @@ class ApiTest {
         assertEquals(HttpStatusCode.OK, send(token(uid), play).status)
         assertEquals(HttpStatusCode.OK, post("/lobbies/$lobby/actions", action(LobbyAction.Leave)).status)
         assertEquals(HttpStatusCode.OK, post("/games/g/abandon", "").status)
+    }
+
+    @Test
+    fun `O15 y O28 pasados los 7 dias solo se termina una en vivo`() {
+        val until = Instant.parse("2027-01-08T00:00:00Z").toEpochMilli()
+        var now = until - 1
+        val limit = VersionLimit(3, { now }) { """{"protocolVersion":3,"protocoloAnteriorHasta":"2027-01-08T00:00:00Z"}""" }
+        server(protocol = 3, limit) {
+            games.createOnce("lenta", GameConfig(), named(listOf("ana", "beto")), emptyList(), isByTurns = true)
+            games.create("pausada", GameConfig(), named(listOf("ana", "beto")), emptyList())
+            store.transact("pausada") { Decision(Unit, GameChange(it!!.copy(pause = GamePause(rest = GameBreak(closesAt = Long.MAX_VALUE))), emptyMap())) }
+            suspend fun post(path: String, body: String, uid: String = "ana") = app.post(path) {
+                bearerAuth(token(uid))
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }.status
+            val refuse = Json.encodeToString(PauseRequest(PauseAction.REFUSE))
+            val chat = """{"id":"1","text":"hola"}"""
+            val (uid, play) = first()
+            useApp(2)
+            for (game in listOf("g", "lenta", "pausada")) assertEquals(HttpStatusCode.OK, post("/games/$game/pause", refuse), game)
+
+            now = until
+            for (game in listOf("lenta", "pausada", "otra")) {
+                assertEquals(HttpStatusCode.UpgradeRequired, post("/games/$game/commands", play, uid), game)
+                assertEquals(HttpStatusCode.UpgradeRequired, post("/games/$game/chat", chat), game)
+                assertEquals(HttpStatusCode.UpgradeRequired, post("/games/$game/pause", refuse), game)
+                assertEquals(HttpStatusCode.UpgradeRequired, post("/games/$game/abandon", ""), game)
+            }
+            assertEquals(HttpStatusCode.UpgradeRequired, app.get("/friends") { bearerAuth(token("ana")) }.status)
+            assertEquals(HttpStatusCode.UpgradeRequired, post("/games/g/chat", chat, "intruso"))
+            // La que está en vivo sigue, también si vuelve a abrir la app.
+            assertEquals(HttpStatusCode.OK, app.get("/me") { bearerAuth(token("ana")) }.status)
+            assertEquals(HttpStatusCode.OK, post("/games/g/commands", play, uid))
+            assertEquals(HttpStatusCode.NoContent, post("/games/g/chat", chat))
+            assertEquals(HttpStatusCode.OK, post("/games/g/abandon", ""))
+            assertEquals(HttpStatusCode.OK, post("/lobbies/g/actions", Json.encodeToString<LobbyAction>(LobbyAction.Leave)))
+            assertEquals(HttpStatusCode.NoContent, app.delete("/me") { bearerAuth(token("beto")) }.status)
+            // Con la nueva no cambia nada.
+            useApp(3)
+            assertEquals(HttpStatusCode.OK, post("/games/lenta/pause", refuse))
+        }
     }
 
     @Test

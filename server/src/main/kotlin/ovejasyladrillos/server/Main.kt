@@ -99,7 +99,7 @@ fun main() {
         api(
             games, ChatService(FirestoreChatStore(db), store), accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), lobbies, ProgressService(FirestoreProgressStore(db)),
             RankingService(accounts, friends, FirestoreRankingStore(db)),
-            FirebaseIdentityStore.fromEnvironment(project), sweep, tokenVerifier(project), cloud?.let { taskTokens(it) }, notices = notices,
+            FirebaseIdentityStore.fromEnvironment(project), sweep, tokenVerifier(project), cloud?.let { taskTokens(it) }, notices = notices, limit = VersionLimit.fromEnvironment(),
         )
     }.start(wait = true)
 }
@@ -157,18 +157,23 @@ internal fun Application.api(
     tasks: TokenVerifier? = null,
     protocol: Int = GameState.RULES_VERSION,
     notices: NoticeService? = null,
+    /** Hasta cuándo sirve la versión anterior. Sin esto no vence. */
+    limit: VersionLimit? = null,
 ) {
+    /** Ya venció la versión anterior, que es la que usa. */
+    suspend fun ApplicationCall.isExpired() = this.protocol < protocol && limit?.isOver() == true
+
     val deletion = AccountDeletion(accounts, friends, lobbies, games, chats, progress, ranking, identities, notices)
     // Estricto: un campo de más, como un resultado de dados, se rechaza.
     install(ContentNegotiation) { json(Json { encodeDefaults = true }) }
     // Los plazos van con la hora del servidor: con esto la app sabe cuánto se corre el reloj del celular.
     intercept(ApplicationCallPipeline.Plugins) { call.response.header(TIME_HEADER, System.currentTimeMillis()) }
-    // Con la versión anterior se puede terminar lo que ya empezó. Con una más vieja, solo eliminar la cuenta.
+    // Con la versión anterior se puede terminar lo que ya empezó, y pasado el plazo, solo una en vivo. Con una más vieja, solo eliminar la cuenta.
     intercept(ApplicationCallPipeline.Plugins) {
         val path = call.request.path()
         val isForApp = path != "/salud" && !path.startsWith("/internal/")
         val isDeletion = path == "/me" && call.request.httpMethod == HttpMethod.Delete
-        if (isForApp && !isDeletion && call.protocol < protocol - 1) {
+        if (isForApp && !isDeletion && (call.protocol < protocol - 1 || !call.isForOpenGame && call.isExpired())) {
             call.respond(HttpStatusCode.UpgradeRequired)
             finish()
         }
@@ -281,6 +286,7 @@ internal fun Application.api(
             }
             post("/games/{id}/commands") {
                 val request = call.receive<PlayRequest>()
+                if (call.isExpired() && !games.canFinish(call.parameters["id"]!!, call.uid)) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 if (request.commandId.length !in 1..MAX_COMMAND_ID) throw BadRequestException("commandId inválido")
                 val gameId = call.parameters["id"]!!
                 // Va a parar a una ruta de la base: con una barra se podría apuntar a otro documento.
@@ -289,6 +295,7 @@ internal fun Application.api(
             }
             post("/games/{id}/chat") {
                 val request = call.receive<ChatRequest>()
+                if (call.isExpired() && !games.canFinish(call.parameters["id"]!!, call.uid)) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 if (request.id.length !in 1..MAX_COMMAND_ID) throw BadRequestException("id inválido")
                 val text = Chat.clean(request.text) ?: throw BadRequestException("Mensaje inválido")
                 val gameId = call.parameters["id"]!!
@@ -303,6 +310,7 @@ internal fun Application.api(
             }
             post("/games/{id}/pause") {
                 val action = call.receive<PauseRequest>().action
+                if (call.isExpired() && !games.canFinish(call.parameters["id"]!!, call.uid)) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 val gameId = call.parameters["id"]!!
                 val result = when {
                     !GAME_ID.matches(gameId) -> PauseResult.NOT_PLAYING
@@ -317,6 +325,7 @@ internal fun Application.api(
                 call.respond(if (GAME_ID.matches(gameId)) lobbies.rematch(gameId, call.uid) else LobbyResponse(LobbyResult.CLOSED))
             }
             post("/games/{id}/abandon") {
+                if (call.isExpired() && !games.canFinish(call.parameters["id"]!!, call.uid)) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 val gameId = call.parameters["id"]!!
                 call.answer(if (GAME_ID.matches(gameId)) games.abandon(gameId, call.uid) else PlayResult.NotPlaying)
             }
@@ -337,6 +346,10 @@ private suspend fun ApplicationCall.answer(result: PlayResult) {
 private val ApplicationCall.protocol: Int
     get() = request.header(GameState.VERSION_HEADER)?.toIntOrNull() ?: 0
 
+/** Lo que hace falta para volver a una partida en vivo y terminarla: cada ruta controla lo suyo. */
+private val ApplicationCall.isForOpenGame: Boolean
+    get() = request.path().let { it == "/me" && request.httpMethod == HttpMethod.Get || OPEN_GAME.matches(it) }
+
 private val ApplicationCall.uid: String
     get() = principal<JWTPrincipal>()!!.subject!!
 
@@ -345,10 +358,11 @@ private val WARM_UP_LIMIT = 5.seconds
 private val SWEEP_PAUSE = 60.seconds
 private const val TIME_HEADER = "X-Hora"
 private const val TASKS = "tareas"
+private val OPEN_GAME = Regex("/games/[^/]+/(commands|chat|pause|abandon)|/lobbies/[^/]+/actions")
 private const val MAX_BODY = 16L * 1024
 
 /** Entran unas mil partidas. */
 private const val MAX_PROGRESS = 256L * 1024
 private const val MAX_COMMAND_ID = 64
 private val DEVICE_TOKEN = Regex("[A-Za-z0-9_:-]{1,1024}")
-private val GAME_ID = Regex("[A-Za-z0-9_-]{1,64}")
+internal val GAME_ID = Regex("[A-Za-z0-9_-]{1,64}")

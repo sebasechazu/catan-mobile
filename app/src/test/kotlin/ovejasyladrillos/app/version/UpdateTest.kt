@@ -38,8 +38,9 @@ class UpdateTest {
 
     @Test
     fun `avisa solo si la publicada es mas nueva`() {
-        val update = Update("1.2.0", "Arreglos en el comercio con la banca.", "https://example.com/juego-v1.2.0.apk", protocol = 3)
+        val update = Update("1.2.0", "Arreglos en el comercio con la banca.", "https://example.com/juego-v1.2.0.apk", protocol = 3, until = 1798675199000)
         assertEquals(update, Update.from(latest, installed = 11))
+        assertEquals(update.copy(until = null), Update.from(latest.replace("2026-12-30", "nada"), installed = 11))
         assertNull(Update.from(latest, installed = 12))
         assertNull(Update.from(latest, installed = 13))
     }

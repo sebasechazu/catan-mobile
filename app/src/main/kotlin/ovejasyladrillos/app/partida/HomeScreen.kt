@@ -48,6 +48,7 @@ import ovejasyladrillos.app.amigos.Pages
 import ovejasyladrillos.app.perfil.ProfileFace
 import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.app.sala.OpenGame
+import ovejasyladrillos.app.sala.leftText
 import ovejasyladrillos.app.version.Update
 import ovejasyladrillos.app.version.UpdateDialog
 
@@ -109,6 +110,9 @@ internal fun HomeScreen(
     isPlayingLive: Boolean,
     update: Update?,
     onCloseUpdate: () -> Unit,
+    /** Si a una hora dada ya no se puede seguir lo empezado sin actualizar. */
+    isOver: (now: Long) -> Boolean,
+    onOutdated: () -> Unit,
     onOpen: (OpenGame) -> Unit,
     onContinue: () -> Unit,
     onNew: () -> Unit,
@@ -140,7 +144,10 @@ internal fun HomeScreen(
                 Label("Partidas abiertas")
                 Pages(open.map { it.game.id } + listOfNotNull(SAVED.takeIf { saved != null }), GAMES_PER_PAGE) { id ->
                     val game = open.find { it.game.id == id }
-                    if (game != null) {
+                    if (game != null && game.needsUpdate && isOver(now)) {
+                        val left = game.game.turn?.endsAt?.let { "Quedan ${leftText(it - now)}" }
+                        GameRow(game.title, game.label, listOfNotNull("Actualizá para seguirla", left).joinToString(" · "), "Actualizar", game.kind, onOutdated)
+                    } else if (game != null) {
                         val isBlocked = game.kind == OpenGame.Kind.PAUSED && isPlayingLive
                         GameRow(
                             game.title, game.label, if (isBlocked) "Para seguirla, terminá o pausá la que jugás en vivo" else game.detail, game.action,

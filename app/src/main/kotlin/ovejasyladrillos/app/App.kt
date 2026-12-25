@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ovejasyladrillos.app.ajustes.Settings
@@ -174,6 +175,7 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
 
     /** Abre una partida en pausa y avisa a los demás. Si no llega a avisar, se puede repetir desde adentro. */
     fun resume(game: LobbyView) {
+        if (gate.isOver(clock.time())) return gate.ask()
         onlineId = game.id
         scope.launch {
             try {
@@ -195,6 +197,18 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
     val lobby = lobbies?.current
     val online = onlineId
     val uid = session.uid
+    // También si el plazo se cumple con la partida abierta, o si se llegó por un aviso o un link.
+    val isByTurnsOpen = online != null && lobbies?.openGames(clock.time())?.any { it.game.id == online && it.game.isByTurns && it.needsUpdate } == true
+    LaunchedEffect(online, isByTurnsOpen, newest) {
+        while (isByTurnsOpen) {
+            if (gate.isOver(clock.time())) {
+                onlineId = null
+                gate.ask()
+                break
+            }
+            delay(10_000)
+        }
+    }
     // Al volver de una sala o de una partida se ve la lista.
     val isAway = lobby != null || online != null || match != null
     LaunchedEffect(isAway) { if (isAway) isCreating = false }
@@ -276,6 +290,8 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
                 isPlayingLive = lobbies.playing != null,
                 update = update,
                 onCloseUpdate = { update = null },
+                isOver = gate::isOver,
+                onOutdated = gate::ask,
                 onOpen = { open ->
                     when (open.kind) {
                         OpenGame.Kind.ROOM -> lobbies.openRoom(open.game.id)
@@ -378,7 +394,10 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
         }, isPlaying = match != null || learning != null || online != null) { settingsOpen = false }
         if (rulesOpen) RulebookScreen { rulesOpen = false }
         // En medio de una partida no interrumpe: espera a que salga.
-        if (gate.isAsking && match == null && learning == null) OutdatedDialog(newest, gate::close)
+        if (gate.isAsking && match == null && learning == null) {
+            val isOver = gate.isOver(clock.time())
+            OutdatedDialog(newest, isOver, lobbies?.openGames(clock.time())?.firstOrNull { it.kind == OpenGame.Kind.MINE }, clock::time, gate::close)
+        }
         if (session.status == Session.Status.ChoosingName) {
             UsernameDialog(session, current = null, onClose = { scope.launch { session.signOut() } })
         }

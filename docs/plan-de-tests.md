@@ -255,7 +255,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O14. Se respeta el cupo de partidas.** (RF-06, RF-07) *Probado en `LobbyServiceTest`, `ByTurnsTest` y `LobbiesTest`.*
     - **Éxito:** Se pueden tener varias por turnos a la vez y una en vivo. Una pausada no ocupa lugar.
     - **Fallo:** Se rechaza entrar a una segunda partida en vivo.
-- [ ] **O15. Solo juegan juntas las versiones compatibles.** (RF-43) *Probado en `ApiTest`, `LobbyServiceTest` y `OnlineGateTest`; falta el plazo de 7 días, para las partidas por turnos.*
+- [x] **O15. Solo juegan juntas las versiones compatibles.** (RF-43) *Probado en `ApiTest`, `LobbyServiceTest`, `VersionLimitTest` y `OnlineGateTest`, y el aviso, en el emulador de Android con una versión nueva de prueba.*
     - **Éxito:** Con distinta `appVersion` se entra igual.
     - **Fallo:** Con la `protocolVersion` anterior no se puede crear ni entrar a una partida nueva, y pasados los 7 días tampoco seguir las abiertas. El reloj de quien no actualizó corre igual: vence como cualquier turno y lo reemplazan recién a la tercera vez seguida.
 - [ ] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34) *A quién y cuándo se avisa está en `NoticeServiceTest`, `ApiTest`, `NoticeTextTest` y `DevicesTest`. Falta verlas llegar a un celular por Firebase.*
@@ -297,7 +297,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O27. La presencia aguanta dos celulares y cierres de golpe.** (RF-07, arquitectura) *En `RealtimePresenceStoreTest`, con las dos conexiones simuladas; el cierre de golpe, con un celular.*
     - **Éxito:** Con la misma cuenta en dos celulares, cerrar uno no la marca desconectada.
     - **Fallo:** Al cerrarse el último, cuenta como desconectada recién a los 30 segundos. Si vuelve antes, no pasa nada.
-- [ ] **O28. Publicar una versión no corta una partida en vivo.** (RF-43, arquitectura) *Se prueba cuando cambie la `protocolVersion`. Falta programar el límite de los 7 días.*
+- [ ] **O28. Publicar una versión no corta una partida en vivo.** (RF-43, arquitectura) *Se prueba cuando cambie la `protocolVersion`. El límite de los 7 días ya está probado en `ApiTest`.*
     - **Éxito:** Con el servidor nuevo, una partida en vivo con una app nueva y una vieja llega al final.
     - **Fallo:** Al cumplirse los 7 días, la app vieja termina la partida en vivo activa, pero se le rechaza cualquier otra.
 - [x] **O29. La compu decide rápido en el servidor.** (RF-21) *El 2026-12-25, en 116 jugadas contra Cloud Run, cada pedido tardó 0,09 s en general y 0,32 s el peor, con las decisiones de la compu incluidas.*

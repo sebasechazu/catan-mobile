@@ -14,10 +14,13 @@ internal fun Exception.explain(otherwise: String): String = if (this is Outdated
 
 /**
  * Si se puede empezar algo online: solo juegan juntos los que tienen la misma versión de las reglas y los mensajes.
- * Una partida que ya empezó se puede terminar igual.
+ * Con la versión anterior, lo que ya empezó se puede seguir por unos días.
  */
 class OnlineGate {
     private var isOutdated by mutableStateOf(false)
+
+    /** Desde cuándo no se puede seguir ni lo que ya empezó, salvo una en vivo. */
+    private var endsAt by mutableStateOf<Long?>(null)
 
     /** Hay que mostrar que hace falta actualizar. */
     var isAsking by mutableStateOf(false)
@@ -25,7 +28,18 @@ class OnlineGate {
 
     /** Lo que se publicó, si es más nuevo que esta app. No interrumpe: se avisa recién al querer jugar. */
     fun check(latest: Update?) {
-        if (latest != null && latest.protocol != GameState.RULES_VERSION) isOutdated = true
+        if (latest == null || latest.protocol == GameState.RULES_VERSION) return
+        isOutdated = true
+        // Dos versiones atrás ya no se entienden los mensajes.
+        endsAt = if (latest.protocol > GameState.RULES_VERSION + 1) 0 else latest.until
+    }
+
+    /** Se terminó el plazo para seguir lo que ya empezó. */
+    fun isOver(now: Long): Boolean = endsAt.let { it != null && now >= it }
+
+    /** Muestra que hace falta actualizar. */
+    fun ask() {
+        isAsking = true
     }
 
     /** El servidor rechazó un pedido. Avisa la primera vez, y no en cada intento de la app por su cuenta. */
