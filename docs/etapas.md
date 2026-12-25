@@ -1,6 +1,6 @@
 # Etapas de la primera versión
 
-Última actualización: 2026-12-24
+Última actualización: 2026-12-25
 
 Orden para construir la v1 de a partes, empezando por jugar contra la compu sin internet. No cambia el alcance ni las reglas: solo reparte lo que ya está en [requisitos.md](requisitos.md), [pantallas.md](pantallas.md) y [plan-de-tests.md](plan-de-tests.md). No tiene fechas.
 
@@ -249,9 +249,15 @@ Las animaciones de esta lista son cortas (menos de 0,5 s; los dados, el cobro y 
 - La etapa 2, porque todo lo que ganó el invitado se pasa a la cuenta de Google y la clave de firma ya está creada.
 - Las pruebas técnicas pendientes de la [etapa 0](#etapa-0-pruebas-técnicas): **Entrar con Google** (con la clave de la etapa 2), **arranque en frío** de Cloud Run, **presencia** en Realtime Database y **latencia de `us-central1`** (antes de crear el Firestore definitivo, porque su región no se puede cambiar).
 - Pasar el proyecto de Firebase definitivo al plan pago (Blaze), con tarjeta, alerta de \$1 y corte automático en \$5, y levantar el servidor con verificación de tokens, comandos con `commandId` y `stateVersion`, presencia en Realtime Database y el barrido por minuto de Cloud Scheduler ([decisión 0003](decisiones/0003-backend-firebase-cloud-run.md), [arquitectura](arquitectura.md)).
-- La página web que abre el link de invitación. *Hecha (`hosting/public/invitacion.html`); sale con la próxima versión.*
+- La página web que abre el link de invitación. *Publicada con la v0.2.0 (`hosting/public/invitacion.html`).*
 
-**Estado (2026-12-24):** empezada por lo que se prueba en la computadora. El motor ya cierra los turnos y la colocación vencidos (M40 y M41 cumplidas) y filtra los eventos para cada jugador. El módulo `server` recibe jugadas por HTTP con el token de Firebase, no repite un `commandId` ya aceptado, hace jugar a la compu y arma lo que recibe cada persona. Está publicado en Cloud Run, y guarda las partidas en Firestore, con las reglas de acceso puestas (O03 cumplida, contra el emulador). La app ya tiene la pantalla de entrada (con Google o sin cuenta), el nombre de usuario único y cerrar sesión, probados contra los emuladores de Firebase y con una cuenta de Google de verdad en el emulador de Android. También tiene la lista de amigos: agregar por nombre de usuario, aceptar, rechazar, retirar y eliminar, probada entre dos celulares contra la computadora y todavía sin publicar en Cloud Run. Y la sala: crearla, invitar amigos, sumar a la compu, elegir color, sacar, heredar el mando y empezar, con la partida ya creada en el servidor, también probada solo en la computadora. Las salas vencidas las cierra el barrido, y la app no las muestra. Con una versión de otra `protocolVersion` la app pide actualizar antes de empezar algo online, y deja terminar lo empezado. Cada cuenta tiene en el celular su propia partida guardada contra la compu, separada de la de quien juega sin cuenta. Falta repetir la entrada con el APK firmado, y después crear en la nube la cola, el barrido y la base de la presencia. Los relojes de turno, descarte y ofertas de la compu ya vencen solos, y a la tercera vez seguida la compu reemplaza a la persona, que puede quedarse mirando, igual que quien abandona (M42 cumplida); todo probado en la computadora. La sala y la partida muestran quién no está conectado, y para empezar tienen que estar todos: un cierre de golpe se nota enseguida contra el emulador. La partida online ya se juega en la app, de 2, 3 y 4, probada entre un celular y el emulador contra la computadora y sin publicar en Cloud Run. El proyecto de Firebase ya está en el plan Blaze, con la alerta de \$1 y el corte en \$5; de las pruebas técnicas ya se midieron el arranque en frío (4,2 s con Firestore) y la demora (210 ms), con los detalles en la [decisión 0003](decisiones/0003-backend-firebase-cloud-run.md#región); faltan medir la presencia en la nube y entrar con Google desde el APK firmado.
+**Estado (2026-12-25):** cerrada con la v0.2.0, la primera con juego online. En el celular del usuario, con la app publicada, anduvieron la actualización, la entrada con Google y el link de una sala. Antes se jugó con el servidor de internet, entre un celular y un emulador, una partida de 3 hasta el final, con experiencia y revancha, y se eliminó una cuenta. Cómo quedó armada la nube está en [arquitectura](arquitectura.md), y las medidas, en la [decisión 0003](decisiones/0003-backend-firebase-cloud-run.md#región).
+
+De sus 26 pruebas quedan 3 abiertas, y ninguna frena la etapa 4:
+- **O25 y O28:** hacen falta dos versiones de las reglas, y todavía hay una sola. Antes de publicar la segunda hay que programar el límite de 7 días para la app anterior.
+- **A12:** falta pasar el progreso de un invitado a una cuenta con la versión publicada.
+
+Lo jugado con la v0.2.0 no va a contar para el ranking de la etapa 4: el historial no guarda el puesto, y el usuario eligió que arranque de cero.
 
 ## Etapa 4. En vivo completo
 

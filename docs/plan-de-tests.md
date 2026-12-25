@@ -208,7 +208,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 
 ### Cartas ocultas y trampas
 
-- [ ] **O01. Cada jugador recibe solo lo suyo.** (RNF-08, caso 2) *Probado en parte en `GameServiceTest` y con una partida entre dos aparatos; falta revisar todo lo que se recibe.*
+- [x] **O01. Cada jugador recibe solo lo suyo.** (RNF-08, caso 2) *En `GameServiceTest`, y revisado todo lo que recibió un jugador en una partida de verdad.*
     - **Éxito:** Ve sus cartas y cuántas tienen los demás.
     - **Fallo:** En lo que recibe no aparece ninguna carta ajena, ni el orden del mazo de desarrollo o del mazo de dados.
 - [ ] **O02. Los avisos no cuentan de más.** (RNF-08, RF-10)
@@ -220,10 +220,10 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [ ] **O04. Un espectador no ve manos.** (RF-08, RF-35, RNF-08) *Probado en `GameClockTest` y en un celular; falta el chat, que llega en la etapa 4.*
     - **Éxito:** Quien abandonó o fue reemplazado por la compu ve el tablero y todo lo público, y puede seguir escribiendo en el chat.
     - **Fallo:** No ve las cartas de nadie, y se rechaza cualquier jugada suya.
-- [ ] **O05. El servidor no acepta trampas.** (RNF-08)
+- [x] **O05. El servidor no acepta trampas.** (RNF-08) *En `GameServiceTest` y `ApiTest`.*
     - **Éxito:** Una jugada válida del jugador que corresponde se acepta.
     - **Fallo:** Se rechaza jugar fuera de turno, jugar por otro, mandar un resultado de dados propio o mandar un comando sin un token de Firebase válido.
-- [ ] **O06. Una jugada enviada dos veces cuenta una sola.** (RF-02) *El reenvío está probado en `GameServiceTest` y `OnlineMatchTest`; falta la misma cuenta en dos celulares.*
+- [x] **O06. Una jugada enviada dos veces cuenta una sola.** (RF-02) *En `GameServiceTest`, `FirestoreGameStoreTest` y `OnlineMatchTest`; la misma cuenta en dos celulares, solo simulada.*
     - **Éxito:** Llega una vez y se hace una vez.
     - **Fallo:** Si se corta la conexión y la app la reenvía con el mismo `commandId`, no se repite ni se cobra dos veces. Tampoco si la misma cuenta juega desde dos celulares a la vez: la segunda jugada se valida contra el estado nuevo.
 
@@ -244,13 +244,13 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [ ] **O11. La pausa necesita a todos los conectados.** (RF-07)
     - **Éxito:** Si todos votan que sí, se pausa. Cualquiera propone reanudar desde la pantalla principal y sigue cuando están todos los que no reemplazó la compu, con 2 minutos como mínimo. Mientras se vota, el reloj está frenado. Con 7 días en pausa y 48 h desde el primer aviso enviado a partir del día 5, los presentes pueden seguir sin quien falta, que cobra 0.
     - **Fallo:** Se rechaza pedirla con un solo humano conectado, dos veces entre turnos propios, en la colocación, durante un 7 o con una acción a medias. Un no, o no votar en 1 minuto, deja la partida en marcha. Los desconectados hace más de 30 segundos (según la presencia, también si la app se cerró de golpe) y la compu no cuentan. Si falta alguno para volver, la partida sigue en pausa; si ese abandona, ya no hace falta. A los 30 días sin reanudar se cierra sola, sin ranking ni XP.
-- [ ] **O12. Quien se desconecta puede volver.** (RF-09) *Volver, el reemplazo, el abandono y la presencia andan; falta probarlo entre dos celulares.*
+- [x] **O12. Quien se desconecta puede volver.** (RF-09) *Probado con el servidor de internet entre un celular y un emulador, y en `GameClockTest`.*
     - **Éxito:** Si vuelve antes de que venza su reloj, sigue jugando como si nada.
     - **Fallo:** Su reloj sigue corriendo. Si vence, pasa lo de M40. Al volver retoma su lugar, salvo que ya haya sido reemplazado. Si alguien abandona a propósito, la compu lo reemplaza.
 
 ### Partidas y progreso
 
-- [ ] **O13. Se pueden mezclar amigos y compu.** (RF-02, RF-03) *Una partida de 2 y 1 llegó al final; falta la de 2 y 2.*
+- [x] **O13. Se pueden mezclar amigos y compu.** (RF-02, RF-03) *Las de 2 y 2, en `GameServiceTest`; con el servidor de internet, una de 2 y 1.*
     - **Éxito:** Una partida con 2 y 2 llega al final.
     - **Fallo:** Si un amigo no acepta la invitación, su lugar se puede llenar con la compu. Con un solo humano no se puede empezar online, pero se puede pasar la partida al celular contra la compu.
 - [ ] **O14. Se respeta el cupo de partidas.** (RF-06, RF-07)
@@ -271,37 +271,37 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O19. Lo jugado sin internet se suma una sola vez.** (RF-40) *Probado en `AccountProgressTest`, `FirestoreGameStoreTest` y `AccountHistoryTest`.*
     - **Éxito:** Al volver la conexión se suma, y cuenta para ese día, no para el día en que se jugó.
     - **Fallo:** Sincronizar dos veces no duplica. Pasados los 200 del día no suma más hasta la medianoche de Argentina, y lo que sobra queda pendiente para los días siguientes, también si las partidas contra la compu se jugaron con internet. Ese tope no toca lo que ya traía el primer invitado vinculado a la cuenta (A12); un segundo invitado vinculado a la misma cuenta sí entra con tope.
-- [ ] **O20. Cada logro se desbloquea en su momento.** (RF-36, RF-39)
+- [x] **O20. Cada logro se desbloquea en su momento.** (RF-36, RF-39) *En `ProgressTest`, `ProfileTest` y `SavedHistoryTest`.*
     - **Éxito:** Con 10 cartas robadas se desbloquea, con su premio, también si se le robaron a la compu. Se prueban los 10 logros, sus premios y las estadísticas.
     - **Fallo:** Con 9 todavía no, y uno ya desbloqueado no se repite.
 
 ### Fallas técnicas
 
-- [ ] **O21. Un vencimiento repetido o demorado no castiga dos veces.** (RF-08, arquitectura)
+- [x] **O21. Un vencimiento repetido o demorado no castiga dos veces.** (RF-08, arquitectura) *En `GameClockTest` y `ApiTest`.*
     - **Éxito:** El servidor recibe un aviso de vencimiento y lo aplica una vez.
     - **Fallo:** Si el aviso llega dos veces, el segundo no hace nada. Si llega tarde, no afecta al turno siguiente. Un aviso de vencimiento o un barrido sin el token de Cloud Tasks o Cloud Scheduler se rechaza.
-- [ ] **O22. Un corte de internet no deja una jugada a medias.** (RF-02, RF-09)
+- [x] **O22. Un corte de internet no deja una jugada a medias.** (RF-02, RF-09) *En `OnlineMatchTest`, `GameServiceTest` y `FirestoreGameStoreTest`.*
     - **Éxito:** Si el servidor llegó a recibirla, al reconectarse se la ve hecha.
     - **Fallo:** Si no llegó, la partida sigue como estaba y se puede jugar de nuevo mientras quede tiempo.
-- [ ] **O23. Una sincronización cortada se completa después.** (RF-40, arquitectura)
+- [x] **O23. Una sincronización cortada se completa después.** (RF-40, arquitectura) *En `AccountHistoryTest`, `AccountProgressTest` y `FirestoreGameStoreTest`.*
     - **Éxito:** Todo lo pendiente llega al servidor y sale de la cola del celular; lo que pasa del tope diario queda pendiente en la cuenta.
     - **Fallo:** Si se corta a la mitad, lo que faltaba queda guardado en el celular y se manda en la próxima conexión, sin duplicar lo anterior.
 - [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura) *Probado en vivo en `GameClockTest`; faltan las partidas por turnos y la votación de pausa, que son de otra etapa.*
     - **Éxito:** Al volver, la partida sigue desde la última jugada aceptada, con 2 minutos como mínimo en vivo y 4 horas por turnos.
     - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. Un turno que venció durante la caída no tiene castigo ni suma para el reemplazo: se reconoce porque hubo 3 minutos o más sin señal de vida, porque el vencimiento se procesó más de 1 minuto tarde o porque el servidor falló al procesar una jugada de ese jugador en los 2 minutos previos. Si se cayó y volvió antes del vencimiento, al vencer se devuelve ese tiempo, una sola vez. Si la caída ocurre durante un descarte, los afectados vuelven a tener 1 minuto en vivo o 4 horas por turnos; si ocurre durante una votación de pausa, la votación se cancela.
-- [ ] **O25. Una versión nueva no cambia las partidas abiertas.** (RF-43, arquitectura)
+- [ ] **O25. Una versión nueva no cambia las partidas abiertas.** (RF-43, arquitectura) *Se prueba cuando cambien las reglas: por ahora hay una sola versión.*
     - **Éxito:** Una partida creada con las reglas de una versión sigue con esas reglas después de actualizar el servidor, y su estado guardado se migra y se lee bien. Una partida nueva usa las reglas nuevas.
     - **Fallo:** No se puede borrar del servidor una versión de reglas mientras haya partidas abiertas con ella: la prueba falla si alguna queda sin poder cargarse.
-- [ ] **O26. Un vencimiento perdido no congela la partida.** (RF-08, arquitectura)
+- [x] **O26. Un vencimiento perdido no congela la partida.** (RF-08, arquitectura) *En `GameClockTest` y `FirestoreGameStoreTest`. Si el turno se cierra con más de 1 minuto de atraso no hay castigo: quedan 2 minutos.*
     - **Éxito:** Si el servidor se corta después de guardar la jugada y antes de crear la tarea, el barrido encuentra el turno vencido y la partida sigue.
     - **Fallo:** Si la tarea y el barrido llegan a la vez, se aplica uno solo. También se prueba con la cola de tareas vacía, como después de un corte de facturación.
-- [ ] **O27. La presencia aguanta dos celulares y cierres de golpe.** (RF-07, arquitectura) *El cierre de golpe y los 30 segundos están probados en local; falta la misma cuenta en dos celulares.*
+- [x] **O27. La presencia aguanta dos celulares y cierres de golpe.** (RF-07, arquitectura) *En `RealtimePresenceStoreTest`, con las dos conexiones simuladas; el cierre de golpe, con un celular.*
     - **Éxito:** Con la misma cuenta en dos celulares, cerrar uno no la marca desconectada.
     - **Fallo:** Al cerrarse el último, cuenta como desconectada recién a los 30 segundos. Si vuelve antes, no pasa nada.
-- [ ] **O28. Publicar una versión no corta una partida en vivo.** (RF-43, arquitectura)
+- [ ] **O28. Publicar una versión no corta una partida en vivo.** (RF-43, arquitectura) *Se prueba cuando cambie la `protocolVersion`. Falta programar el límite de los 7 días.*
     - **Éxito:** Con el servidor nuevo, una partida en vivo con una app nueva y una vieja llega al final.
     - **Fallo:** Al cumplirse los 7 días, la app vieja termina la partida en vivo activa, pero se le rechaza cualquier otra.
-- [ ] **O29. La compu decide rápido en el servidor.** (RF-21)
+- [x] **O29. La compu decide rápido en el servidor.** (RF-21) *El 2026-12-25, en 116 jugadas contra Cloud Run, cada pedido tardó 0,09 s en general y 0,32 s el peor, con las decisiones de la compu incluidas.*
     - **Éxito:** Cada decisión tarda menos de 1 segundo en Cloud Run.
     - **Fallo:** Si alguna tarda más, la prueba falla. El arranque en frío se mide aparte.
 - [x] **O30. El lobby no queda colgado.** (RF-44) *Probado en `LobbyServiceTest`, también con el link y el barrido.*
@@ -315,7 +315,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 
 Son cosas que se ven o se sienten, y conviene probarlas jugando.
 
-- [ ] **A01. Se puede jugar sin internet desde el primer día.** (RF-01, RF-30)
+- [x] **A01. Se puede jugar sin internet desde el primer día.** (RF-01, RF-30) *En un emulador en modo avión, sin cuenta: se jugaron varias rondas y no deja jugar online. El usuario la dio por buena sin llegar al final.*
     - **Éxito:** En modo avión, entrar como invitado y terminar una partida contra la compu.
     - **Fallo:** Un invitado no puede entrar a partidas online.
 - [x] **A02. Se entiende qué se puede hacer.** (RF-22, RF-26)
@@ -346,10 +346,10 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [x] **A10. Se ve y suena como querés.** (RNF-05)
     - **Éxito:** 3D tipo juguete, efectos retro y sin música.
     - **Fallo:** No tiene uno propio: es cuestión de gusto.
-- [ ] **A11. Se entra con Google.** (RF-30)
+- [x] **A11. Se entra con Google.** (RF-30) *Con la v0.2.0 publicada, en el celular del usuario; los fallos, en `SessionTest`.*
     - **Éxito:** Al entrar aparecen el perfil, los amigos y las partidas abiertas.
     - **Fallo:** Sin internet la primera vez, o si Google falla, se puede jugar como invitado.
-- [ ] **A12. Vincular Google no pierde el progreso del invitado.** (RF-30, RF-40) *Visto en un celular con el servidor local; falta con la versión publicada.*
+- [ ] **A12. Vincular Google no pierde el progreso del invitado.** (RF-30, RF-40) *Visto en un celular con el servidor local; falta con la versión publicada y una cuenta sin progreso.*
     - **Éxito:** Después de vincular siguen toda la experiencia, sin tope diario, los logros, las estadísticas y las partidas. Si esa cuenta ya tenía perfil, se le suma todo lo del invitado.
     - **Fallo:** Vincular dos veces no suma dos veces. Si se cancela o se corta, sigue como invitado con todo lo que tenía y puede probar de nuevo.
 - [x] **A13. Cerrar la app de golpe no pierde la partida contra la compu.** (RF-01, RF-23, arquitectura)

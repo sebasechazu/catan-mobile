@@ -57,6 +57,23 @@ class RealtimePresenceStoreTest {
     }
 
     @Test
+    fun `O27 con dos celulares, cerrar uno no lo desconecta`() = runBlocking {
+        suspend fun ana() = store.read(room)!!.getValue("ana")
+        store.update(room, mapOf("uid-ana" to "ana"), emptyMap())
+        app("uid-ana", "PUT", "presence/$room/ana/connections/c1", "true")
+        app("uid-ana", "PUT", "presence/$room/ana/connections/c2", "true")
+        app("uid-ana", "PUT", "presence/$room/ana/lastSeenAt", """{".sv":"timestamp"}""")
+        app("uid-ana", "DELETE", "presence/$room/ana/connections/c1")
+        val seen = ana().lastSeenAt!!
+        assertEquals(false, ana().isAway(seen + 60_000))
+
+        // Al cerrarse el último hay 30 segundos para volver.
+        app("uid-ana", "DELETE", "presence/$room/ana/connections/c2")
+        assertEquals(false, ana().isAway(seen + 29_000))
+        assertEquals(true, ana().isAway(seen + 31_000))
+    }
+
+    @Test
     fun `al salir se borra lo suyo, y al cerrarse la sala no queda nada`() = runBlocking {
         store.update(room, mapOf("uid-ana" to "ana", "uid-beto" to "beto"), emptyMap())
         app("uid-ana", "PUT", "presence/$room/ana/connections/c1", "true")

@@ -157,6 +157,18 @@ class GameServiceTest {
     }
 
     @Test
+    fun `O06 la misma cuenta en dos celulares no juega dos veces`() = runBlocking {
+        val service = service(1)
+        service.create("g", GameConfig(), named(people), emptyList())
+        val (uid, command) = assertNotNull(next())
+        // Cada celular manda su propia jugada, mirando el mismo tablero.
+        val results = listOf("celular-1", "celular-2").map { async { service.play("g", uid, it, command) } }.awaitAll()
+        assertEquals(1, results.count { it is PlayResult.Accepted })
+        assertEquals(1, results.count { it is PlayResult.Rejected })
+        assertEquals(1, game().state.stateVersion)
+    }
+
+    @Test
     fun `O06 el mismo commandId de otra persona es otra jugada`() = runBlocking {
         val service = service(1)
         service.create("g", GameConfig(), named(people), emptyList())
