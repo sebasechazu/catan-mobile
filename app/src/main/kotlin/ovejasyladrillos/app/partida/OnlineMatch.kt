@@ -12,6 +12,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import ovejasyladrillos.app.version.OutdatedException
+import ovejasyladrillos.app.version.explain
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameFacts
@@ -143,31 +145,32 @@ class OnlineMatch(
         awaited = Long.MAX_VALUE
         problem = null
         scope.launch {
-            awaited = when (val result = sendWithRetries(request)) {
-                is PlayResult.Accepted -> result.stateVersion
-                // Un toque que llegó tarde: lo que pasó en el medio ya está por llegar.
-                is PlayResult.Rejected, PlayResult.NotPlaying -> null
-                null -> {
-                    problem = "No se pudo conectar. Probá de nuevo."
-                    null
-                }
-            }
-        }
-    }
-
-    private suspend fun sendWithRetries(request: suspend () -> PlayResult): PlayResult? {
-        repeat(TRIES) { i ->
-            if (i > 0) delay(RETRY_PAUSE)
-            try {
-                return request()
+            awaited = try {
+                // Un toque que llegó tarde no espera nada: lo que pasó en el medio ya está por llegar.
+                (sendWithRetries(request) as? PlayResult.Accepted)?.stateVersion
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("Partida", "No se pudo mandar la jugada", e)
-                if (e !is IOException) return null
+                problem = e.explain("No se pudo conectar. Probá de nuevo.")
+                null
             }
         }
-        return null
+    }
+
+    /** Insiste solo si se cortó la conexión. */
+    private suspend fun sendWithRetries(request: suspend () -> PlayResult): PlayResult {
+        repeat(TRIES - 1) {
+            try {
+                return request()
+            } catch (e: OutdatedException) {
+                throw e
+            } catch (e: IOException) {
+                Log.w("Partida", "Se prueba de nuevo", e)
+            }
+            delay(RETRY_PAUSE)
+        }
+        return request()
     }
 
     private companion object {

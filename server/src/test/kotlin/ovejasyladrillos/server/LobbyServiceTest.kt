@@ -428,6 +428,18 @@ abstract class LobbyServiceTest(
     }
 
     @Test
+    fun `si alguien elimina la cuenta justo al empezar, el otro no queda en una partida que no existe`() = test(players = 2) { lobby ->
+        invite(beto, lobby = lobby)
+        act(beto, LobbyAction.Join(look(4)), lobby)
+        // Empezó, pero se cortó antes de crear la partida.
+        store.transact(lobby) { Unit to LobbyChange(it!!.copy(hasStarted = true), emptyMap()) }
+        service.forget(uid(beto))
+        assertNotNull(view(ana, lobby))
+        assertEquals(LobbyResult.CLOSED, act(ana, LobbyAction.Start, lobby))
+        assertNull(view(ana, lobby))
+    }
+
+    @Test
     fun `si varios entran a la vez no se sientan de mas ni repiten color`() = test(players = 3) { lobby ->
         invite(beto, caro, dani, lobby = lobby)
         val results = coroutineScope {

@@ -81,6 +81,9 @@ En Cloud Run hacen falta una cola de Cloud Tasks, una tarea de Cloud Scheduler p
 ## Revancha
 `POST /games/{id}/rematch` abre una sala con las mismas reglas, los mismos rivales de la compu y los demás invitados. Su identificador sale del de la partida terminada, así que si dos la piden a la vez se encuentran en la misma. Se puede pedir aunque los otros ya hayan salido, y una revancha que ya empezó no se vuelve a abrir.
 
+## Límite del historial
+`history/{uid}` guarda todas las partidas de una cuenta en un solo documento, y Firestore acepta hasta 1 MiB por documento: entran unas 3.500. Si se llenara, fallaría la jugada que termina la partida, porque se guardan juntas. Antes de llegar ahí hay que juntar las viejas en un resumen.
+
 ## Eliminar la cuenta
 `DELETE /me` borra el nombre, los amigos y links, las salas e invitaciones, lo que veía de cada partida, su progreso y su usuario de Firebase. En las partidas abiertas la sigue la compu, y en todas figura como "Jugador eliminado". Si se corta en el medio, pedirlo de nuevo sigue con lo que falte (`AccountDeletion`).
 

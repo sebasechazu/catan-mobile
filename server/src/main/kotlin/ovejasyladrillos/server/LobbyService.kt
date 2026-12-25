@@ -136,7 +136,7 @@ class LobbyService(
                 else -> decide(lobby, uid, action, name, guest, people)
             }
         }
-        if (action is LobbyAction.Start && result == LobbyResult.OK) startGame(id)
+        if (action is LobbyAction.Start && result == LobbyResult.OK && !startGame(id)) return LobbyResponse(LobbyResult.CLOSED)
         return LobbyResponse(result, id.takeIf { result == LobbyResult.OK })
     }
 
@@ -227,11 +227,18 @@ class LobbyService(
         null
     }
 
-    /** La sala ya no cambia. Si algo se corta entre una cosa y la otra, volver a empezar termina de crearla. */
-    private suspend fun startGame(id: String) {
-        val lobby = store.transact(id) { checkNotNull(it) to null }
+    /**
+     * La sala ya no cambia. Si algo se corta entre una cosa y la otra, volver a empezar termina de crearla.
+     * Devuelve false si en el medio se eliminaron cuentas y no quedan personas para jugar: ahí la sala se cierra.
+     */
+    private suspend fun startGame(id: String): Boolean {
+        if (games.find(id) != null) return true
+        val lobby = store.transact(id) { lobby ->
+            if (lobby == null || lobby.members.size >= 2) lobby to null else null to change(lobby, null)
+        } ?: return false
         val seats = lobby.viewFor(lobby.members[0].uid).seats
         games.createOnce(id, lobby.config, lobby.members.map { it.uid }.zip(seats).toMap(), seats.filter { it.isBot })
+        return true
     }
 
     private suspend fun friend(uid: String, username: String): Pair<String, String>? {

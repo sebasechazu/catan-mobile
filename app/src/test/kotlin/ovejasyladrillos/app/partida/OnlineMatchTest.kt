@@ -11,6 +11,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import ovejasyladrillos.app.version.OutdatedException
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.CommandResult
 import ovejasyladrillos.core.GameConfig
@@ -167,6 +168,15 @@ class OnlineMatchTest {
         assertFalse(match.isBusy)
         assertEquals(before, match.view)
         assertNull(match.problem)
+    }
+
+    @Test
+    fun `O15 si hace falta actualizar no insiste, y lo dice`() {
+        answer = { throw OutdatedException() }
+        match.play(assertNotNull(Bot.nextCommand(state.viewFor(state.activePlayer))))
+        assertFalse(match.isBusy)
+        assertEquals(1, sent.size)
+        assertEquals("Hace falta actualizar la app.", match.problem)
     }
 
     @Test
