@@ -6,8 +6,8 @@ import kotlinx.serialization.Serializable
 /**
  * Lo que pasó al aplicar un comando, en orden. Alimenta animaciones, sonidos y estadísticas.
  *
- * Tiene información oculta ([CardStolen.resource], [DevCardBought.card] y las cartas de un comercio forzado): hay que filtrarla
- * antes de mostrársela a otro jugador.
+ * Tiene información oculta ([CardStolen.resource], [DevCardBought.card] y las cartas de un comercio forzado). El motor
+ * la da siempre; en lo que devuelve [visibleTo] falta para quien no la puede saber.
  */
 @Serializable
 public sealed interface GameEvent {
@@ -46,7 +46,7 @@ public sealed interface GameEvent {
 
     @Serializable
     @SerialName("cardStolen")
-    public data class CardStolen(val thief: Int, val victim: Int, val resource: Resource) : GameEvent
+    public data class CardStolen(val thief: Int, val victim: Int, val resource: Resource?) : GameEvent
 
     @Serializable
     @SerialName("settlementBuilt")
@@ -62,7 +62,7 @@ public sealed interface GameEvent {
 
     @Serializable
     @SerialName("devCardBought")
-    public data class DevCardBought(val player: Int, val card: DevCard) : GameEvent
+    public data class DevCardBought(val player: Int, val card: DevCard?) : GameEvent
 
     @Serializable
     @SerialName("devCardPlayed")
@@ -152,16 +152,31 @@ public sealed interface GameEvent {
     /** Lo que [player] le sacó a [rival] en un comercio forzado. */
     @Serializable
     @SerialName("forcedTradeTaken")
-    public data class ForcedTradeTaken(val player: Int, val rival: Int, val cards: ResourceCounts) : GameEvent
+    public data class ForcedTradeTaken(val player: Int, val rival: Int, val cards: ResourceCounts?) : GameEvent
 
     /** Lo que [player] le dio a cambio. */
     @Serializable
     @SerialName("forcedTradeGiven")
-    public data class ForcedTradeGiven(val player: Int, val rival: Int, val cards: ResourceCounts) : GameEvent
+    public data class ForcedTradeGiven(val player: Int, val rival: Int, val cards: ResourceCounts?) : GameEvent
 
     @Serializable
     @SerialName("knightDiscarded")
     public data class KnightDiscarded(val player: Int) : GameEvent
+
+    /** Se le venció el tiempo: lo que sigue lo hace la compu en su lugar. */
+    @Serializable
+    @SerialName("turnExpired")
+    public data class TurnExpired(val player: Int) : GameEvent
+
+    /** La compu juega en su lugar hasta el final. [abandoned] dice si se fue a propósito o si dejó vencer sus turnos. */
+    @Serializable
+    @SerialName("playerReplaced")
+    public data class PlayerReplaced(val player: Int, val abandoned: Boolean) : GameEvent
+
+    /** La carta que vuelve a la banca por dejar vencer el turno. */
+    @Serializable
+    @SerialName("cardLost")
+    public data class CardLost(val player: Int, val resource: Resource) : GameEvent
 
     @Serializable
     @SerialName("gameWon")

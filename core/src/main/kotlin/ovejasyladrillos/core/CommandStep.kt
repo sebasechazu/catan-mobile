@@ -18,9 +18,15 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
         if (!command.isAllowedOutOfTurn) check(command.player == active, RejectReason.NOT_YOUR_TURN)
         when (command) {
             is GameCommand.RollDice -> rollDice()
-            is GameCommand.EndTurn -> endTurn()
+            is GameCommand.EndTurn -> {
+                playedOnTime()
+                endTurn()
+            }
             is GameCommand.BuildSettlement -> buildSettlement(command.vertex)
-            is GameCommand.BuildRoad -> buildRoad(command.edge)
+            is GameCommand.BuildRoad -> {
+                if (state.phase is Phase.SetupRoad) playedOnTime()
+                buildRoad(command.edge)
+            }
             is GameCommand.BuildCity -> buildCity(command.vertex)
             is GameCommand.BuyDevCard -> buyDevCard()
             is GameCommand.Discard -> discard(command.player, command.cards)
@@ -42,9 +48,138 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
             is GameCommand.SendRobberToDesert -> sendRobberToDesert()
             is GameCommand.DiscardKnight -> discardKnight()
         }
+        if (state.turnExpired) finishExpiredTurn()
         activateRobber()
         checkVictory()
     }
+
+    // Tiempo vencido
+
+    fun expire() {
+        when (val phase = state.phase) {
+            is Phase.GameOver -> reject(RejectReason.GAME_OVER)
+            is Phase.Discard -> {
+                phase.pending.keys.forEach(::discardAtRandom)
+                if (state.turnExpired) finishExpiredTurn()
+            }
+            is Phase.SetupSettlement -> {
+                missTurn()
+                buildSettlement(pickLow(state.settlementSpots(active), ::pipsAt))
+                expireSetupRoad()
+            }
+            is Phase.SetupRoad -> {
+                missTurn()
+                expireSetupRoad()
+            }
+            else -> {
+                missTurn()
+                state = state.copy(turnExpired = true)
+                finishExpiredTurn()
+            }
+        }
+        activateRobber()
+        checkVictory()
+    }
+
+    private fun playedOnTime() = updatePlayer(active) { it.copy(missedTurns = 0) }
+
+    private fun missTurn() {
+        events += GameEvent.TurnExpired(active)
+        updatePlayer(active) { it.copy(missedTurns = it.missedTurns + 1) }
+        if (state.players[active].missedTurns >= Rules.MAX_MISSED_TURNS) replace(active, abandoned = false)
+    }
+
+    fun abandon(player: Int) {
+        check(state.phase !is Phase.GameOver, RejectReason.GAME_OVER)
+        check(player in state.players.indices && !state.players[player].isReplaced, RejectReason.UNKNOWN_PLAYER)
+        replace(player, abandoned = true)
+    }
+
+    private fun replace(player: Int, abandoned: Boolean) {
+        updatePlayer(player) { it.copy(isReplaced = true) }
+        events += GameEvent.PlayerReplaced(player, abandoned)
+    }
+
+    private fun expireSetupRoad() {
+        val settlement = (state.phase as Phase.SetupRoad).settlement
+        buildRoad(pickLow(state.roadSpots(active)) { edge -> pipsAt(edge.endpoints.first { it != settlement }) })
+    }
+
+    /** Hace lo mínimo para terminar el turno. Si otros tienen que descartar, sigue cuando terminan. */
+    private fun finishExpiredTurn() {
+        while (true) {
+            when (val phase = state.phase) {
+                is Phase.Discard -> {
+                    if (active !in phase.pending) return
+                    discardAtRandom(active)
+                }
+                Phase.MoveRobber -> {
+                    placeRobber(state.board.desert)
+                    state = state.copy(phase = Phase.Turn)
+                }
+                is Phase.RoadBuilding -> state = state.copy(phase = Phase.Turn)
+                is Phase.PlaceNeutral -> {
+                    placeNeutralAtRandom(phase.piece)
+                    // Con la pieza neutral, la Gran Ruta puede pasar al activo y darle la partida.
+                    checkVictory()
+                }
+                Phase.ForcedTrade -> giveCards(randomCards(active, Rules.FORCED_TRADE_CARDS))
+                Phase.Turn -> {
+                    if (state.hasRolled) {
+                        loseCard()
+                        endTurn()
+                        return
+                    }
+                    rollDice()
+                }
+                is Phase.GameOver -> return
+                is Phase.SetupSettlement, is Phase.SetupRoad -> error("La colocación inicial se vence aparte")
+            }
+        }
+    }
+
+    private fun discardAtRandom(player: Int) {
+        val amount = (state.phase as Phase.Discard).pending.getValue(player)
+        discard(player, randomCards(player, amount))
+    }
+
+    private fun placeNeutralAtRandom(piece: NeutralPiece) {
+        when (piece) {
+            NeutralPiece.SETTLEMENT -> {
+                val spots = state.neutrals.flatMap { n -> state.neutralSettlementSpots(n).map { n to it } }
+                val (neutral, vertex) = spots[rng.nextInt(spots.size)]
+                placeNeutralSettlement(neutral, vertex)
+            }
+            NeutralPiece.ROAD -> {
+                val spots = state.neutrals.flatMap { n -> state.neutralRoadSpots(n).map { n to it } }
+                val (neutral, edge) = spots[rng.nextInt(spots.size)]
+                placeNeutralRoad(neutral, edge)
+            }
+        }
+    }
+
+    private fun loseCard() {
+        if (state.players[active].hand.isEmpty) return
+        val card = randomCards(active, 1)
+        payToBank(active, card)
+        events += GameEvent.CardLost(active, card.toCards().single())
+    }
+
+    private fun randomCards(player: Int, count: Int): ResourceCounts {
+        val left = state.players[player].hand.toCards().toMutableList()
+        return List(count) { left.removeAt(rng.nextInt(left.size)) }
+            .fold(ResourceCounts.NONE) { sum, resource -> sum + ResourceCounts.of(resource) }
+    }
+
+    /** Uno al azar entre el tercio de [spots] con menos puntaje. */
+    private fun <T> pickLow(spots: List<T>, score: (T) -> Int): T {
+        val limit = spots.map(score).sorted()[(spots.size - 1) / 3]
+        val low = spots.filter { score(it) <= limit }
+        return low[rng.nextInt(low.size)]
+    }
+
+    /** Qué tan seguido producen los terrenos que tocan [vertex]. */
+    private fun pipsAt(vertex: VertexId): Int = state.board.tilesAt(vertex).sumOf { BotPlans.pips(it.number) }
 
     private val GameCommand.isAllowedOutOfTurn: Boolean
         get() = this is GameCommand.Discard ||
@@ -139,6 +274,7 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
             hasUsedTokens = false,
             hasDiscardedKnight = false,
             offersThisTurn = emptyList(),
+            turnExpired = false,
         )
         events += GameEvent.TurnStarted(player, state.turnId)
     }
@@ -509,13 +645,10 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
     private fun forceTrade() {
         requireTokenAction()
         val rival = 1 - active
-        val theirs = state.players[rival].hand.toCards()
-        val count = minOf(Rules.FORCED_TRADE_CARDS, theirs.size)
+        val count = minOf(Rules.FORCED_TRADE_CARDS.toLong(), state.players[rival].hand.total).toInt()
         check(state.players[active].hand.total + count >= Rules.FORCED_TRADE_CARDS, RejectReason.NOT_ENOUGH_CARDS)
         payTokenAction()
-        val left = theirs.toMutableList()
-        val taken = List(count) { left.removeAt(rng.nextInt(left.size)) }
-            .fold(ResourceCounts.NONE) { sum, resource -> sum + ResourceCounts.of(resource) }
+        val taken = randomCards(rival, count)
         transfer(rival, active, taken)
         state = state.copy(phase = Phase.ForcedTrade)
         events += GameEvent.ForcedTradeTaken(active, rival, taken)
@@ -623,7 +756,7 @@ internal class CommandStep(initial: GameState, private val rng: Rng) {
     }
 
     private fun checkVictory() {
-        if (state.phase is Phase.SetupSettlement || state.phase is Phase.SetupRoad) return
+        if (state.phase is Phase.SetupSettlement || state.phase is Phase.SetupRoad || state.phase is Phase.GameOver) return
         if (state.totalPoints(active) < Rules.POINTS_TO_WIN) return
         state = state.copy(phase = Phase.GameOver(active), tradeOffer = null)
         events += GameEvent.GameWon(active)

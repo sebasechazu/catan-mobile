@@ -17,7 +17,7 @@ class PlacingTest {
     /** Juega sola hasta que a la persona le toca algo que cumple [wanted]. */
     private fun viewWhere(wanted: (PlayerGameView) -> Boolean): PlayerGameView {
         for (seed in 0L until 20L) {
-            val match = Match.start(GameConfig(), Bot.NAMES.take(2), seed)
+            val match = LocalMatch.start(GameConfig(), Bot.NAMES.take(2), seed)
             repeat(3_000) {
                 val view = match.view
                 if (view.winner != null) return@repeat

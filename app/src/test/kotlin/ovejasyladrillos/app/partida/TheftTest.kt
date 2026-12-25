@@ -26,7 +26,7 @@ class TheftTest {
 
     @Test
     fun `la carta cambia de mano recien cuando llega`() {
-        val start = Match.start(GameConfig(), listOf("Turco", "Yorch"), seed = 1).view
+        val start = LocalMatch.start(GameConfig(), listOf("Turco", "Yorch"), seed = 1).view
         val view = start.copy(players = start.players.map { it.copy(handSize = 2) })
         val theft = Theft(1, thief = 2, victim = 1, resource = null, text = "")
         assertEquals(listOf(0, 1, -1), view.players.indices.map { view.shownCards(it, theft) - view.players[it].handSize })

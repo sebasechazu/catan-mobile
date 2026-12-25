@@ -4,50 +4,29 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import java.util.UUID
-import kotlin.random.Random
-import ovejasyladrillos.core.Bot
-import ovejasyladrillos.core.CommandResult
-import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.DiceRoll
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
-import ovejasyladrillos.core.GameConfig
-import ovejasyladrillos.core.GameEngine
 import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.GameFacts
-import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.PlayerGameView
-import ovejasyladrillos.core.PlayerStats
 import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.ResourceCounts
-import ovejasyladrillos.core.Rng
-import ovejasyladrillos.core.SavedGame
-import ovejasyladrillos.core.SeededRng
-import ovejasyladrillos.core.after
-import ovejasyladrillos.core.afterRolls
-import ovejasyladrillos.core.viewFor
+import ovejasyladrillos.core.TableClock
 
-/** Lo que se puede saber mirando el tablero, para una partida que empezó sin llevar la cuenta: las ciudades no se sacan más. */
-private fun GameState.statsSoFar(): List<PlayerStats> =
-    players.indices.map { player -> PlayerStats(cities = buildings.values.count { it.owner == player && it.isCity }) }
+/**
+ * Una partida como la muestra la pantalla: cómo está la mesa y lo que se acaba de mover. La de [LocalMatch] vive en el
+ * celular y la de [OnlineMatch], en el servidor. [bots] son los nombres de los que hablan, por lugar.
+ */
+abstract class Match(start: PlayerGameView, val id: String, bots: List<String?>) {
+    val human: Int = start.player
 
-/** Una partida de una persona contra la compu, en el celular. Con [script], los rivales hacen lo que dice y no piensan. */
-class Match(
-    start: GameState,
-    private val rng: Rng,
-    val id: String = UUID.randomUUID().toString(),
-    private var stats: List<PlayerStats> = start.statsSoFar(),
-    private var rollCounts: Map<Int, Int> = emptyMap(),
-    private val script: ((GameState) -> GameCommand?)? = null,
-) {
-    /** Trae las cartas de todos: la pantalla solo tiene que mirar [view]. */
-    private var state by mutableStateOf(start)
-
-    val human: Int = start.players.indexOfFirst { it.id == HUMAN }
+    /** El lugar de la persona. Si la reemplazó la compu, lo que pase ahí ya no es suyo. */
+    val self: Int
+        get() = if (view.isWatching) NOBODY else human
 
     /** La partida como la ve la persona. */
-    var view: PlayerGameView by mutableStateOf(start.viewFor(human))
+    var view: PlayerGameView by mutableStateOf(start)
         private set
 
     /** Lo que salió en este turno. En Duelo en la isla son dos tiradas. */
@@ -62,7 +41,7 @@ class Match(
     var lastSounds: List<Sound> = emptyList()
         private set
 
-    private val banter = Banter(start.players.map { it.id }, human)
+    private val banter = Banter(bots, human)
 
     /** Lo último que dijo un rival. */
     var said by mutableStateOf<Said?>(null)
@@ -84,98 +63,57 @@ class Match(
     val log = mutableStateListOf<LogLine>()
 
     /** Los puntos de cada uno con las cartas ocultas. Solo se muestran al terminar. */
-    val finalPoints: List<Int>?
-        get() = if (state.winner == null) null else state.players.indices.map(state::totalPoints)
+    abstract val finalPoints: List<Int>?
 
-    /** Cómo le fue a la persona, cuando la partida ya terminó. */
-    val result: FinishedGame?
-        get() = finalPoints?.let { points ->
-            FinishedGame(
-                id = id,
-                playerCount = state.playerCount,
-                won = state.winner == human,
-                points = points[human],
-                victoryCards = state.players[human].allDevCards.count { it == DevCard.VICTORY_POINT },
-                stats = stats[human],
-            )
-        }
+    /** Cómo le fue a la persona, cuando la partida ya terminó. Falta si se anota en otro lado. */
+    abstract val result: FinishedGame?
 
     /** Los datos curiosos, cuando la partida ya terminó. */
-    val facts: GameFacts?
-        get() = if (state.winner == null) null else GameFacts.of(state, rollCounts, stats)
+    abstract val facts: GameFacts?
 
-    val rivals: List<String>
-        get() = state.players.map { it.id }.filter { it != HUMAN }
+    /** Hay una jugada en camino: hasta que vuelva no se puede hacer otra. */
+    open val isBusy: Boolean get() = false
 
-    val config: GameConfig
-        get() = state.config
+    /** Algo que la persona tiene que saber, como que no hay conexión. */
+    open val problem: String? get() = null
 
-    /** Aplica la jugada, o devuelve por qué no se puede. */
-    fun play(command: GameCommand): RejectReason? {
-        val result = GameEngine.apply(state, command, rng)
-        if (result is CommandResult.Rejected) return result.reason
-        result as CommandResult.Accepted
-        val active = state.activePlayer
-        state = result.state
-        view = state.viewFor(human)
-        stats = stats.after(result.events)
-        rollCounts = rollCounts.afterRolls(result.events)
-        val names = state.players.map { it.id }
-        for (event in result.events) {
+    /** Los plazos que corren. Contra la compu no hay. */
+    open val clock: TableClock get() = TableClock()
+
+    /** La hora con la que se comparan. */
+    open fun time(): Long = System.currentTimeMillis()
+
+    /** Hace la jugada, o devuelve por qué no se puede. */
+    abstract fun play(command: GameCommand): RejectReason?
+
+    protected fun hush() {
+        lastSounds = emptyList()
+    }
+
+    /** Muestra cómo quedó la mesa con [events]. Con [quietly] solo los anota, sin nada que se mueva. */
+    protected fun show(events: List<GameEvent>, active: Int, view: PlayerGameView, points: List<Int>, quietly: Boolean = false) {
+        this.view = view
+        val names = view.players.map { it.id }
+        for (event in events) {
             if (event is GameEvent.TurnStarted) rolls = emptyList()
             if (event is GameEvent.DiceRolled) rolls += event.roll
             if (event is GameEvent.ForcedTradeTaken) forcedCards = event.cards
-            if (event is GameEvent.CardStolen) theft = event.seenBy(human, names, id = (theft?.id ?: 0) + 1)
-            event.award(human, names, id = (award?.id ?: 0) + 1)?.let { award = it }
-            event.describe(names, human, active)?.let(log::add)
+            event.describe(names, self, active)?.let(log::add)
+            if (quietly) continue
+            if (event is GameEvent.CardStolen) theft = event.seenBy(self, names, id = (theft?.id ?: 0) + 1)
+            event.award(self, names, id = (award?.id ?: 0) + 1)?.let { award = it }
         }
-        val steps = result.events.tableSteps(human)
-        if (steps.isNotEmpty()) moves = TableMoves((moves?.id ?: 0) + 1, steps)
-        banter.after(result.events, active, state.players.indices.map(state::totalPoints))?.let { said = it }
-        lastSounds = result.events.flatMap { it.sounds }.distinct()
         if (log.size > MAX_LOG) log.removeRange(0, log.size - MAX_LOG)
-        return null
+        if (quietly) return
+        val steps = events.tableSteps(self)
+        if (steps.isNotEmpty()) moves = TableMoves((moves?.id ?: 0) + 1, steps)
+        banter.after(events, active, points)?.let { said = it }
+        lastSounds = events.flatMap { it.sounds }.distinct()
     }
-
-    /**
-     * La próxima jugada de la compu, o nada si hay que esperar a la persona. Si la oferta de un rival
-     * también es para la persona, contesta ella primero, así la compu no le gana de mano.
-     * Si a la persona le piden cartas que no tiene, se rechaza solo: no hay nada que pueda aceptar.
-     */
-    fun nextCommand(): GameCommand? {
-        if (script != null) return script.invoke(state)
-        val waiting = state.waitingFor
-        askedForMore()?.let { return it }
-        if (state.tradeOffer != null && state.activePlayer != human && human in waiting) return null
-        return (waiting - human).firstNotNullOfOrNull { Bot.nextCommand(state.viewFor(it)) }
-    }
-
-    private fun askedForMore(): GameCommand? {
-        val offer = view.tradeOffer?.takeIf { view.activePlayer != human } ?: return null
-        val thread = offer.threads[human]?.takeIf { !it.waitingForActive } ?: return null
-        return if (view.hand.covers(thread.terms.activeGets)) null else GameCommand.RejectTrade(human, offer.id, human)
-    }
-
-    /** Solo para las partidas que se pueden retomar: las del tutorial no se guardan. */
-    fun toJson(): String = SavedGame(state, (rng as SeededRng).state, id, stats, rollCounts).toJson()
 
     companion object {
         const val HUMAN = "Vos"
+        private const val NOBODY = -1
         private const val MAX_LOG = 60
-
-        fun start(config: GameConfig, rivals: List<String>, seed: Long = Random.nextLong()): Match {
-            val rng = SeededRng(seed)
-            return Match(GameEngine.newGame(config, listOf(HUMAN) + rivals, rng), rng)
-        }
-
-        fun fromJson(text: String): Match = SavedGame.fromJson(text).let { saved ->
-            Match(
-                saved.state,
-                SeededRng(saved.rngState),
-                saved.id ?: UUID.randomUUID().toString(),
-                saved.stats ?: saved.state.statsSoFar(),
-                saved.rolls,
-            )
-        }
     }
 }

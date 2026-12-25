@@ -41,6 +41,17 @@
 - Pruebas automáticas en GitHub con cada pull request, y publicación del APK firmado como versión de prueba al subir una etiqueta `v*`.
 - Informe de cierres con Crashlytics en las versiones publicadas, y `latest.json` en Firebase Hosting, que se actualiza al publicar.
 - Identificador de la app (`com.ovejasyladrillos`), secretos de GitHub Actions y lo que necesita la etapa 0 (Firebase en el plan pago y un celular modesto).
+- Turnos y colocación vencidos en el motor, y eventos filtrados para cada jugador.
+- Alerta de \$1 y corte automático en \$5 en el proyecto de Firebase (`corte-de-gasto`).
+- Amigos: agregar por nombre de usuario, contestar solicitudes y eliminar. El ícono avisa cuántas hay sin contestar.
+- Sala para armar una partida online: invitar amigos, sumar a la compu, elegir color, sacar y empezar.
+- Partida online en la app, de 2, 3 o 4: las jugadas de los demás se ven una por una, se puede salir y volver, y si se corta la conexión la jugada se reenvía sin repetirse. Todavía sin experiencia ni revancha.
+- Relojes de la partida online: 5 minutos por turno y 1 para descartar, que vencen aunque nadie tenga la app abierta. La compu espera 30 segundos a que le contesten una oferta. Si el servidor estuvo caído no hay castigo.
+- En la sala y en la partida online se ve quién no está conectado, pasados 30 segundos. Para empezar tienen que estar todos.
+- Abandonar una partida online: la compu sigue en ese lugar y la persona puede quedarse mirando, sin ver las cartas de nadie. Pasa lo mismo al dejar vencer 3 turnos seguidos. Si no queda ninguna persona, la partida se cierra.
+- Pantalla de entrada: con Google o sin cuenta, nombre de usuario único que se puede cambiar, y cerrar sesión.
+- Firestore en `us-central1`, con reglas que solo le dejan leer a cada uno su vista (`firestore.rules`).
+- Base del servidor online (`server`): recibe jugadas con el token de Firebase, no repite las reenviadas y hace jugar a la compu. Publicada en Cloud Run para medirla.
 
 ### Cambiado
 - No actualizar la app ya no frena el reloj ni reemplaza a las 24 h: la versión anterior sirve 7 días para las partidas abiertas.

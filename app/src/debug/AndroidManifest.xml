@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application>
+    <!-- Los emuladores de la computadora andan sin https. -->
+    <application android:networkSecurityConfig="@xml/red_de_prueba">
         <!-- Los cierres mientras se desarrolla no se informan. -->
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"

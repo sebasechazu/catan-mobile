@@ -1,0 +1,87 @@
+package ovejasyladrillos.app.sala
+
+import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.LobbyAction
+import ovejasyladrillos.core.LobbyResponse
+import ovejasyladrillos.core.LobbyResult
+import ovejasyladrillos.core.LobbyView
+import ovejasyladrillos.core.NewLobby
+
+class LobbiesTest {
+    private fun lobby(id: String, you: Int?, expiresAt: Long = 100, hasStarted: Boolean = false) =
+        LobbyView(id, GameConfig(), 3, emptyList(), emptyList(), you, expiresAt, hasStarted)
+
+    private var answer: () -> LobbyResponse = { LobbyResponse(LobbyResult.OK, "a") }
+    private val api = object : LobbyApi {
+        override fun createLobby(token: String, lobby: NewLobby) = answer()
+        override fun act(token: String, lobby: String, action: LobbyAction) = answer()
+    }
+
+    private fun lobbies(vararg saved: LobbyView) = Lobbies(api, { flowOf(saved.toList()) }, now = { 50 }) { "token" }
+
+    @Test
+    fun `separa la sala propia de las invitaciones, y no muestra las vencidas ni las que empezaron`() = runBlocking {
+        val lobbies = lobbies(
+            lobby("vencida", you = 0, expiresAt = 50), lobby("empezada", you = 0, expiresAt = 200, hasStarted = true),
+            lobby("mia", you = 1), lobby("vieja", you = null, expiresAt = 60), lobby("nueva", you = null, expiresAt = 70),
+        )
+        assertNull(lobbies.current)
+        lobbies.listen("ana")
+        assertEquals("mia", lobbies.current?.id)
+        assertEquals("nueva", lobbies.invitation?.id)
+    }
+
+    @Test
+    fun `avisa cuando empieza la sala donde esta, y no las viejas`() = runBlocking {
+        val old = lobby("vieja", you = 0, hasStarted = true)
+        val lobbies = Lobbies(api, { flowOf(listOf(old, lobby("a", 1)), listOf(old, lobby("a", 1, hasStarted = true))) }, { 50 }) { "token" }
+        lobbies.listen("ana")
+        assertEquals("a", lobbies.started?.id)
+        assertNull(lobbies.current)
+        // La que ya había empezado antes de mirar no avisa.
+        assertNull(lobbies(old).apply { listen("ana") }.started)
+    }
+
+    @Test
+    fun `dice cuanto falta para que se cierre`() {
+        val minute = 60_000L
+        assertEquals("Se cierra en 24 h", closingText(24 * 60 * minute))
+        assertEquals("Se cierra en 24 h", closingText(24 * 60 * minute + 1))
+        assertEquals("Se cierra en 2 h", closingText(61 * minute))
+        assertEquals("Se cierra en 60 min", closingText(60 * minute))
+        assertEquals("Se cierra en 1 min", closingText(1))
+        assertEquals("Se cierra en 1 min", closingText(-5))
+    }
+
+    @Test
+    fun `lo que no sale se explica`() = runBlocking {
+        val lobbies = lobbies()
+        assertTrue(lobbies.act(lobby("a", 0), LobbyAction.Start))
+        assertNull(lobbies.problem)
+        for (result in LobbyResult.entries - LobbyResult.OK) {
+            answer = { LobbyResponse(result) }
+            assertFalse(lobbies.act(lobby("a", 0), LobbyAction.Start))
+            assertNotNull(lobbies.problem, "$result")
+        }
+        answer = { throw IOException() }
+        assertFalse(lobbies.act(lobby("a", 0), LobbyAction.Start))
+        assertEquals("No se pudo conectar. Fijate si tenés internet.", lobbies.problem)
+        assertFalse(lobbies.isBusy)
+    }
+
+    @Test
+    fun `una sala que no se entiende no rompe las demas`() {
+        val good = lobby("a", 0)
+        assertEquals(listOf(good), FirestoreFeed.parse(listOf("{}", null, 3, Json.encodeToString(LobbyView.serializer(), good))))
+    }
+}

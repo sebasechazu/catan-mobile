@@ -100,7 +100,7 @@ class TableMovesTest {
 
     @Test
     fun `la ficha suma las cartas cuando llegan y nunca baja de cero`() {
-        val start = Match.start(GameConfig(), listOf("Turco", "Yorch"), seed = 1).view
+        val start = LocalMatch.start(GameConfig(), listOf("Turco", "Yorch"), seed = 1).view
         val view = start.copy(players = start.players.map { it.copy(handSize = 2) })
         val moves = TableMoves(1, listOf(TableStep.Fly(listOf(FlyingCard(1, 2, wool), FlyingCard(null, 0, CardFace.Development)))))
         assertEquals(listOf(0, 0, -1), view.players.indices.map { view.shownCards(it, null, moves) - view.players[it].handSize })

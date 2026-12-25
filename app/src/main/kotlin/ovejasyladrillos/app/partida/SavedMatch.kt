@@ -8,8 +8,8 @@ class SavedMatch(folder: File) {
     private val file = File(folder, "partida.json")
 
     /** La partida, o nada si no hay o si no se puede leer. */
-    fun load(): Match? = try {
-        if (file.exists()) Match.fromJson(file.readText()) else null
+    fun load(): LocalMatch? = try {
+        if (file.exists()) LocalMatch.fromJson(file.readText()) else null
     } catch (e: Exception) {
         Log.w("Partida", "No se pudo leer la partida guardada", e)
         null

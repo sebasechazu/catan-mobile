@@ -43,7 +43,7 @@ val GameEvent.sounds: List<Sound>
         is GameEvent.DiceRolled -> if (roll.sum == 7) listOf(Sound.DICE, Sound.SEVEN) else listOf(Sound.DICE)
         is GameEvent.ResourcesProduced -> if (gains.isEmpty()) emptyList() else listOf(Sound.HARVEST)
         is GameEvent.YearOfPlentyTaken, is GameEvent.MonopolyTaken, is GameEvent.TokensGained -> listOf(Sound.COLLECT)
-        is GameEvent.CardsDiscarded -> listOf(Sound.DISCARD)
+        is GameEvent.CardsDiscarded, is GameEvent.CardLost -> listOf(Sound.DISCARD)
         is GameEvent.RobberMoved -> listOf(Sound.ROBBER)
         is GameEvent.CardStolen -> listOf(Sound.STEAL)
         is GameEvent.SettlementBuilt, is GameEvent.RoadBuilt,
@@ -68,6 +68,8 @@ val GameEvent.sounds: List<Sound>
         is GameEvent.RollRepeated,
         is GameEvent.TokensPaid,
         is GameEvent.KnightDiscarded,
+        is GameEvent.TurnExpired,
+        is GameEvent.PlayerReplaced,
         -> emptyList()
     }
 

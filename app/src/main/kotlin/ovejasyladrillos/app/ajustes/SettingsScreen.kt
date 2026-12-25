@@ -22,6 +22,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,9 +34,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.cuenta.GoogleButton
+import ovejasyladrillos.app.cuenta.Session
 import ovejasyladrillos.app.partida.Choice
 import ovejasyladrillos.app.partida.LocalSounds
+import ovejasyladrillos.app.partida.MainButton
 import ovejasyladrillos.app.partida.PlayerBadge
 import ovejasyladrillos.app.partida.ScreenBar
 import ovejasyladrillos.app.partida.Section
@@ -49,7 +54,7 @@ import ovejasyladrillos.app.tablero.preferredColor
 
 /** Los ajustes. Cada cambio se ve enseguida y queda guardado. */
 @Composable
-internal fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
+internal fun SettingsScreen(settings: Settings, session: Session, isPlaying: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
     val sounds = LocalSounds.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
@@ -111,9 +116,35 @@ internal fun SettingsScreen(settings: Settings, onClose: () -> Unit) {
                         )
                     }
                 }
+                // En medio de una partida no se cambia de cuenta.
+                if (!isPlaying) AccountSection(session, onSignedOut = onClose)
                 Section("Versión instalada") {
                     Text(version, color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountSection(session: Session, onSignedOut: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val status = session.status
+    Section("Cuenta") {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                (status as? Session.Status.Player)?.username ?: session.problem ?: "Jugás como invitado.",
+                Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 19.sp,
+            )
+            if (status is Session.Status.Player) {
+                MainButton("Cerrar sesión", {
+                    scope.launch {
+                        session.signOut()
+                        onSignedOut()
+                    }
+                }, primary = false)
+            } else {
+                GoogleButton(session)
             }
         }
     }

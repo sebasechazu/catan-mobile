@@ -9,6 +9,9 @@ public object Rules {
     public const val CITIES: Int = 4
     public const val ROADS: Int = 15
 
+    /** Online: a cuántos turnos propios vencidos seguidos la compu reemplaza a alguien. */
+    public const val MAX_MISSED_TURNS: Int = 3
+
     public const val CARDS_PER_RESOURCE: Int = 19
     public const val HAND_LIMIT: Int = 7
     public const val BANK_RATE: Int = 4

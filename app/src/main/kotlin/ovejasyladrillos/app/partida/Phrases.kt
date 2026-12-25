@@ -46,7 +46,7 @@ internal val PHRASES: Map<String, Map<Moment, List<String>>> = mapOf(
  * Elige qué dicen los rivales. Tiene su propio azar para no cambiar el de la partida.
  * Robar, comerciar y terminar siempre se comentan; lo de todos los turnos, solo a veces.
  */
-internal class Banter(private val names: List<String>, private val human: Int, private val random: Random = Random.Default) {
+internal class Banter(private val names: List<String?>, private val human: Int, private val random: Random = Random.Default) {
     private val last = mutableMapOf<Int, String>()
     private var count = 0
 
@@ -73,9 +73,9 @@ internal class Banter(private val names: List<String>, private val human: Int, p
         is GameEvent.TradeOffered -> active to Moment.OFFER
         is GameEvent.TradeCompleted -> (if (event.active == human) event.rival else event.active) to Moment.DEAL
         is GameEvent.GameWon ->
-            if (event.winner != human) event.winner to Moment.WIN
-            // Contra la persona, habla el rival que quedó más cerca.
-            else (names.indices - human).maxBy { points[it] } to Moment.LOSE
+            if (event.winner != human && names[event.winner] != null) event.winner to Moment.WIN
+            // Si ganó una persona, habla el rival de la compu que quedó más cerca.
+            else (names.indices - human).filter { names[it] != null }.maxByOrNull { points[it] }?.let { it to Moment.LOSE }
         else -> null
     }
 }

@@ -1,0 +1,75 @@
+package ovejasyladrillos.server
+
+import kotlinx.serialization.Serializable
+import ovejasyladrillos.core.FriendList
+import ovejasyladrillos.core.FriendRequest
+
+/** Cómo está alguien con otra persona. */
+@Serializable
+enum class Bond { FRIEND, SENT, RECEIVED }
+
+/** Los lazos de una persona, por el uid de la otra. */
+typealias Bonds = Map<String, Bond>
+
+/** [mine] y [theirs] se guardan juntos. Null si no cambió nada. */
+data class BondChange(val mine: Bonds, val theirs: Bonds)
+
+interface FriendStore {
+    suspend fun read(uid: String): Bonds
+
+    /** Lee los lazos de los dos, llama a [decide] y guarda todo junto, o nada. Puede llamarla más de una vez. */
+    suspend fun <T> transact(uid: String, other: String, decide: (mine: Bonds, theirs: Bonds) -> Pair<T, BondChange?>): T
+}
+
+/** Amistades y solicitudes. Al otro se lo nombra por su usuario: su uid no sale del servidor. */
+class FriendService(private val accounts: AccountStore, private val store: FriendStore) {
+    suspend fun list(uid: String): FriendList {
+        val bonds = store.read(uid)
+        val names = accounts.names(bonds.keys)
+        fun with(bond: Bond) = bonds.filterValues { it == bond }.keys.mapNotNull(names::get).sortedBy(String::lowercase)
+        return FriendList(with(Bond.FRIEND), with(Bond.RECEIVED), with(Bond.SENT))
+    }
+
+    suspend fun request(uid: String, username: String): FriendRequest {
+        val other = accounts.owner(username) ?: return FriendRequest.NOT_FOUND
+        if (other == uid) return FriendRequest.YOURSELF
+        return store.transact(uid, other) { mine, theirs ->
+            when {
+                mine[other] == Bond.FRIEND -> FriendRequest.FRIENDS to null
+                mine[other] == Bond.SENT -> FriendRequest.SENT to null
+                // Los dos lo pidieron: ya está.
+                mine[other] == Bond.RECEIVED -> FriendRequest.FRIENDS to friends(uid, other, mine, theirs)
+                mine.size >= MAX_BONDS || theirs.size >= MAX_BONDS -> FriendRequest.FULL to null
+                else -> FriendRequest.SENT to BondChange(mine + (other to Bond.SENT), theirs + (uid to Bond.RECEIVED))
+            }
+        }
+    }
+
+    /** Devuelve false si esa persona no lo había pedido. */
+    suspend fun accept(uid: String, username: String): Boolean {
+        val other = accounts.owner(username) ?: return false
+        return store.transact(uid, other) { mine, theirs ->
+            when (mine[other]) {
+                Bond.RECEIVED -> true to friends(uid, other, mine, theirs)
+                Bond.FRIEND -> true to null
+                else -> false to null
+            }
+        }
+    }
+
+    /** Elimina a un amigo, rechaza su solicitud o retira la propia. Desaparece para los dos, sin aviso. */
+    suspend fun remove(uid: String, username: String) {
+        val other = accounts.owner(username) ?: return
+        store.transact(uid, other) { mine, theirs ->
+            Unit to if (other in mine || uid in theirs) BondChange(mine - other, theirs - uid) else null
+        }
+    }
+
+    private fun friends(uid: String, other: String, mine: Bonds, theirs: Bonds) =
+        BondChange(mine + (other to Bond.FRIEND), theirs + (uid to Bond.FRIEND))
+
+    companion object {
+        /** Entre amigos y solicitudes. Pone un techo a lo que se lee cada vez que se abre la lista. */
+        const val MAX_BONDS = 100
+    }
+}

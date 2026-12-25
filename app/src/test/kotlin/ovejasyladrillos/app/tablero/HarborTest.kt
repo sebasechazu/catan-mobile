@@ -1,6 +1,6 @@
 package ovejasyladrillos.app.tablero
 
-import ovejasyladrillos.app.partida.Match
+import ovejasyladrillos.app.partida.LocalMatch
 import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.Resource
 import kotlin.math.abs
@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class HarborTest {
-    private val boards = (0L until 30L).map { Match.start(GameConfig(), listOf("Turco", "Yorch"), it).view.board }
+    private val boards = (0L until 30L).map { LocalMatch.start(GameConfig(), listOf("Turco", "Yorch"), it).view.board }
 
     @Test
     fun `cada puerto tiene su botecito contra la costa y el cartel mar adentro`() {

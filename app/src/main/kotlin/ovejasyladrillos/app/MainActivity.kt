@@ -9,7 +9,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import ovejasyladrillos.app.ajustes.Settings
+import ovejasyladrillos.app.cuenta.FirebaseIdentity
+import ovejasyladrillos.app.cuenta.ServerApi
+import ovejasyladrillos.app.cuenta.ServerClock
+import ovejasyladrillos.app.cuenta.Session
 import ovejasyladrillos.app.perfil.Profile
+import ovejasyladrillos.app.sala.FirestoreFeed
+import ovejasyladrillos.app.sala.RealtimePresence
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,9 +29,14 @@ class MainActivity : ComponentActivity() {
         }
         val settings = Settings(getSharedPreferences("ajustes", MODE_PRIVATE))
         val profile = Profile(getSharedPreferences("perfil", MODE_PRIVATE))
+        val clock = ServerClock()
+        val api = ServerApi(BuildConfig.SERVER_URL, clock)
+        val feed = FirestoreFeed.create(this)
+        val presence = RealtimePresence.create(this)
+        val session = Session(FirebaseIdentity.create(this), api, getSharedPreferences("cuenta", MODE_PRIVATE))
         setContent {
             GameTheme(settings.isTextLarge) {
-                App(settings, profile)
+                App(settings, profile, session, api, api, api, feed, presence, clock)
             }
         }
     }

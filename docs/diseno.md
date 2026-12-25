@@ -155,7 +155,7 @@ Flujo completo en [pantallas.md](pantallas.md). Resumen:
 ## 9. Cuentas, amigos y comunicación
 - Inicio de sesión con **Google**. Si no hay internet la primera vez, o si Google falla, permite **invitado local** contra la compu y vincular Google después. Al vincular, conserva **toda** su experiencia, sus logros y sus estadísticas, una sola vez y sin el tope diario de §10. Si esa cuenta de Google ya tenía perfil, se le suma todo eso; si además ya tenía una partida offline guardada en ese mismo celular, se pide elegir cuál conservar (si no elige, queda la más reciente). El pase sin tope ocurre **una sola vez por cuenta de Google**: si después se vincula otro invitado a la misma cuenta, su experiencia entra con el tope diario.
 - Perfil con **avatar** y **color preferido**. Si dos jugadores chocan en el lobby, el primero lo conserva y al segundo se le asigna otro libre (editable antes de empezar).
-- **Nombre de usuario:** se elige la primera vez que se entra con Google. Es único, sin distinguir mayúsculas, de 3 a 15 letras, números o guion bajo, y se puede cambiar desde el perfil.
+- **Nombre de usuario:** se elige la primera vez que se entra con Google. Es único, sin distinguir mayúsculas, de 3 a 15 letras (sin acentos ni ñ), números o guion bajo, y se puede cambiar desde el perfil.
 - **Lista de amigos:** buscar por nombre de usuario o compartir link de invitación (ej. WhatsApp, con página web de respaldo si todavía no tiene la app).
   - Al agregar por nombre se manda una solicitud, y la amistad empieza cuando el otro la acepta. El link de amistad dura 7 días y quien lo abre confirma antes de quedar como amigo.
   - Se puede eliminar a un amigo: desaparece de la lista y del ranking de los dos, sin aviso.

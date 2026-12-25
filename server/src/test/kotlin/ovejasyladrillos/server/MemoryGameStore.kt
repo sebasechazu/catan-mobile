@@ -1,0 +1,34 @@
+package ovejasyladrillos.server
+
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import ovejasyladrillos.core.LobbySeat
+
+/** Guarda las partidas en memoria, para probar el servicio sin Firestore. */
+class MemoryGameStore : GameStore {
+    private val lock = Mutex()
+    private val games = mutableMapOf<String, OnlineGame>()
+    private val sent = mutableMapOf<Pair<String, String>, List<PlayerUpdate>>()
+
+    override suspend fun <T> transact(gameId: String, decide: (OnlineGame?) -> Decision<T>): T = lock.withLock {
+        val (result, change) = decide(games[gameId])
+        if (change != null) {
+            games[gameId] = change.game
+            for ((uid, update) in change.updates) sent.merge(gameId to uid, listOf(update)) { old, new -> old + new }
+        }
+        result
+    }
+
+    override suspend fun overdue(time: Long): List<String> =
+        lock.withLock { games.values.filter { (it.clock.nextAt ?: Long.MAX_VALUE) < time }.map { it.id } }
+
+    /** Todo lo que recibió [uid], en orden. */
+    suspend fun sentTo(gameId: String, uid: String): List<PlayerUpdate> =
+        lock.withLock { sent[gameId to uid].orEmpty() }
+}
+
+/** Personas con un nombre distinto de su uid. */
+fun named(uids: List<String>): Map<String, LobbySeat> =
+    uids.withIndex().associate { (i, uid) -> uid to LobbySeat("nombre-$uid", color = i, avatar = "SHEEP") }
+
+fun bots(vararg names: String): List<LobbySeat> = names.mapIndexed { i, name -> LobbySeat(name, color = 5 - i, isBot = true) }

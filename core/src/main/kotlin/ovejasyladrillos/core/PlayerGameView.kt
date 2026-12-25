@@ -10,6 +10,8 @@ public data class PublicPlayer(
     val devCardCount: Int,
     val playedKnights: Int,
     val tokens: Int,
+    /** La compu juega en su lugar. */
+    val isReplaced: Boolean = false,
 )
 
 /**
@@ -45,10 +47,15 @@ public data class PlayerGameView(
     override val largestArmyHolder: Int?,
     /** El activo ve todos los hilos; los demás, solo el suyo. */
     val tradeOffer: TradeOffer?,
+    /** Solo las propias: lo que se le ofreció a otro no se ve. */
     val offersThisTurn: List<TradeTerms>,
 ) : PublicState {
     override val playerCount: Int
         get() = players.size
+
+    /** Lo reemplazó la compu: mira la partida sin ver las cartas de nadie. */
+    public val isWatching: Boolean
+        get() = players[player].isReplaced
 
     /** Los puntos propios, con las cartas de Punto de victoria. */
     public val totalPoints: Int
@@ -69,7 +76,7 @@ public fun GameState.viewFor(player: Int): PlayerGameView {
         devCards = own.devCards,
         newDevCards = own.newDevCards,
         players = players.map {
-            PublicPlayer(it.id, it.hand.total.toInt(), it.allDevCards.size, it.playedKnights, it.tokens)
+            PublicPlayer(it.id, it.hand.total.toInt(), it.allDevCards.size, it.playedKnights, it.tokens, it.isReplaced)
         },
         bank = bank,
         devCardsLeft = devDeck.size,
@@ -90,6 +97,22 @@ public fun GameState.viewFor(player: Int): PlayerGameView {
         longestRoadHolder = longestRoadHolder,
         largestArmyHolder = largestArmyHolder,
         tradeOffer = offer,
-        offersThisTurn = offersThisTurn,
+        offersThisTurn = if (player == activePlayer) offersThisTurn else emptyList(),
     )
+}
+
+/** Lo que ve un espectador: solo lo público. Mira desde el lugar de [player], que ya no es suyo. */
+public fun GameState.spectatorViewFrom(player: Int): PlayerGameView = viewFor(player).copy(
+    hand = ResourceCounts.NONE,
+    devCards = emptyList(),
+    newDevCards = emptyList(),
+    tradeOffer = null,
+    offersThisTurn = emptyList(),
+)
+
+/** El rechazo que corresponde si a [PlayerGameView.player] le piden cartas que no tiene: no hay nada que pueda aceptar. */
+public fun PlayerGameView.refusal(): GameCommand? {
+    val offer = tradeOffer?.takeIf { activePlayer != player } ?: return null
+    val thread = offer.threads[player]?.takeIf { !it.waitingForActive } ?: return null
+    return if (hand.covers(thread.terms.activeGets)) null else GameCommand.RejectTrade(player, offer.id, player)
 }

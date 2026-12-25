@@ -50,6 +50,10 @@ public data class PlayerState(
     val playedKnights: Int = 0,
     /** Fichas de comercio. Solo se usan en Duelo en la isla. */
     val tokens: Int = 0,
+    /** Cuántos turnos propios seguidos dejó vencer. */
+    val missedTurns: Int = 0,
+    /** Abandonó o dejó vencer demasiados turnos: su lugar lo juega la compu hasta el final. */
+    val isReplaced: Boolean = false,
 ) {
     public val allDevCards: List<DevCard>
         get() = devCards + newDevCards
@@ -162,6 +166,8 @@ public data class GameState(
     val nextOfferId: Int = 1,
     /** Lo que ya ofreció el jugador activo en este turno. */
     val offersThisTurn: List<TradeTerms> = emptyList(),
+    /** Al activo se le venció el tiempo y falta que los demás descarten: después el turno se cierra solo. */
+    val turnExpired: Boolean = false,
 ) : PublicState {
     override val playerCount: Int
         get() = players.size

@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Solo el servidor escribe, y él no pasa por estas reglas. Lo que no está acá, está prohibido.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Las salas y las invitaciones de cada uno.
+    match /home/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // games/{gameId} tiene las cartas de todos: no lo lee nadie. Cada uno lee su vista y sus eventos.
+    match /games/{gameId}/views/{uid}/{rest=**} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

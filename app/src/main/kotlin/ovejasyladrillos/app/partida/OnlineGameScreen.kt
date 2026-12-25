@@ -1,0 +1,122 @@
+package ovejasyladrillos.app.partida
+
+import android.util.Log
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import ovejasyladrillos.app.cuenta.ServerClock
+import ovejasyladrillos.app.sala.PresenceFeed
+import ovejasyladrillos.app.sala.away
+import ovejasyladrillos.core.PlayRequest
+import ovejasyladrillos.core.PlayResult
+
+private const val OPEN_RETRY = 1_500L
+private const val LATE = 5_000L
+private const val LATE_RETRY = 10_000L
+
+/** Abre la partida [id] y la va siguiendo. [onMissing] pide que se termine de crear, si se cortó en el medio. */
+@Composable
+internal fun OnlineGameScreen(
+    id: String,
+    uid: String,
+    feed: GameFeed,
+    presence: PresenceFeed?,
+    clock: ServerClock,
+    send: suspend (PlayRequest) -> PlayResult,
+    quit: suspend () -> PlayResult,
+    onMissing: suspend () -> Unit,
+    isPaused: Boolean,
+    onSettings: () -> Unit,
+    /** [isOver] dice si ya no tiene nada que hacer ahí: no va a volver a entrar. */
+    onLeave: (isOver: Boolean) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val currentSend by rememberUpdatedState(send)
+    val currentQuit by rememberUpdatedState(quit)
+    var match by remember { mutableStateOf<OnlineMatch?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (match == null) {
+            try {
+                val table = feed.table(uid, id)
+                failed = false
+                if (table != null) match = OnlineMatch(id, table, scope, clock::time, { currentQuit() }) { currentSend(it) } else onMissing()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Partida", "No se pudo abrir", e)
+                failed = true
+            }
+            if (match == null) delay(OPEN_RETRY)
+        }
+    }
+    val open = match
+    if (open == null) {
+        BackHandler { onLeave(false) }
+        Column(
+            Modifier.fillMaxSize().background(Ui.Bar).hexagons(),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Body(if (failed) "No se pudo conectar. Probando de nuevo…" else "Abriendo la partida…")
+            MainButton("Volver al inicio", { onLeave(false) }, primary = false)
+        }
+        return
+    }
+    val lifecycle = LocalLifecycleOwner.current
+    // Al volver a la app sigue desde donde había quedado, sin saltearse nada.
+    LaunchedEffect(open) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { feed.changes(uid, id, open.version).collect(open::receive) }
+    }
+    // Un plazo que pasó hace rato sin novedades: puede que el servidor lo haya corrido.
+    LaunchedEffect(open, open.clock) {
+        val ends = listOfNotNull(open.clock.turnEndsAt, open.clock.answerBy).minOrNull() ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            delay(ends - open.time() + LATE)
+            while (true) {
+                try {
+                    feed.table(uid, id)?.let(open::refresh)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("Partida", "No se pudo mirar el reloj", e)
+                }
+                delay(LATE_RETRY)
+            }
+        }
+    }
+    // Mira el nombre de la sala: en la vista propia es "Vos".
+    val me = open.seats[open.human].name
+    val others = remember(open) { open.seats.filter { !it.isBot && it.name != me }.map { it.name } }
+    val awayNames = presence.away(id, me, others, clock)
+    val away = open.view.players.indices.filterTo(mutableSetOf()) {
+        !open.seats[it].isBot && open.seats[it].name in awayNames && !open.view.players[it].isReplaced
+    }
+    CompositionLocalProvider(LocalAway provides away) { GameScreen(
+        match = open,
+        saved = null,
+        isPaused = isPaused,
+        onSettings = onSettings,
+        onLeave = { onLeave(open.view.winner != null || open.view.isWatching) },
+        onRematch = null,
+    ) }
+}

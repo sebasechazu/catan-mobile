@@ -100,9 +100,10 @@ private fun GameEvent.cardStep(human: Int): TableStep? = let { event ->
             event.terms.activeGives.flying(event.active, event.rival) + event.terms.activeGets.flying(event.rival, event.active),
         )
         // De a dos no hay nadie más que no tenga que saberlo.
-        is GameEvent.ForcedTradeTaken -> TableStep.Fly(event.cards.flying(event.rival, event.player))
-        is GameEvent.ForcedTradeGiven -> TableStep.Fly(event.cards.flying(event.player, event.rival))
+        is GameEvent.ForcedTradeTaken -> TableStep.Fly(event.cards?.flying(event.rival, event.player).orEmpty())
+        is GameEvent.ForcedTradeGiven -> TableStep.Fly(event.cards?.flying(event.player, event.rival).orEmpty())
         is GameEvent.CardsDiscarded -> TableStep.Fly(event.cards.flying(event.player, null, hidden = event.player != human))
+        is GameEvent.CardLost -> TableStep.Fly(ResourceCounts.of(event.resource).flying(event.player, null))
         is GameEvent.DevCardBought -> TableStep.Fly(listOf(FlyingCard(null, event.player, CardFace.Development)))
         is GameEvent.DevCardPlayed -> TableStep.Show(event.player, event.card)
         is GameEvent.SevenIgnored -> TableStep.Tell("Salió un 7, pero el ladrón todavía no actúa", R.drawable.pieza_ladron)

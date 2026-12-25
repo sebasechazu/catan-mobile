@@ -1,0 +1,247 @@
+package ovejasyladrillos.server
+
+import com.auth0.jwk.Jwk
+import com.auth0.jwk.JwkProvider
+import com.auth0.jwk.SigningKeyNotFoundException
+import com.auth0.jwt.JWT
+import com.auth0.jwt.algorithms.Algorithm
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.request.request
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import java.security.KeyPair
+import java.security.KeyPairGenerator
+import java.security.interfaces.RSAPrivateKey
+import java.security.interfaces.RSAPublicKey
+import java.time.Instant
+import java.util.Base64
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
+import ovejasyladrillos.core.Bot
+import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.LobbyResponse
+import ovejasyladrillos.core.LobbyResult
+import ovejasyladrillos.core.PlayRequest
+import ovejasyladrillos.core.SeededRng
+
+class ApiTest {
+    private val project = "proyecto-de-prueba"
+    private val googleKey = newKey()
+    private val store = MemoryGameStore()
+    private val accounts = MemoryAccountStore()
+    private val bonds = MemoryFriendStore()
+    private val games = GameService(store, SeededRng(1))
+
+    private val tasks = CloudAlarmConfig("projects/p/locations/l/queues/q", "tareas@p.iam.gserviceaccount.com", "https://servidor.example")
+
+    private fun newKey(): KeyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+
+    private val keys = JwkProvider { id ->
+        if (id != "k1") throw SigningKeyNotFoundException("No está $id", null)
+        val key = googleKey.public as RSAPublicKey
+        fun encode(bytes: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        Jwk.fromValues(
+            mapOf(
+                "kid" to "k1", "kty" to "RSA", "alg" to "RS256", "use" to "sig",
+                "n" to encode(key.modulus.toByteArray()), "e" to encode(key.publicExponent.toByteArray()),
+            ),
+        )
+    }
+
+    private fun token(
+        uid: String,
+        project: String = this.project,
+        issuer: String = "https://securetoken.google.com/$project",
+        expires: Instant = Instant.now().plusSeconds(3600),
+        key: KeyPair = googleKey,
+    ): String = JWT.create().withKeyId("k1").withSubject(uid).withAudience(project).withIssuer(issuer).withExpiresAt(expires)
+        .sign(Algorithm.RSA256(null, key.private as RSAPrivateKey))
+
+    private fun server(test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
+        application { api(games, accounts, FriendService(accounts, bonds), LobbyService(accounts, bonds, MemoryLobbyStore(), games), firebaseTokens(project, keys), taskTokens(tasks, keys)) }
+        games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
+        test()
+    }
+
+    private suspend fun ApplicationTestBuilder.send(token: String?, body: String, game: String = "g") =
+        client.post("/games/$game/commands") {
+            token?.let(::bearerAuth)
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+
+    /** Quien empieza y su primera jugada. */
+    private suspend fun first(): Pair<String, String> = listOf("ana", "beto").firstNotNullOf { uid ->
+        Bot.nextCommand(store.sentTo("g", uid).last().table.view)?.let { uid to Json.encodeToString(PlayRequest("c1", it)) }
+    }
+
+    private fun taskToken(email: String = tasks.account, audience: String = tasks.url, issuer: String = "https://accounts.google.com", key: KeyPair = googleKey) =
+        JWT.create().withKeyId("k1").withSubject("1").withAudience(audience).withIssuer(issuer).withClaim("email", email).withClaim("email_verified", true)
+            .withExpiresAt(Instant.now().plusSeconds(60)).sign(Algorithm.RSA256(null, key.private as RSAPrivateKey))
+
+    @Test
+    fun `abandonar es de quien juega, y una sola vez`() = server {
+        suspend fun abandon(uid: String?) = client.post("/games/g/abandon") { uid?.let { bearerAuth(token(it)) } }.status
+        assertEquals(HttpStatusCode.Unauthorized, abandon(null))
+        assertEquals(HttpStatusCode.NotFound, abandon("intruso"))
+        assertEquals(HttpStatusCode.OK, abandon("ana"))
+        assertEquals(HttpStatusCode.NotFound, abandon("ana"))
+    }
+
+    @Test
+    fun `las rutas internas son solo para la cuenta de las tareas`() = server {
+        for (path in listOf("/internal/sweep", "/internal/games/g/expire", "/internal/games/no-existe/expire")) {
+            assertEquals(HttpStatusCode.NoContent, client.post(path) { bearerAuth(taskToken()) }.status, path)
+            val bad = listOf(
+                token("ana"), taskToken(email = "otra@p.iam.gserviceaccount.com"), taskToken(audience = "https://otro.example"),
+                taskToken(issuer = "https://example.com"), taskToken(key = newKey()),
+            )
+            for (wrong in bad) assertEquals(HttpStatusCode.Unauthorized, client.post(path) { bearerAuth(wrong) }.status, path)
+            assertEquals(HttpStatusCode.Unauthorized, client.post(path).status, path)
+        }
+        // Y la de las tareas no sirve para jugar.
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/me") { bearerAuth(taskToken()) }.status)
+    }
+
+    @Test
+    fun `la tarea lleva la partida, la hora y la cuenta`() {
+        assertEquals(
+            "{\"task\":{\"scheduleTime\":\"1970-01-01T00:00:02Z\",\"httpRequest\":{\"httpMethod\":\"POST\"," +
+                "\"url\":\"https://servidor.example/internal/games/g1/expire\",\"oidcToken\":" +
+                "{\"serviceAccountEmail\":\"tareas@p.iam.gserviceaccount.com\",\"audience\":\"https://servidor.example\"}}}}",
+            taskFor(tasks, "g1", 1_001),
+        )
+    }
+
+    @Test
+    fun `la salud se consulta sin token`() = server {
+        assertEquals(HttpStatusCode.OK, client.get("/salud").status)
+    }
+
+    @Test
+    fun `O05 una jugada con un token valido se acepta`() = server {
+        val (uid, body) = first()
+        val response = send(token(uid), body)
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("""{"type":"accepted","stateVersion":1}""", response.bodyAsText())
+    }
+
+    @Test
+    fun `O05 sin un token de Firebase valido se rechaza`() = server {
+        val (uid, body) = first()
+        val bad = mapOf(
+            "sin token" to null,
+            "cualquier cosa" to "hola",
+            "firmado por otro" to token(uid, key = newKey()),
+            "vencido" to token(uid, expires = Instant.now().minusSeconds(60)),
+            "de otro proyecto" to token(uid, project = "otro"),
+            "de otro emisor" to token(uid, issuer = "https://example.com"),
+            "sin usuario" to token(""),
+        )
+        for ((name, token) in bad) assertEquals(HttpStatusCode.Unauthorized, send(token, body).status, name)
+        assertEquals(1, store.sentTo("g", uid).size)
+    }
+
+    @Test
+    fun `O05 no se puede mandar el resultado de los dados ni un pedido mal armado`() = server {
+        val bad = listOf(
+            """{"commandId":"1","command":{"type":"rollDice","player":0,"roll":{"first":6,"second":6}}}""",
+            """{"commandId":"1","command":{"type":"discard","player":0,"cards":{"wood":-4}}}""",
+            """{"commandId":"1","command":{"type":"inventado","player":0}}""",
+            """{"commandId":"","command":{"type":"rollDice","player":0}}""",
+            """{"command":{"type":"rollDice","player":0}}""",
+            "nada",
+        )
+        for (body in bad) assertEquals(HttpStatusCode.BadRequest, send(token("ana"), body).status, body)
+    }
+
+    private suspend fun ApplicationTestBuilder.rename(uid: String?, name: String) = client.put("/me/username") {
+        uid?.let { bearerAuth(token(it)) }
+        contentType(ContentType.Application.Json)
+        setBody("""{"username":"$name"}""")
+    }.status
+
+    @Test
+    fun `el nombre de usuario se elige, no se repite y se puede cambiar`() = server {
+        suspend fun me(uid: String) = client.get("/me") { bearerAuth(token(uid)) }.bodyAsText()
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/me").status)
+        assertEquals(HttpStatusCode.Unauthorized, rename(null, "ana"))
+        assertEquals("""{"username":null}""", me("1"))
+        assertEquals(HttpStatusCode.BadRequest, rename("1", "no vale"))
+        assertEquals(HttpStatusCode.OK, rename("1", "Ana"))
+        assertEquals("""{"username":"Ana"}""", me("1"))
+        assertEquals(HttpStatusCode.Conflict, rename("2", "ANA"))
+        assertEquals("""{"username":null}""", me("2"))
+        // El que se deja queda libre.
+        assertEquals(HttpStatusCode.OK, rename("1", "Anita"))
+        assertEquals(HttpStatusCode.OK, rename("2", "ana"))
+    }
+
+    @Test
+    fun `los amigos se piden y se aceptan por la red, y hace falta tener nombre`() = server {
+        suspend fun call(uid: String, method: HttpMethod, path: String, body: String? = null) = client.request(path) {
+            this.method = method
+            bearerAuth(token(uid))
+            contentType(ContentType.Application.Json)
+            body?.let(::setBody)
+        }
+        rename("1", "ana")
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/friends").status)
+        assertEquals(HttpStatusCode.Forbidden, call("2", HttpMethod.Post, "/friends", """{"username":"ana"}""").status)
+        rename("2", "beto")
+        assertEquals("""{"result":"SENT"}""", call("2", HttpMethod.Post, "/friends", """{"username":"ANA"}""").bodyAsText())
+        assertEquals("""{"friends":[],"received":["beto"],"sent":[]}""", call("1", HttpMethod.Get, "/friends").bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, call("2", HttpMethod.Post, "/friends/ana/accept").status)
+        assertEquals(HttpStatusCode.NoContent, call("1", HttpMethod.Post, "/friends/beto/accept").status)
+        assertEquals("""{"friends":["ana"],"received":[],"sent":[]}""", call("2", HttpMethod.Get, "/friends").bodyAsText())
+        assertEquals(HttpStatusCode.NoContent, call("1", HttpMethod.Delete, "/friends/beto").status)
+        assertEquals("""{"friends":[],"received":[],"sent":[]}""", call("2", HttpMethod.Get, "/friends").bodyAsText())
+    }
+
+    @Test
+    fun `una sala se crea y se usa por la red, y lo que no tiene sentido se rechaza`() = server {
+        suspend fun call(uid: String, path: String, body: String) = client.post(path) {
+            bearerAuth(token(uid))
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        fun new(players: Int = 3, color: Int = 0, avatar: String = "SHEEP") =
+            """{"playerCount":$players,"config":{},"look":{"color":$color,"avatar":"$avatar"}}"""
+        assertEquals(HttpStatusCode.Forbidden, call("1", "/lobbies", new()).status)
+        rename("1", "ana")
+        for (bad in listOf(new(players = 5), new(color = 6), new(avatar = "<b>"))) {
+            assertEquals(HttpStatusCode.BadRequest, call("1", "/lobbies", bad).status, bad)
+        }
+        val created = Json.decodeFromString<LobbyResponse>(call("1", "/lobbies", new()).bodyAsText())
+        assertEquals(LobbyResult.OK, created.result)
+        val actions = "/lobbies/${created.id}/actions"
+        assertEquals(HttpStatusCode.BadRequest, call("1", actions, """{"type":"addBot","name":"Otro"}""").status)
+        assertEquals("""{"result":"OK","id":"${created.id}"}""", call("1", actions, """{"type":"addBot","name":"Yorch"}""").bodyAsText())
+        assertEquals("""{"result":"NOT_READY","id":null}""", call("1", actions, """{"type":"start"}""").bodyAsText())
+        assertEquals("""{"result":"CLOSED","id":null}""", call("1", "/lobbies/a%2Fb/actions", """{"type":"start"}""").bodyAsText())
+        assertEquals(HttpStatusCode.Unauthorized, client.post(actions).status)
+    }
+
+    @Test
+    fun `una jugada que no vale dice por que, y una partida ajena no se encuentra`() = server {
+        val (uid, body) = first()
+        val other = if (uid == "ana") "beto" else "ana"
+        val rejected = send(token(other), body)
+        assertEquals(HttpStatusCode.Conflict, rejected.status)
+        assertEquals("""{"type":"rejected","reason":"NOT_YOUR_TURN"}""", rejected.bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, send(token("intruso"), body).status)
+        assertEquals(HttpStatusCode.NotFound, send(token(uid), body, game = "otra").status)
+        // Una barra escondida no apunta a otro documento de la base.
+        assertEquals(HttpStatusCode.NotFound, send(token(uid), body, game = "g%2Fviews%2Fana").status)
+    }
+}

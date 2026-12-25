@@ -84,6 +84,9 @@ import kotlinx.coroutines.delay
 import ovejasyladrillos.app.FitText
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
+import ovejasyladrillos.app.perfil.Avatar
+import ovejasyladrillos.core.LobbySeat
+import ovejasyladrillos.app.tablero.tableSeats
 import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.app.tablero.GLOW
 import ovejasyladrillos.app.perfil.humanAvatar
@@ -143,6 +146,14 @@ internal val DevCard.image: Int
         DevCard.VICTORY_POINT -> R.drawable.carta_punto_victoria
     }
 
+/** La cara de quien está en ese lugar de la mesa. */
+@DrawableRes
+internal fun avatarAt(player: Int, name: String): Int = tableSeats?.getOrNull(player)?.image ?: avatarOf(name)
+
+/** La que eligió. Si es de una versión más nueva, la oveja. */
+internal val LobbySeat.image: Int
+    @DrawableRes get() = if (isBot) avatarOf(name) else (Avatar.entries.find { it.name == avatar } ?: Avatar.SHEEP).image
+
 /** La cara de cada jugador. Un lugar sin elegir lleva el robot. */
 @DrawableRes
 internal fun avatarOf(name: String?): Int = when (name) {
@@ -198,7 +209,7 @@ internal fun MainButton(
     @DrawableRes icon: Int? = null,
     badge: String? = null,
 ) {
-    val ink = if (color == Ui.Accent) Ui.Ink else Color.White
+    val ink = if (color == Ui.Accent || color == Color.White) Ui.Ink else Color.White
     val alpha = animateFloatAsState(if (enabled) 1f else 0.4f, tween(200), label = "encendido")
     Button(
         withClick(onClick),

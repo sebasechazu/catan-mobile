@@ -1,0 +1,20 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    // Quién está en cada sala: rooms/{sala}/{uid} es su nombre. Lo escribe y lo lee solo el servidor.
+    "presence": {
+      "$room": {
+        ".read": "auth != null && root.child('rooms').child($room).child(auth.uid).exists()",
+        "$name": {
+          ".write": "auth != null && root.child('rooms').child($room).child(auth.uid).val() === $name",
+          "connections": {
+            "$connection": { ".validate": "newData.val() === true" }
+          },
+          "lastSeenAt": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

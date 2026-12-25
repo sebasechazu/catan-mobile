@@ -1,0 +1,30 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "games",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "views",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "events",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "lobbies",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "home",
+      "fieldPath": "lobbies",
+      "indexes": []
+    }
+  ]
+}

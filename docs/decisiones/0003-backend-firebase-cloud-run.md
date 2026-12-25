@@ -27,6 +27,12 @@ Usar **Firebase (plan Blaze con alerta de presupuesto en \$1)** dentro del mismo
 ### Región
 Todo en **`us-central1`** (Iowa): Realtime Database no está disponible en Sudamérica, y conviene que el servidor y las bases estén juntos. Para un juego por turnos, la demora extra desde Argentina no molesta; se mide en la etapa 0. **La ubicación de Firestore no se puede cambiar después de crearla**, así que se confirma antes de crear el proyecto definitivo.
 
+**Medido el 2026-12-24** desde la PC de desarrollo, con el servidor en Cloud Run, antes de conectarlo a Firestore:
+- Un pedido tarda unos 210 ms de ida y vuelta (el peor de 120, 272 ms).
+- Después de 17 minutos sin uso, la primera respuesta tardó 1,6 s con la caché de clases de Java (AOT) y 3,8 s sin ella, con una sola medición de cada una. La caché se arma en [server/Dockerfile](../../server/Dockerfile).
+- Con Firestore conectado, encender tarda 4,2 s según el registro de Cloud Run (5,3 s antes de ajustar la caché), porque la conexión se abre antes de aceptar pedidos. Por eso la app tiene que despertar al servidor (`GET /salud`) al entrar a lo online, sin esperar a la primera jugada.
+- Con una cuenta de verdad, leer la cuenta tardó 0,65 s y guardar el nombre de usuario 0,51 s, medidos en el servidor (una vez cada uno). Falta medir una jugada.
+
 ### Seguridad, jugadas simultáneas y versiones
 - Ktor verifica el ID token de Firebase en cada comando. Los endpoints de vencimientos y del barrido solo aceptan llamadas de Cloud Tasks y Cloud Scheduler con token OIDC de una cuenta de servicio propia.
 - Cada comando lleva `commandId` y `stateVersion`, y se aplica en una transacción de Firestore (detalle en [arquitectura.md](../arquitectura.md)).
@@ -35,6 +41,7 @@ Todo en **`us-central1`** (Iowa): Realtime Database no está disponible en Sudam
 ### Costo
 - La alerta de presupuesto en \$1 **solo avisa**: no corta nada. Por eso hay además un **corte automático en \$5/mes**: el presupuesto publica en Pub/Sub y una función desactiva la facturación del proyecto (lo online se frena hasta reactivarla a mano).
 - El corte **no garantiza** un máximo de \$5: los gastos se informan con demora y se puede pasar.
+- **Cómo está puesto (2026-12-24):** el presupuesto *Ovejas y Ladrillos: alerta y corte* avisa por mail en \$1 y en \$5, y publica el gasto en el tema `gasto` de Pub/Sub. Lo lee la función `corte-de-gasto` ([código](../../corte-de-gasto/corte.js)), que al llegar a \$5 desvincula la facturación. En cada aviso comprueba que tenga el permiso para cortar y falla si no. Su cuenta de servicio solo puede vincular o desvincular la facturación de este proyecto. Pruebas: `node --test` en `corte-de-gasto/`.
 - Topes: Cloud Run con máximo 2 instancias y cola de Cloud Tasks con límite de envíos por segundo.
 
 ### Cómo volver después de un corte

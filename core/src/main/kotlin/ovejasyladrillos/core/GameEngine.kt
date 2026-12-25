@@ -34,9 +34,22 @@ public object GameEngine {
         )
     }
 
-    public fun apply(state: GameState, command: GameCommand, rng: Rng): CommandResult = try {
+    public fun apply(state: GameState, command: GameCommand, rng: Rng): CommandResult =
+        step(state, rng) { run(command) }
+
+    /**
+     * Se venció el plazo de lo que se está esperando. Durante un descarte por un 7, los que faltan descartan al azar.
+     * Si no, la compu cierra el turno del jugador activo de la forma más simple y él pierde una carta. Cuando ahí sale
+     * un 7, los demás descartan con su plazo normal y el turno se cierra con el último descarte.
+     */
+    public fun expire(state: GameState, rng: Rng): CommandResult = step(state, rng) { expire() }
+
+    /** [player] abandona: su lugar pasa a la compu, con sus cartas y a mitad de lo que estuviera haciendo. */
+    public fun abandon(state: GameState, player: Int, rng: Rng): CommandResult = step(state, rng) { abandon(player) }
+
+    private fun step(state: GameState, rng: Rng, action: CommandStep.() -> Unit): CommandResult = try {
         val step = CommandStep(state, rng)
-        step.run(command)
+        step.action()
         Accepted(step.state.copy(stateVersion = state.stateVersion + 1), step.events)
     } catch (e: RejectedCommand) {
         Rejected(e.reason)
