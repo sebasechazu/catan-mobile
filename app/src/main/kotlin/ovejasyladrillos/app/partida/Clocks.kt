@@ -27,7 +27,7 @@ internal fun clockText(left: Long): String {
 
 /** Lo que falta para [endsAt], que se va actualizando. */
 @Composable
-private fun timeLeft(match: Match, endsAt: Long): Long {
+internal fun timeLeft(match: Match, endsAt: Long): Long {
     val left by produceState(endsAt - match.time(), match, endsAt) {
         while (true) {
             value = endsAt - match.time()

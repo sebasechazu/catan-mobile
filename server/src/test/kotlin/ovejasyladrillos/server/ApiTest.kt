@@ -42,6 +42,9 @@ import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayerProgress
+import ovejasyladrillos.core.Ranking
+import ovejasyladrillos.core.RankingEntry
+import ovejasyladrillos.core.Score
 import ovejasyladrillos.core.SeededRng
 
 class ApiTest {
@@ -52,6 +55,7 @@ class ApiTest {
     private val bonds = MemoryFriendStore()
     private val deleted = mutableListOf<String>()
     private val games = GameService(store, SeededRng(1))
+    private val chats = MemoryChatStore()
     private val lobbies = LobbyService(accounts, bonds, MemoryLobbyStore(), games)
     private val pulses = MemoryPulseStore()
 
@@ -88,7 +92,7 @@ class ApiTest {
 
     private fun server(protocol: Int = GameState.RULES_VERSION, test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         useApp(protocol)
-        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol) }
+        application { api(games, ChatService(chats, store), accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), RankingService(accounts, bonds, store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol) }
         games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
         test()
     }
@@ -121,6 +125,43 @@ class ApiTest {
         assertEquals("""{"result":"FRIENDS"}""", app.post("/friend-links/${link.id}") { bearerAuth(token("beto")) }.bodyAsText())
         assertEquals(HttpStatusCode.Unauthorized, app.get("/lobbies/inventada").status)
         assertEquals(HttpStatusCode.NotFound, app.get("/lobbies/inventada") { bearerAuth(token("beto")) }.status)
+    }
+
+    @Test
+    fun `A07 el chat es de quien juega, y no acepta cualquier cosa`() = server {
+        suspend fun say(uid: String?, body: String, game: String = "g") = app.post("/games/$game/chat") {
+            uid?.let { bearerAuth(token(it)) }
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.status
+        assertEquals(HttpStatusCode.NoContent, say("ana", """{"id":"1","text":" Hola  a todos "}"""))
+        assertEquals(listOf("Hola a todos"), chats.seenBy("g", "beto"))
+        assertEquals(HttpStatusCode.Unauthorized, say(null, """{"id":"2","text":"Hola"}"""))
+        assertEquals(HttpStatusCode.NotFound, say("intruso", """{"id":"2","text":"Hola"}"""))
+        assertEquals(HttpStatusCode.NotFound, say("ana", """{"id":"2","text":"Hola"}""", "g%2Fviews"))
+        assertEquals(HttpStatusCode.BadRequest, say("ana", """{"id":"2","text":"  "}"""))
+        assertEquals(HttpStatusCode.BadRequest, say("ana", """{"id":"2","text":"${"a".repeat(121)}"}"""))
+        assertEquals(HttpStatusCode.BadRequest, say("ana", """{"id":"","text":"Hola"}"""))
+        // Nadie habla por otro.
+        assertEquals(HttpStatusCode.BadRequest, say("ana", """{"id":"2","text":"Hola","seat":1}"""))
+        for (i in 2..5) assertEquals(HttpStatusCode.NoContent, say("ana", """{"id":"$i","text":"Hola"}"""))
+        assertEquals(HttpStatusCode.TooManyRequests, say("ana", """{"id":"6","text":"Hola"}"""))
+        assertEquals(5, chats.seenBy("g", "beto").size)
+    }
+
+    @Test
+    fun `O11 la pausa es de quien juega`() = server {
+        suspend fun ask(uid: String?, body: String = """{"action":"ASK"}""", game: String = "g") = app.post("/games/$game/pause") {
+            uid?.let { bearerAuth(token(it)) }
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, ask(null).status)
+        assertEquals("""{"result":"NOT_NOW"}""", ask("ana").bodyAsText())
+        assertEquals("""{"result":"NOT_PLAYING"}""", ask("intruso").bodyAsText())
+        assertEquals("""{"result":"NOT_PLAYING"}""", ask("ana", game = "g%2Fviews").bodyAsText())
+        assertEquals(HttpStatusCode.BadRequest, ask("ana", """{"action":"ASK","voters":[0]}""").status)
+        assertEquals(HttpStatusCode.BadRequest, ask("ana", """{"action":"OTRA"}""").status)
     }
 
     @Test
@@ -308,6 +349,25 @@ class ApiTest {
         assertEquals("""{"friends":["ana"],"received":[],"sent":[]}""", call("2", HttpMethod.Get, "/friends").bodyAsText())
         assertEquals(HttpStatusCode.NoContent, call("1", HttpMethod.Delete, "/friends/beto").status)
         assertEquals("""{"friends":[],"received":[],"sent":[]}""", call("2", HttpMethod.Get, "/friends").bodyAsText())
+    }
+
+    @Test
+    fun `O17 el ranking es entre amigos, pide cuenta y no muestra uid`() = server {
+        suspend fun ranking(uid: String) = app.get("/ranking") { bearerAuth(token(uid)) }.bodyAsText()
+        assertEquals(HttpStatusCode.Unauthorized, app.get("/ranking").status)
+        rename("uid-1", "ana")
+        rename("uid-2", "beto")
+        assertEquals("""{"entries":[]}""", ranking("uid-1"))
+        store.addScore("uid-1", Score(1, 0, 1))
+        store.addScore("uid-2", Score(3, 1, 1, "KING"))
+        val mine = RankingEntry("ana", 1, Score(1, 0, 1), isYou = true)
+        assertEquals(Ranking(listOf(mine)), Json.decodeFromString(ranking("uid-1")))
+        // Una solicitud sin aceptar no alcanza.
+        bonds.transact("uid-1", "uid-2") { _, _ -> Unit to BondChange(mapOf("uid-2" to Bond.SENT), mapOf("uid-1" to Bond.RECEIVED)) }
+        assertEquals(Ranking(listOf(mine)), Json.decodeFromString(ranking("uid-1")))
+        bonds.transact("uid-1", "uid-2") { _, _ -> Unit to BondChange(mapOf("uid-2" to Bond.FRIEND), mapOf("uid-1" to Bond.FRIEND)) }
+        assertEquals(Ranking(listOf(RankingEntry("beto", 1, Score(3, 1, 1, "KING")), mine.copy(place = 2))), Json.decodeFromString(ranking("uid-1")))
+        assertEquals(false, "uid-" in ranking("uid-1"))
     }
 
     @Test

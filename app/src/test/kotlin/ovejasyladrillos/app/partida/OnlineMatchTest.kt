@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import ovejasyladrillos.app.version.OutdatedException
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.CommandResult
+import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.GameEngine
 import ovejasyladrillos.core.LobbySeat
@@ -21,12 +22,16 @@ import ovejasyladrillos.core.NumberedEvent
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineStep
 import ovejasyladrillos.core.OnlineTable
+import ovejasyladrillos.core.PauseAction
+import ovejasyladrillos.core.PauseResult
+import ovejasyladrillos.core.PauseVote
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.SeededRng
 import ovejasyladrillos.core.TableClock
+import ovejasyladrillos.core.TablePause
 import ovejasyladrillos.core.spectatorViewFrom
 import ovejasyladrillos.core.viewFor
 import ovejasyladrillos.core.visibleTo
@@ -36,6 +41,7 @@ class OnlineMatchTest {
     private var state = GameEngine.newGame(GameConfig(), listOf("ana", "beto", "Yorch"), rng)
     private val me = state.players.indexOfFirst { it.id == "ana" }
     private val sent = mutableListOf<PlayRequest>()
+    private var pauseAnswer: () -> PauseResult = { PauseResult.OK }
     private var answer: suspend () -> PlayResult = { PlayResult.Accepted(1) }
 
     private val match = OnlineMatch(
@@ -44,6 +50,7 @@ class OnlineMatchTest {
         // Sin despachar: lo que se manda corre en el momento, hasta la primera espera.
         CoroutineScope(Dispatchers.Unconfined),
         quit = { PlayResult.Accepted(1) },
+        sendPause = { pauseAnswer() },
     ) { request ->
         sent += request
         answer()
@@ -130,6 +137,55 @@ class OnlineMatchTest {
         assertEquals(second, match.clock)
         match.refresh(OnlineTable(match.seats, state.viewFor(me), clock = moved))
         assertEquals(moved, match.clock)
+    }
+
+    @Test
+    fun `O11 la votacion frena el reloj, y se avisa como termino`() {
+        val frozen = TableClock(turnLeft = 9)
+        val vote = PauseVote(by = me, endsAt = 5, voters = setOf(0, 1), yes = setOf(me))
+        match.receive(TablePause(0, frozen, vote = vote))
+        assertEquals(frozen, match.clock)
+        assertNull(match.note)
+        val running = TableClock(turnEndsAt = 20)
+        match.receive(TablePause(0, running))
+        assertEquals(running, match.clock)
+        assertNotNull(match.note)
+
+        match.receive(TablePause(0, frozen, rest = GameBreak(closesAt = 90)))
+        assertNull(match.note)
+        // El reloj de una versión que todavía no llegó viene con ella.
+        match.receive(TablePause(7, running))
+        assertEquals(frozen, match.clock)
+        assertEquals("Están todos: la partida sigue", match.note)
+
+        match.receive(TablePause(0, TableClock(), hasLapsed = true))
+        assertTrue(match.isClosed)
+    }
+
+    @Test
+    fun `O11 si no se puede pausar dice por que, salvo que se vaya a repetir`() {
+        for (result in PauseResult.entries - PauseResult.OK) {
+            pauseAnswer = { result }
+            match.pause(PauseAction.ASK)
+            assertNotNull(match.note, "$result")
+            assertFalse(match.isAnswering)
+        }
+        match.clearNote()
+        pauseAnswer = { throw IOException() }
+        match.pause(PauseAction.RESUME, quietly = true)
+        assertNull(match.note)
+        match.pause(PauseAction.RESUME)
+        assertNotNull(match.note)
+        pauseAnswer = { PauseResult.OK }
+        match.pause(PauseAction.RESUME)
+        assertNull(match.note)
+    }
+
+    @Test
+    fun `los dias y los nombres se escriben bien`() {
+        val day = 24 * 60 * 60_000L
+        assertEquals(listOf("1 día", "1 día", "2 días", "30 días"), listOf(-5, day, day + 1, 30 * day).map(::daysText))
+        assertEquals(listOf("ana", "ana y beto", "ana, beto y caro"), (1..3).map { listOf("ana", "beto", "caro").take(it).inWords() })
     }
 
     /** Lo que recibe la persona cuando la reemplazan, con lo que ya jugó la compu en su lugar. */

@@ -37,6 +37,8 @@ Inicio / Login (Google o Invitado local)
    - Botón destacado **Nueva partida** y acceso rápido a **Compu rápida** (offline). Hay una sola partida contra la compu guardada: empezar otra pide confirmar que se descarta.
    - Barra superior compacta: Perfil (nivel/avatar), Amigos/Ranking, Tutorial/Reglas, Configuración.
 
+   - *Por ahora* las pausadas están en el botón de pausa de la barra de arriba, que aparece si hay alguna y dice cuántas son. Si alguien propone seguir una, se avisa con una ventana. La lista completa llega con las partidas por turnos.
+
 3. **Crear partida**
    - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Duelo en la isla*, el modo de a dos).
    - Modo: **Contra compu** (siempre en el celular, sin internet), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**. Al elegir por turnos, aviso breve de que la partida puede durar semanas.
@@ -56,12 +58,13 @@ Inicio / Login (Google o Invitado local)
    - **Arriba (barra fina):** jugador activo, reloj de turno, botón de **Pausa** (en vivo), **Reglas**, **Configuración**, **Sonido**, **Abandonar** (pide confirmación) y menú.
    - **Izquierda (panel retráctil):** mano propia (recursos + cartas de desarrollo). Empieza cerrado.
    - **Jugadores en las esquinas del tablero:** vos abajo a la izquierda y los rivales en las otras. Cada ficha muestra avatar, nombre, puntos visibles y cantidad de cartas, y se destaca la de quien juega. Al tocarla se abre el detalle: caballeros jugados, caminos, cartas de desarrollo y premios. Ubicación con 2, 3 y 4 jugadores en la [etapa 1.5](etapas.md#1-jugadores-alrededor-del-tablero).
-   - **Derecha (panel retráctil):** **Chat** (frases rápidas en 1 toque, emojis y texto libre). Contra la compu no hay con quién chatear: muestra las últimas jugadas y empieza escondido.
+   - **Derecha (panel retráctil):** **Chat** (frases rápidas y emojis en 1 toque, y texto libre), con una pestaña para ver las **jugadas**. Escondido, la pestaña del borde cuenta los mensajes sin leer y lo que dice cada uno se ve un rato en su esquina. Contra la compu no hay con quién chatear: muestra las últimas jugadas y empieza escondido.
    - **Sin scroll:** todo entra en la pantalla. Los paneles retráctiles ocupan todo el alto y se abren por encima, sin mover el tablero, las fichas ni las barras.
    - **Abajo (acciones rápidas):** Tirar dados, Construir (su borde late suave cuando te alcanza para algo; resalta en el tablero qué te alcanza y dónde podés ponerlo), Comerciar, Jugar carta de desarrollo, Terminar turno.
    - **Poner una pieza o mover al ladrón:** un cartelito arriba muestra la pieza que toca y los lugares válidos laten en el tablero. Al tocar uno se ve la pieza translúcida, y recién se juega con **Poner acá** (o **Mover acá**); **Cancelar** la saca.
    - **Robo:** el ladrón va a los saltitos, la carta vuela de la esquina del robado a la de quien roba y un aviso arriba lo cuenta. Qué carta era solo lo ve quien participó.
    - **Descarte por un 7:** modal para elegir qué cartas descartar, con la cuenta regresiva y el reloj de quien juega marcado como frenado.
+   - **Pausa:** el botón de arriba pide confirmar. La votación tapa la mesa, con lo que queda para contestar. En pausa, una ventana muestra quién llegó y quién falta, y cuándo se cierra sola; desde ahí se propone seguir, se vuelve al inicio o se abandona.
    - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir. El chat sigue disponible para leer y escribir.
    - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto), disponible también antes de tirar.
    - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**.
@@ -77,7 +80,7 @@ Inicio / Login (Google o Invitado local)
 8. **Perfil, amigos, ranking, tutorial, reglamento y configuración**
    - Perfil: avatar, nombre de usuario (se puede cambiar), color preferido, nivel y XP (con lo pendiente de acreditar), estadísticas, logros y cosméticos desbloqueados.
    - Amigos: lista, solicitudes recibidas (aceptar o rechazar), búsqueda por nombre de usuario, link de invitación y eliminar amigo.
-   - Ranking: puntos entre amigos, solo de partidas 100% humanas ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)).
+   - Ranking: se abre desde Amigos. Podio con los tres primeros, el resto en una lista por páginas, y cómo se suma. Puntos entre amigos, solo de partidas 100% humanas ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)).
    - Configuración: **Paleta** (Estándar / Daltónica Okabe-Ito), **Tamaño de letra** (Normal / Grande), **Efectos de sonido** (on/off + volumen), **Cuenta** (vincular Google / cerrar sesión / eliminar cuenta).
    - Tutorial: partida corta prearmada guiando colocación, tirada, 7/ladrón, comercio y construcción. Una flecha señala lo que toca en cada paso.
    - Reglamento: buscador y secciones cortas reutilizando `base.md`, las secciones 1 y 4 de `mercaderes-y-barbaros.md` (*Duelo en la isla* y *Ladrón amigable*), *Sin ladrón al principio* y el *Mazo de dados* (en la app, *Ovejas y Ladrillos* y *Duelo en la isla*, sin marcas de terceros).

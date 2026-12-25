@@ -38,10 +38,10 @@ public data class NumberedEvent(val seq: Long, val event: GameEvent)
 
 /**
  * Lo que se muestra al terminar: los puntos ya cuentan las cartas ocultas. [result] es cómo le fue a quien lo recibe, y
- * falta si lo reemplazó la compu.
+ * falta si lo reemplazó la compu. [ranking] son los puntos que suma cada lugar, y falta si la partida no cuenta.
  */
 @Serializable
-public data class GameEnd(val points: List<Int>, val facts: GameFacts, val result: FinishedGame? = null)
+public data class GameEnd(val points: List<Int>, val facts: GameFacts, val result: FinishedGame? = null, val ranking: List<Int>? = null)
 
 /** Una jugada que manda la app. [commandId] lo inventa ella y lo repite si la reenvía. */
 @Serializable

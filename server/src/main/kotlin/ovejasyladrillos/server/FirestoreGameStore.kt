@@ -22,7 +22,10 @@ import kotlinx.serialization.json.Json
  * - `games/{id}/views/{uid}`: cómo está la mesa para cada persona.
  * - `games/{id}/views/{uid}/events/{version}`: lo que pasó en cada avance, con la versión en que quedó. Lo que juega la
  *   compu a continuación de una persona va en el mismo, porque se cobra por documento.
+ * - `games/{id}/views/{uid}/pause/now`: la votación o la pausa, si alguna vez hubo.
+ * - `home/{uid}`: en `paused`, las que están en pausa, por id. Lo demás lo lleva [FirestoreLobbyStore].
  * - `history/{uid}`: las partidas que terminó cada persona, en un solo documento. Lo demás lo lleva [FirestoreProgressStore].
+ * - `ranking/{uid}`: lo que juntó cada persona. Lo lee [FirestoreRankingStore].
  *
  * El contenido va como texto en `data`: lo leen el servidor y la app con las clases de `core`.
  */
@@ -69,13 +72,24 @@ class FirestoreGameStore(private val db: Firestore) : GameStore {
             val view = document.collection("views").document(uid)
             val version = update.table.view.stateVersion
             set(view, mapOf("data" to json.encodeToString(update.table), "stateVersion" to version))
+            update.pause?.let { set(view.collection("pause").document("now"), mapOf("data" to json.encodeToString(it))) }
             if (update.change == null) continue
             // Con ceros adelante, el orden de los nombres es el de los números.
             val events = view.collection("events").document(version.toString().padStart(8, '0'))
             set(events, mapOf("version" to version, "data" to json.encodeToString(update.change)))
         }
+        for ((uid, paused) in change.paused) {
+            val value = if (paused == null) FieldValue.delete() else json.encodeToString(paused)
+            set(db.collection("home").document(uid), mapOf("paused" to mapOf(game.id to value)), SetOptions.merge())
+        }
         for ((uid, result) in change.results) {
             set(histories.document(uid), mapOf("games" to FieldValue.arrayUnion(json.encodeToString(result))), SetOptions.merge())
+        }
+        for ((uid, score) in change.scores) {
+            fun plus(count: Int) = FieldValue.increment(count.toLong())
+            // El avatar es el de la última partida: el perfil no llega al servidor.
+            val fields = mapOf("points" to plus(score.points), "wins" to plus(score.wins), "games" to plus(score.games), "avatar" to score.avatar)
+            set(db.collection("ranking").document(uid), fields, SetOptions.merge())
         }
     }
 

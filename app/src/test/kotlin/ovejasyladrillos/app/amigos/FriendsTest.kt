@@ -11,6 +11,9 @@ import kotlinx.coroutines.runBlocking
 import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
+import ovejasyladrillos.core.Ranking
+import ovejasyladrillos.core.RankingEntry
+import ovejasyladrillos.core.Score
 
 class FriendsTest {
     private val server = object : FriendsApi {
@@ -18,6 +21,7 @@ class FriendsTest {
         var answer = FriendRequest.SENT
         var isDown = false
         override fun friends(token: String) = if (isDown) throw IOException() else list
+        override fun ranking(token: String) = if (isDown) throw IOException() else Ranking(list.friends.map { RankingEntry(it, 1, Score(3, 1, 1)) })
         override fun ask(token: String, name: String): FriendRequest {
             if (isDown) throw IOException()
             if (answer == FriendRequest.SENT) list = list.copy(sent = list.sent + name)
@@ -48,6 +52,21 @@ class FriendsTest {
         assertEquals(FriendList(friends = listOf("beto"), sent = listOf("caro")), friends.list)
         friends.remove("beto")
         assertEquals(FriendList(sent = listOf("caro")), friends.list)
+    }
+
+    @Test
+    fun `sin internet queda el ranking que ya estaba, y si no habia lo dice`() = runBlocking {
+        server.isDown = true
+        friends.loadRanking()
+        assertNull(friends.ranking)
+        assertNotNull(friends.rankingProblem)
+        server.isDown = false
+        server.list = FriendList(friends = listOf("beto"))
+        friends.loadRanking()
+        server.isDown = true
+        friends.loadRanking()
+        assertEquals(listOf("beto"), friends.ranking?.entries?.map { it.name })
+        assertNull(friends.rankingProblem)
     }
 
     @Test

@@ -1,1 +1,1 @@
-Llegó el juego online: entrá con Google, agregá amigos y jueguen en vivo, con la compu en los lugares que falten. Tu progreso queda guardado en tu cuenta.
+Las partidas online ahora tienen chat, pausa para seguirlas otro día y un ranking entre amigos. El ranking arranca de cero y suma en las partidas sin la compu.

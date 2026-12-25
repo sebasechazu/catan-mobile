@@ -11,10 +11,14 @@ import ovejasyladrillos.app.version.explain
 import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
+import ovejasyladrillos.core.Ranking
 
 /** Los amigos en el servidor. Si no se puede consultar, tira un error de red. */
 interface FriendsApi {
     fun friends(token: String): FriendList
+
+    /** Los puntos propios y los de cada amigo. */
+    fun ranking(token: String): Ranking
 
     fun ask(token: String, name: String): FriendRequest
 
@@ -45,6 +49,26 @@ class Friends(private val api: FriendsApi, private val token: suspend () -> Stri
         private set
 
     suspend fun load() = update { }
+
+    /** Null si todavía no se pudo traer. */
+    var ranking by mutableStateOf<Ranking?>(null)
+        private set
+    var rankingProblem by mutableStateOf<String?>(null)
+        private set
+
+    /** Si falla y ya había uno, queda el que estaba. */
+    suspend fun loadRanking() {
+        rankingProblem = null
+        try {
+            val token = token()
+            ranking = withContext(Dispatchers.IO) { api.ranking(token) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Amigos", "No se pudo traer el ranking", e)
+            if (ranking == null) rankingProblem = e.explain("No se pudo conectar. Fijate si tenés internet.")
+        }
+    }
 
     /** Devuelve si quedó pedido, o si ya son amigos. */
     suspend fun ask(name: String): Boolean {

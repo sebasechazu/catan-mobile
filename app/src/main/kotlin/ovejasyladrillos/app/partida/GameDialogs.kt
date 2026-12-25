@@ -39,6 +39,7 @@ import ovejasyladrillos.app.perfil.News
 import ovejasyladrillos.app.perfil.PrizePicture
 import ovejasyladrillos.app.perfil.label
 import ovejasyladrillos.app.tutorial.LessonOffer
+import ovejasyladrillos.core.places
 import ovejasyladrillos.core.xp
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.core.DevCard
@@ -465,8 +466,8 @@ internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLe
     val points = match.finalPoints ?: return
     val winner = checkNotNull(match.view.winner)
     val order = points.indices.sortedWith(compareByDescending<Int> { it == winner }.thenByDescending { points[it] })
-    // Dos con los mismos puntos comparten el puesto.
-    fun place(player: Int) = if (player == winner) 1 else 2 + points.indices.count { it != winner && points[it] > points[player] }
+    val places = places(points, winner)
+    fun place(player: Int) = "${places[player]}.º" + match.ranking?.let { "  ·  +${it[player]} ranking" }.orEmpty()
 
     var factsOpen by remember { mutableStateOf(false) }
     val facts = match.facts
@@ -481,7 +482,7 @@ internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLe
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             // El primero en el medio. De a dos no hay tercero.
             for (player in listOfNotNull(order[1], order[0], order.getOrNull(2))) {
-                PodiumStep(player, names[player], place(player), points[player])
+                PodiumStep(player, names[player], places[player], place(player), points[player])
             }
         }
         order.getOrNull(3)?.let { player ->
@@ -490,7 +491,7 @@ internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLe
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("${place(player)}.º", color = Ui.Faded, fontWeight = FontWeight.Black)
+                Text(place(player), color = Ui.Faded, fontWeight = FontWeight.Black)
                 PlayerBadge(player, 20.dp)
                 Text(names[player], Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold)
                 Text("${points[player]} PV", color = Color.White, fontWeight = FontWeight.Black)
@@ -533,13 +534,21 @@ private fun Quote(said: Said, names: List<String>) {
     }
 }
 
+/** Oro, plata y bronce. */
+internal fun placeColor(place: Int): Color = when (place) {
+    1 -> Ui.Accent
+    2 -> Ui.Faded
+    else -> Color(0xFFC2410C)
+}
+
 @Composable
-private fun PodiumStep(player: Int, name: String, place: Int, points: Int) {
-    val (height, color) = when (place) {
-        1 -> 86.dp to Ui.Accent
-        2 -> 64.dp to Ui.Faded
-        else -> 52.dp to Color(0xFFC2410C)
+private fun PodiumStep(player: Int, name: String, place: Int, placeText: String, points: Int) {
+    val height = when (place) {
+        1 -> 86.dp
+        2 -> 64.dp
+        else -> 52.dp
     }
+    val color = placeColor(place)
     Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PlayerAvatar(player, name, if (place == 1) 60.dp else 48.dp)
         Text(name, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 18.sp)
@@ -552,7 +561,7 @@ private fun PodiumStep(player: Int, name: String, place: Int, points: Int) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("$place.º", color = Ui.Faded, fontWeight = FontWeight.Black, fontSize = 14.sp, lineHeight = 17.sp)
+            Text(placeText, color = Ui.Faded, fontWeight = FontWeight.Black, fontSize = 14.sp, lineHeight = 17.sp)
             Text("$points PV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
         }
     }

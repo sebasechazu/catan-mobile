@@ -67,16 +67,36 @@ Para publicar en Firebase Hosting no hay ninguna credencial guardada: GitHub se 
 - `lobbies/{id}`: la sala completa, con los uid. Solo la lee el servidor. La partida que sale de ella usa el mismo `id`.
 - `friendLinks/{id}`: de quién es cada link de amistad y cuándo vence. Se borran al pedir otro.
 - `history/{uid}`: las partidas que terminó alguien, con lo que hizo en cada una, y la experiencia que falta acreditarle. Las online se anotan en la misma transacción que la jugada final. Las del celular las manda la app a `POST /me/progress`, que contesta cómo quedó la cuenta; el tope diario y el pase del invitado están en `AccountProgress`, en `core`. La app guarda una copia por cuenta, con lo que falta mandar.
-- `home/{uid}`: las salas y las invitaciones de alguien, en un solo documento. Cambia en la misma transacción que la sala.
+- `ranking/{uid}`: los puntos, las victorias y las partidas que suman para el [ranking](#ranking), y el avatar de la última.
+- `home/{uid}`: las salas y las invitaciones de alguien, y cuáles de sus partidas están en pausa, en un solo documento. Cambia en la misma transacción que la sala o la partida.
 
 `home/{uid}` es lo único de esta lista que la app escucha directo, para enterarse al instante. De una partida empezada lee solo lo propio: `games/{id}/views/{uid}` al abrirla, y sus eventos desde la última versión que vio. Lo demás pasa por el servidor (`/me`, `/friends`, `/lobbies`), que nombra a los demás por su usuario y nunca muestra su uid.
 
 ## Relojes de la partida
-Cada partida guarda sus plazos (`GameClock`): el del turno, que se frena mientras alguien descarta, y el de lo que haya que contestar en el medio (un descarte, o una oferta de la compu). `games/{id}.nextDeadlineAt` es el primero de los dos.
+Cada partida guarda sus plazos (`GameClock`): el del turno, que se frena mientras alguien descarta, y el de lo que haya que contestar en el medio (un descarte, o una oferta de la compu). `games/{id}.nextDeadlineAt` es el primero de los dos, o el de la [pausa](#pausa) si hay una.
 
 A la app le llegan con la hora del servidor. Cada respuesta trae `X-Hora`, y con eso la app calcula cuánto se corre el reloj del celular.
 
 En Cloud Run hacen falta una cola de Cloud Tasks, una tarea de Cloud Scheduler por minuto que llame a `POST /internal/sweep`, una cuenta de servicio para las dos y estas variables: `TASKS_QUEUE` (nombre completo de la cola), `TASKS_ACCOUNT` (la cuenta) y `SERVICE_URL`. Sin ellas el servidor no arranca ahí. Están creadas: la cola `relojes`, la tarea `barrido` y la cuenta `tareas` ([cómo se armó](#la-nube)). El barrido (`Sweep`) da la señal de vida, cierra los turnos que se perdieron y cierra las salas de más de 24 horas sin empezar, en ese orden. **Todavía no borra los eventos de las partidas viejas.**
+
+## Pausa
+`POST /games/{id}/pause` pide la pausa, la vota (`ACCEPT` o `REFUSE`) o propone seguir la partida (`RESUME`). La votación y la pausa van guardadas con la partida (`GamePause`).
+
+- **Relojes:** mientras se vota o está en pausa, `GameClock.freeze` frena todos los plazos y el único que corre es el de la votación (1 minuto) o el de los 30 días. Al seguir, se corren lo que duró. No se acepta ninguna jugada.
+- **Quiénes votan:** las personas conectadas en el momento de pedirla, según la presencia. Si la presencia no contesta, votan todas.
+- **Volver:** la partida sigue cuando entraron todos y siguen conectados. La app abierta lo vuelve a pedir sola si el último entró antes de que se viera conectado a los demás.
+- **Qué recibe la app:** `games/{id}/views/{uid}/pause/now`, que escucha durante la partida, y el mapa `paused` de `home/{uid}`, para el inicio. Cambian en la misma transacción que la partida.
+- **Propuesta de seguir:** vale 10 minutos. Repetirla antes no avisa de nuevo.
+- **Cierre a los 30 días:** lo hace el barrido, sin despertador. No suma para nadie.
+- **Una sola en vivo a la vez:** por ahora lo controla la app, no el servidor.
+
+## Ranking
+`GET /ranking` devuelve los puntos de una persona y los de sus amigos, por nombre de usuario. La tabla está en `rankingPoints`, en `core`.
+
+- Los puntos se suman en `ranking/{uid}` en la misma transacción que la jugada final, así que no se pierden ni se cuentan dos veces. Va aparte del historial porque se lee el de todos los amigos.
+- Cada uno lleva un solo total, con todas sus partidas entre personas, aunque en alguna no haya jugado con esos amigos.
+- A quien abandonó o fue reemplazado la partida le cuenta como jugada, con 0 puntos.
+- Las partidas terminadas antes de que existiera no suman.
 
 ## Revancha
 `POST /games/{id}/rematch` abre una sala con las mismas reglas, los mismos rivales de la compu y los demás invitados. Su identificador sale del de la partida terminada, así que si dos la piden a la vez se encuentran en la misma. Se puede pedir aunque los otros ya hayan salido, y una revancha que ya empezó no se vuelve a abrir.
@@ -112,6 +132,16 @@ Para publicar el servidor, con las variables que ya tiene:
 2. `gcloud run deploy servidor --source server --region us-central1 --build-service-account projects/ovejas-y-ladrillos/serviceAccounts/compilar@ovejas-y-ladrillos.iam.gserviceaccount.com`
 
 Las reglas de las dos bases van aparte: `firebase deploy --only firestore,database`.
+
+## Chat
+`POST /games/{id}/chat` suma un mensaje. El servidor guarda los últimos 50 en `games/{id}/chat/log`, que no lee nadie más, y en la misma transacción una copia para cada persona en `games/{id}/views/{uid}/chat/log`, que es la que escucha la app. Va con lo demás que ve cada uno, así la protege la misma regla: una lista compartida tendría que decir los uid de quienes la leen. El mensaje dice el lugar de quien habla, no su nombre ni su uid.
+
+- Hasta 120 caracteres, en un renglón, y 5 mensajes cada 10 segundos por persona (`Chat`, en `core`).
+- La app inventa el identificador y lo repite si reenvía. Un mensaje figura como enviado recién cuando vuelve en la copia.
+- Quien abandonó o fue reemplazado sigue leyendo y escribiendo.
+- Al eliminar la cuenta se borra todo lo que esa persona dijo.
+- Un mensaje cobra una escritura por persona, más la del servidor.
+- El chat no se borra al terminar la partida: falta, igual que con los eventos viejos.
 
 ## Reemplazo y abandono
 El motor cuenta los turnos propios vencidos seguidos (`PlayerState.missedTurns`) y, al tercero o si alguien abandona (`POST /games/{id}/abandon`), marca su lugar con `isReplaced`. Desde ahí lo juega la compu con sus mismas cartas. La persona sigue recibiendo la partida con `spectatorViewFrom`: sin manos, cartas de desarrollo ni ofertas, y con los eventos filtrados como para alguien de afuera. Cuando toca salir, la sala deja de mostrársela y puede entrar en otra.

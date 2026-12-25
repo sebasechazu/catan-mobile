@@ -16,9 +16,12 @@ import kotlinx.serialization.json.Json
 import ovejasyladrillos.app.BuildConfig
 import ovejasyladrillos.app.cuenta.FirebaseIdentity
 import ovejasyladrillos.app.partida.GameFeed
+import ovejasyladrillos.core.ChatLog
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineTable
+import ovejasyladrillos.core.PausedGame
+import ovejasyladrillos.core.TablePause
 
 /** Avisa al instante cuando cambian las salas y las invitaciones de alguien. */
 fun interface HomeFeed {
@@ -31,7 +34,7 @@ class FirestoreFeed private constructor(private val db: FirebaseFirestore) : Hom
         val listener = db.collection("home").document(uid).addSnapshotListener { document, error ->
             // Sin internet no llega acá: Firestore vuelve a conectarse solo.
             if (error != null) Log.w("Sala", "No se pudo escuchar", error)
-            else trySend(parse((document?.get("lobbies") as? Map<*, *>)?.values.orEmpty()))
+            else trySend(parse((document?.get("lobbies") as? Map<*, *>)?.values.orEmpty(), document?.get("paused") as? Map<*, *>))
         }
         awaitClose(listener::remove)
     }
@@ -57,12 +60,38 @@ class FirestoreFeed private constructor(private val db: FirebaseFirestore) : Hom
         awaitClose(listener::remove)
     }.buffer(Channel.UNLIMITED)
 
+    override fun chat(uid: String, game: String): Flow<ChatLog> = callbackFlow {
+        val listener = db.document("games/$game/views/$uid/chat/log").addSnapshotListener { document, error ->
+            // Sin chat se puede jugar igual.
+            if (error != null) Log.w("Chat", "No se pudo escuchar", error)
+            else runCatching { document?.getString("data")?.let { json.decodeFromString(ChatLog.serializer(), it) } ?: ChatLog() }
+                .onSuccess(::trySend).onFailure { Log.w("Chat", "No se entiende", it) }
+        }
+        awaitClose(listener::remove)
+    }
+
+    override fun pause(uid: String, game: String): Flow<TablePause> = callbackFlow {
+        val listener = db.document("games/$game/views/$uid/pause/now").addSnapshotListener { document, error ->
+            if (error != null) Log.w("Pausa", "No se pudo escuchar", error)
+            // La copia del celular puede ser de una votación vieja.
+            else if (document != null && !document.metadata.isFromCache) {
+                runCatching { document.getString("data")?.let { json.decodeFromString(TablePause.serializer(), it) } }
+                    .onSuccess { if (it != null) trySend(it) }.onFailure { Log.w("Pausa", "No se entiende", it) }
+            }
+        }
+        awaitClose(listener::remove)
+    }
+
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
         /** Lo que no se entiende, por ser de una versión más nueva, se saltea. */
-        internal fun parse(saved: Collection<Any?>): List<LobbyView> =
-            saved.mapNotNull { text -> runCatching { json.decodeFromString(LobbyView.serializer(), text as String) }.getOrNull() }
+        internal fun parse(saved: Collection<Any?>, paused: Map<*, *>? = null): List<LobbyView> = saved.mapNotNull { text ->
+            runCatching {
+                val lobby = json.decodeFromString(LobbyView.serializer(), text as String)
+                lobby.copy(paused = (paused?.get(lobby.id) as String?)?.let { json.decodeFromString(PausedGame.serializer(), it) })
+            }.getOrNull()
+        }
 
         fun create(context: Context): FirestoreFeed? {
             val db = FirebaseFirestore.getInstance(FirebaseIdentity.firebaseApp(context) ?: return null)

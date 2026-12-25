@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import ovejasyladrillos.app.version.OutdatedException
 import ovejasyladrillos.app.version.explain
+import ovejasyladrillos.core.ChatLog
+import ovejasyladrillos.core.ChatRequest
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameFacts
@@ -21,11 +23,15 @@ import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineStep
 import ovejasyladrillos.core.OnlineTable
+import ovejasyladrillos.core.PauseAction
+import ovejasyladrillos.core.PauseResult
+import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.TableClock
+import ovejasyladrillos.core.TablePause
 
 /** Las jugadas en el servidor. Si no se puede consultar, tira un error de red. */
 interface PlayApi {
@@ -33,6 +39,12 @@ interface PlayApi {
 
     /** Deja la partida para siempre: la sigue la compu. */
     fun abandon(token: String, game: String): PlayResult
+
+    /** Manda un mensaje al chat. Devuelve false si mandó muchos seguidos. */
+    fun say(token: String, game: String, request: ChatRequest): Boolean
+
+    /** Pide una pausa, la vota o quiere seguir una partida en pausa. */
+    fun pause(token: String, game: String, action: PauseAction): PauseResult
 }
 
 /** Lo que el servidor le deja ver de una partida a [uid][table]. */
@@ -42,6 +54,12 @@ interface GameFeed {
 
     /** Todo lo que pasó después de [version], en orden, y lo que vaya pasando. */
     fun changes(uid: String, game: String, version: Long): Flow<OnlineChange>
+
+    /** Los últimos mensajes del chat, cada vez que cambian. */
+    fun chat(uid: String, game: String): Flow<ChatLog>
+
+    /** La votación o la pausa, cada vez que cambia. Nada si nunca hubo. */
+    fun pause(uid: String, game: String): Flow<TablePause>
 }
 
 /**
@@ -54,6 +72,7 @@ class OnlineMatch(
     private val scope: CoroutineScope,
     private val serverTime: () -> Long = System::currentTimeMillis,
     private val quit: suspend () -> PlayResult = { PlayResult.NotPlaying },
+    private val sendPause: suspend (PauseAction) -> PauseResult = { PauseResult.NOT_PLAYING },
     private val send: suspend (PlayRequest) -> PlayResult,
 ) : Match(table.view.withMe(), id, table.seats.map { seat -> seat.name.takeIf { seat.isBot } }) {
     val seats: List<LobbySeat> = table.seats
@@ -85,12 +104,27 @@ class OnlineMatch(
     val next: OnlineStep?
         get() = queue.firstOrNull()
 
-    /** No queda ninguna persona jugando, así que no sigue. */
+    /** La votación o la pausa. */
+    var pause by mutableStateOf<TablePause?>(null)
+        private set
+
+    /** Lo que hay que saber de la última pausa que se pidió. */
+    var note by mutableStateOf<String?>(null)
+        private set
+
+    /** Hay algo de la pausa en camino. */
+    var isAnswering by mutableStateOf(false)
+        private set
+
+    /** No queda ninguna persona jugando, o estuvo en pausa demasiado tiempo: ya no sigue. */
     val isClosed: Boolean
-        get() = view.winner == null && seats.indices.all { seats[it].isBot || view.players[it].isReplaced }
+        get() = pause?.hasLapsed == true || view.winner == null && seats.indices.all { seats[it].isBot || view.players[it].isReplaced }
 
     override val finalPoints: List<Int>?
         get() = end?.points?.takeIf { view.winner != null }
+
+    override val ranking: List<Int>?
+        get() = end?.ranking?.takeIf { view.winner != null }
 
     override val facts: GameFacts?
         get() = end?.facts?.takeIf { view.winner != null }
@@ -121,6 +155,56 @@ class OnlineMatch(
         if (table.view.stateVersion != version) return
         lastClock = table.clock
         if (queue.isEmpty()) clock = lastClock
+    }
+
+    fun receive(new: TablePause) {
+        val old = pause
+        pause = new
+        if (old != null && new.rest == null && !new.hasLapsed) {
+            if (old.vote != null && new.vote == null) note = "No se pausó: la partida sigue"
+            if (old.rest != null) note = "Están todos: la partida sigue"
+        } else note = null
+        // Si además pasó algo en la mesa, los plazos llegan con eso.
+        if (new.stateVersion != version) return
+        lastClock = new.clock
+        if (queue.isEmpty()) clock = lastClock
+    }
+
+    fun clearNote() {
+        note = null
+    }
+
+    /** Con [quietly], si no sale no avisa: se va a repetir. */
+    fun pause(action: PauseAction, quietly: Boolean = false) {
+        if (isAnswering) return
+        isAnswering = true
+        if (!quietly) note = null
+        scope.launch {
+            try {
+                val problem = sendPause(action).explain(action)
+                if (!quietly && problem != null) note = problem
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Partida", "No se pudo mandar lo de la pausa", e)
+                if (!quietly) note = e.explain("No se pudo conectar. Probá de nuevo.")
+            } finally {
+                isAnswering = false
+            }
+        }
+    }
+
+    private fun PauseResult.explain(action: PauseAction): String? = when (this) {
+        PauseResult.OK -> null
+        // La votación terminó justo antes: el resultado llega solo.
+        PauseResult.NOT_NOW -> when {
+            action != PauseAction.ASK -> null
+            view.phase is Phase.SetupSettlement || view.phase is Phase.SetupRoad -> "Se puede pausar cuando todos terminen de colocar"
+            else -> "Ahora no se puede pausar: esperá a que termine la jugada"
+        }
+        PauseResult.ALONE -> "No hay nadie más conectado para votar la pausa"
+        PauseResult.ALREADY_ASKED -> "Ya pediste una pausa: podés de nuevo en tu próximo turno"
+        PauseResult.NOT_PLAYING -> "Ya no jugás esta partida"
     }
 
     private fun show(step: OnlineStep, quietly: Boolean) {

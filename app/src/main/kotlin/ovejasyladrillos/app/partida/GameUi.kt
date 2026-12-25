@@ -78,6 +78,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -88,7 +89,7 @@ import ovejasyladrillos.app.FitText
 import ovejasyladrillos.app.Nunito
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
-import ovejasyladrillos.app.perfil.Avatar
+import ovejasyladrillos.app.perfil.avatarNamed
 import ovejasyladrillos.app.perfil.humanAvatar
 import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.app.tablero.GLOW
@@ -154,9 +155,8 @@ internal val DevCard.image: Int
 @DrawableRes
 internal fun avatarAt(player: Int, name: String): Int = tableSeats?.getOrNull(player)?.image ?: avatarOf(name)
 
-/** La que eligió. Si es de una versión más nueva, la oveja. */
 internal val LobbySeat.image: Int
-    @DrawableRes get() = if (isBot) avatarOf(name) else (Avatar.entries.find { it.name == avatar } ?: Avatar.SHEEP).image
+    @DrawableRes get() = if (isBot) avatarOf(name) else avatarNamed(avatar).image
 
 /** La cara de cada jugador. Un lugar sin elegir lleva el robot. */
 @DrawableRes
@@ -490,17 +490,17 @@ internal fun Label(text: String, modifier: Modifier = Modifier) = Text(
     color = Ui.Accent, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.5.sp,
 )
 
-/** El globito con lo que dice un rival. No recibe toques. */
+/** El globito con lo que dice un jugador. Si es largo se corta, para no tapar las pestañas: entero está en el chat. No recibe toques. */
 @Composable
 internal fun SpeechBubble(text: String, modifier: Modifier = Modifier) = Text(
     text,
     modifier
-        .widthIn(max = 200.dp)
+        .widthIn(max = 240.dp)
         .background(Color.White, Ui.Shape)
         .border(2.dp, Ui.Accent, Ui.Shape)
         .padding(horizontal = 9.dp, vertical = 5.dp)
         .semantics { liveRegion = LiveRegionMode.Polite },
-    color = Ui.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp,
+    color = Ui.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
 )
 
 private val NUMBERS = Regex("""\+?\d+(\.\d+)*""")

@@ -10,6 +10,7 @@ import ovejasyladrillos.app.partida.PlayApi
 import ovejasyladrillos.app.sala.LobbyApi
 import ovejasyladrillos.app.version.OutdatedException
 import ovejasyladrillos.core.Account
+import ovejasyladrillos.core.ChatRequest
 import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
@@ -19,9 +20,14 @@ import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PauseAction
+import ovejasyladrillos.core.PauseRequest
+import ovejasyladrillos.core.PauseResponse
+import ovejasyladrillos.core.PauseResult
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerProgress
+import ovejasyladrillos.core.Ranking
 import ovejasyladrillos.core.ProgressUpload
 
 /** Lo que el servidor sabe de la cuenta. Si no se puede consultar, tira [IOException]. */
@@ -53,6 +59,8 @@ class ServerApi(private val url: String, private val clock: ServerClock, private
     }
 
     override fun friends(token: String): FriendList = request("GET", "/friends", token).read(FriendList.serializer())
+
+    override fun ranking(token: String): Ranking = request("GET", "/ranking", token).read(Ranking.serializer())
 
     override fun ask(token: String, name: String): FriendRequest =
         request("POST", "/friends", token, account(name)).read(FriendRequestResult.serializer()).result
@@ -98,6 +106,12 @@ class ServerApi(private val url: String, private val clock: ServerClock, private
     override fun abandon(token: String, game: String): PlayResult =
         request("POST", "/games/$game/abandon", token, allowed = intArrayOf(HttpURLConnection.HTTP_NOT_FOUND)).read(PlayResult.serializer())
 
+    override fun say(token: String, game: String, request: ChatRequest): Boolean =
+        request("POST", "/games/$game/chat", token, json.encodeToString(ChatRequest.serializer(), request), TOO_MANY_REQUESTS).code != TOO_MANY_REQUESTS
+
+    override fun pause(token: String, game: String, action: PauseAction): PauseResult =
+        request("POST", "/games/$game/pause", token, json.encodeToString(PauseRequest.serializer(), PauseRequest(action))).read(PauseResponse.serializer()).result
+
     private fun account(name: String) = json.encodeToString(Account.serializer(), Account(name))
 
     private class Response(val code: Int, private val body: String) {
@@ -137,6 +151,7 @@ class ServerApi(private val url: String, private val clock: ServerClock, private
         // Apagado, el servidor tarda unos 4 segundos en contestar.
         const val TIMEOUT = 15_000
         const val UPGRADE_REQUIRED = 426
+        const val TOO_MANY_REQUESTS = 429
         val json = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true

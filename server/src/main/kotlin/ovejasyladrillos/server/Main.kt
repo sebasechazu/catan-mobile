@@ -48,6 +48,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import ovejasyladrillos.core.Account
+import ovejasyladrillos.core.Chat
+import ovejasyladrillos.core.ChatRequest
 import ovejasyladrillos.core.FriendRequest
 import ovejasyladrillos.core.FriendRequestResult
 import ovejasyladrillos.core.GameState
@@ -55,6 +57,9 @@ import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PauseRequest
+import ovejasyladrillos.core.PauseResponse
+import ovejasyladrillos.core.PauseResult
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.ProgressUpload
@@ -76,10 +81,11 @@ fun main() {
     embeddedServer(CIO, port) {
         val cloud = CloudAlarmConfig.fromEnvironment()
         val pulses = FirestorePulseStore(db)
-        val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud), pulses = pulses) else localGames(store, pulses)
+        val presence = RealtimePresenceStore.fromEnvironment(project)
+        val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud), pulses = pulses, presence = presence) else localGames(store, pulses, presence)
         val accounts = FirestoreAccountStore(db)
         val friends = FirestoreFriendStore(db)
-        val lobbies = LobbyService(accounts, friends, FirestoreLobbyStore(db), games, RealtimePresenceStore.fromEnvironment(project))
+        val lobbies = LobbyService(accounts, friends, FirestoreLobbyStore(db), games, presence)
         val sweep = Sweep(pulses, games, lobbies)
         if (cloud == null) launch {
             while (true) {
@@ -88,18 +94,19 @@ fun main() {
             }
         }
         api(
-            games, accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), lobbies, ProgressService(FirestoreProgressStore(db)),
+            games, ChatService(FirestoreChatStore(db), store), accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), lobbies, ProgressService(FirestoreProgressStore(db)),
+            RankingService(accounts, friends, FirestoreRankingStore(db)),
             FirebaseIdentityStore.fromEnvironment(project), sweep, tokenVerifier(project), cloud?.let { taskTokens(it) },
         )
     }.start(wait = true)
 }
 
 /** Las partidas en una computadora de desarrollo: el despertador corre en este mismo proceso. */
-private fun Application.localGames(store: GameStore, pulses: PulseStore): GameService {
+private fun Application.localGames(store: GameStore, pulses: PulseStore, presence: PresenceStore): GameService {
     // Para no esperar 5 minutos al probar un vencimiento.
     val turn = System.getenv("SEGUNDOS_POR_TURNO")?.let { TurnTimes(turn = it.toLong() * 1_000) } ?: TurnTimes()
     lateinit var games: GameService
-    games = GameService(store, times = turn, alarm = TimerAlarm(this) { games.expire(it) }, pulses = pulses)
+    games = GameService(store, times = turn, alarm = TimerAlarm(this) { games.expire(it) }, pulses = pulses, presence = presence)
     return games
 }
 
@@ -135,17 +142,19 @@ private fun issuer(project: String) = "https://securetoken.google.com/$project"
 /** Sin [tasks] no hay rutas internas: es lo que usan Cloud Tasks y Cloud Scheduler. */
 internal fun Application.api(
     games: GameService,
+    chats: ChatService,
     accounts: AccountStore,
     friends: FriendService,
     lobbies: LobbyService,
     progress: ProgressService,
+    ranking: RankingService,
     identities: IdentityStore,
     sweep: Sweep,
     tokens: TokenVerifier,
     tasks: TokenVerifier? = null,
     protocol: Int = GameState.RULES_VERSION,
 ) {
-    val deletion = AccountDeletion(accounts, friends, lobbies, games, progress, identities)
+    val deletion = AccountDeletion(accounts, friends, lobbies, games, chats, progress, ranking, identities)
     // Estricto: un campo de más, como un resultado de dados, se rechaza.
     install(ContentNegotiation) { json(Json { encodeDefaults = true }) }
     // Los plazos van con la hora del servidor: con esto la app sabe cuánto se corre el reloj del celular.
@@ -209,6 +218,7 @@ internal fun Application.api(
                     else -> call.respond(HttpStatusCode.Conflict)
                 }
             }
+            get("/ranking") { call.respond(ranking.of(call.uid)) }
             get("/friends") { call.respond(friends.list(call.uid)) }
             post("/friends") {
                 val name = call.receive<Account>().username ?: throw BadRequestException("Falta el nombre")
@@ -265,6 +275,25 @@ internal fun Application.api(
                 // Va a parar a una ruta de la base: con una barra se podría apuntar a otro documento.
                 if (!GAME_ID.matches(gameId)) return@post call.answer(PlayResult.NotPlaying)
                 call.answer(games.play(gameId, call.uid, request.commandId, request.command))
+            }
+            post("/games/{id}/chat") {
+                val request = call.receive<ChatRequest>()
+                if (request.id.length !in 1..MAX_COMMAND_ID) throw BadRequestException("id inválido")
+                val text = Chat.clean(request.text) ?: throw BadRequestException("Mensaje inválido")
+                val gameId = call.parameters["id"]!!
+                val result = if (GAME_ID.matches(gameId)) chats.send(gameId, call.uid, request.id, text) else ChatResult.NOT_PLAYING
+                call.respond(
+                    when (result) {
+                        ChatResult.SENT -> HttpStatusCode.NoContent
+                        ChatResult.NOT_PLAYING -> HttpStatusCode.NotFound
+                        ChatResult.TOO_MANY -> HttpStatusCode.TooManyRequests
+                    },
+                )
+            }
+            post("/games/{id}/pause") {
+                val action = call.receive<PauseRequest>().action
+                val gameId = call.parameters["id"]!!
+                call.respond(PauseResponse(if (GAME_ID.matches(gameId)) games.pause(gameId, call.uid, action) else PauseResult.NOT_PLAYING))
             }
             post("/games/{id}/rematch") {
                 if (call.protocol < protocol) return@post call.respond(HttpStatusCode.UpgradeRequired)

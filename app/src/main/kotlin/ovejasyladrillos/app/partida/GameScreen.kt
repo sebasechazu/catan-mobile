@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,12 +42,15 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
@@ -79,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -115,6 +120,7 @@ import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.Hex
 import ovejasyladrillos.core.NeutralPiece
+import ovejasyladrillos.core.PauseAction
 import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.Resource
@@ -126,10 +132,13 @@ private const val MOVE_PAUSE = 1_000L
 private const val ANSWER_PAUSE = 500L
 private const val BUBBLE_MIN = 1_800L
 private const val BUBBLE_REST = 1_000L
+/** Lo que queda en la esquina lo que dijo una persona: puede ser más largo que lo de la compu. */
+private const val SPOKEN_TIME = 5_000L
 /** El robo: cuánto se muestra la carta antes de volar y cuánto más queda el aviso. */
 private const val SHOW_CARD = 450L
 private const val NOTICE_TIME = 1_500L
 private const val MISSED_TIME = 2_500L
+private const val NOTE_TIME = 4_000L
 /** Lo que tarda en apoyarse el camino que da la Gran Ruta. */
 private const val AWARD_WAIT = 600L
 private const val SHOWN_LOG = 30
@@ -145,6 +154,7 @@ private sealed interface Panel {
     data object Tokens : Panel
     data object Leave : Panel
     data object Abandon : Panel
+    data object Pause : Panel
     data class Card(val card: DevCard) : Panel
     data class Victim(val target: BoardTarget, val victims: List<Int>) : Panel
 }
@@ -169,6 +179,8 @@ fun GameScreen(
     onFinish: (FinishedGame) -> Unit = {},
     news: News? = null,
     lesson: Lesson? = null,
+    /** Contra la compu no hay. */
+    chat: GameChat? = null,
 ) {
     // Antes de dibujar nada: los colores se reparten según dónde se sienta la persona.
     remember(match) {
@@ -186,6 +198,9 @@ fun GameScreen(
     var building by remember { mutableStateOf(false) }
     var cardsOpen by rememberSaveable { mutableStateOf(false) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
+    // El panel de la derecha: con otras personas muestra el chat o las jugadas.
+    var showsChat by rememberSaveable { mutableStateOf(chat != null) }
+    val draft = rememberTextFieldState()
     var chosen by remember { mutableStateOf<BoardTarget?>(null) }
     // De quién es la pieza neutral que se está por poner, cuando puede ser de los dos.
     var neutral by remember { mutableStateOf<Int?>(null) }
@@ -375,6 +390,29 @@ fun GameScreen(
         }
     }
 
+    // Lo que dice una persona se ve en su esquina, salvo que ya se esté leyendo en el chat.
+    var spoken by remember { mutableStateOf<Said?>(null) }
+    val isChatOpen by rememberUpdatedState(chat != null && logOpen && showsChat)
+    LaunchedEffect(chat) {
+        val old = chat?.heard
+        snapshotFlow { chat?.heard }.filterNotNull().filter { it != old }.collectLatest { message ->
+            if (isChatOpen) return@collectLatest
+            spoken = Said(0, message.seat, message.text)
+            delay(SPOKEN_TIME)
+            spoken = null
+        }
+    }
+    LaunchedEffect(isChatOpen) { if (isChatOpen) spoken = null }
+
+    val online = match as? OnlineMatch
+    val vote = online?.pause?.vote
+    val rest = online?.pause?.rest
+    LaunchedEffect(online?.note) {
+        if (online?.note == null) return@LaunchedEffect
+        delay(NOTE_TIME)
+        online.clearNote()
+    }
+
     val asked = lesson?.step as? LessonStep.Do
     val pointer = remember { LessonPointer() }
     // En el tutorial, tocar el tablero donde no va: un aviso corto, y otra vez a la flecha.
@@ -406,7 +444,7 @@ fun GameScreen(
                 shownStep is LessonStep.Read -> "Leé y tocá “Seguir”"
                 else -> prompt(view, names, building, chosen)
             }
-            TopBar(match, text, isRolling, cameraState, onSettings) { panel = Panel.Leave }
+            TopBar(match, text, isRolling, cameraState, onSettings, onPause = if (online == null || isWatching || view.winner != null) null else ({ panel = Panel.Pause })) { panel = Panel.Leave }
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 InteractiveBoard(
                     board = view.board,
@@ -440,13 +478,13 @@ fun GameScreen(
                         LessonArrow(spot, view.robber.takeIf { spot is BoardTarget.OnHex }, { cameraState.camera }) { chosen = spot }
                     }
                 }
-                val sign = missedNotice ?: award?.notice() ?: notice ?: theftNotice ?: cardNotice
+                val sign = missedNotice ?: online?.note?.let { PlaceNotice(emptyList(), it) } ?: award?.notice() ?: notice ?: theftNotice ?: cardNotice
                 // Comparten el lugar para no tapar el tablero.
                 if (view.isDuel) TokenBar(view, names, visible = sign == null, Modifier.align(Alignment.TopCenter))
                 PlaceSign(sign, Modifier.align(Alignment.TopCenter))
                 val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal))
                 if (lesson != null) shownStep?.let { LessonPanel(lesson, it, Modifier.align(Alignment.BottomEnd).then(insets)) }
-                Seats(view, bubble.takeIf { lesson == null }, match.theft?.takeIf { it.id != arrived }, arriving, award, detail, { detail = it }, insets)
+                Seats(view, spoken ?: bubble.takeIf { lesson == null }, match.theft?.takeIf { it.id != arrived }, arriving, award, detail, { detail = it }, insets)
                 flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { cameraState.camera }, { flight.value }, insets) }
                 val progress = stepProgress
                 when (val current = step) {
@@ -461,7 +499,8 @@ fun GameScreen(
                 BarState(building, chosen),
                 Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                    // Sin el teclado del chat, que se abre por encima.
+                    .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .height(58.dp)
                     .clipToBounds(),
                 transitionSpec = {
@@ -514,9 +553,14 @@ fun GameScreen(
             MyCards(view, view.shownHand(arriving)) { if (lesson == null) panel = Panel.Cards }
         }
         // En el tutorial ese lado es de la explicación.
-        if (lesson == null) SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {
-            Label("Jugadas")
-            EventLog(match.log, Modifier.weight(1f))
+        if (lesson == null) SidePanel(logOpen, showTabs, atStart = false, name = if (chat != null) "el chat" else "las jugadas", { logOpen = !logOpen }, unread = chat?.unread ?: 0) {
+            if (chat == null) Label("Jugadas")
+            else if (!isTyping()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PanelTab("Chat", showsChat, Modifier.weight(1f)) { showsChat = true }
+                PanelTab("Jugadas", !showsChat, Modifier.weight(1f)) { showsChat = false }
+            }
+            if (chat != null && showsChat) ChatPanel(chat, names, draft)
+            else EventLog(match.log, Modifier.weight(1f))
         }
 
         val offer = view.tradeOffer
@@ -525,9 +569,11 @@ fun GameScreen(
             lesson != null && lesson.step == null -> LessonEnd(onLeave)
             view.winner != null -> if (showEnd) GameOverDialog(match, names, news, onLeave, onRematch, rematchNote)
             match is OnlineMatch && match.isClosed -> GameDialog("La partida se cerró") {
-                Body("No queda nadie jugando.")
+                Body(if (match.pause?.hasLapsed == true) "Estuvo en pausa demasiado tiempo. No suma para nadie." else "No queda nadie jugando.")
                 MainButton("Volver al inicio", onLeave)
             }
+            online != null && rest != null -> BreakDialog(online, rest, names, onLeave)
+            online != null && vote != null -> VoteDialog(online, vote, names)
             discard != null -> DiscardDialog(match, names, discard, ::play)
             // Primero se ve llegar lo que se sacó.
             view.phase == Phase.ForcedTrade && view.activePlayer == me && !isWatching -> if (pending == null) GiveCardsDialog(match, names, ::play)
@@ -567,6 +613,13 @@ fun GameScreen(
                         if (match is OnlineMatch) MainButton("Abandonar", { panel = Panel.Abandon }, color = Ui.Red)
                     }
                 }
+                Panel.Pause -> AskPauseDialog(
+                    onAsk = {
+                        panel = null
+                        online?.pause(PauseAction.ASK)
+                    },
+                    onDismiss = { panel = null },
+                )
                 Panel.Abandon -> GameDialog("¿Abandonar la partida?", onDismiss = { panel = null }, border = Ui.Red) {
                     Body("La compu juega en tu lugar hasta el final, y no podés volver a jugarla.")
                     Body("Podés quedarte mirando, sin ver las cartas de nadie.")
@@ -620,7 +673,7 @@ private fun prompt(view: PlayerGameView, names: List<String>, building: Boolean,
 
 /** Quién juega, qué se espera y los botones que no son jugadas. */
 @Composable
-private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: BoardCameraState, onSettings: () -> Unit, onLeave: () -> Unit) {
+private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: BoardCameraState, onSettings: () -> Unit, onPause: (() -> Unit)?, onLeave: () -> Unit) {
     val view = match.view
     Row(
         Modifier
@@ -665,6 +718,7 @@ private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: 
         }
         if (cameraState.camera.isClose) IconButton(R.drawable.icono_alejar, "Alejar y ver todo", cameraState::showAll)
         else IconButton(R.drawable.icono_zoom, "Acercar", cameraState::zoomIn)
+        if (onPause != null) IconButton(R.drawable.icono_pausa, "Pedir una pausa", onPause)
         RulesButton()
         IconButton(R.drawable.icono_ajustes, "Configuración", onSettings)
         SoundButton()
@@ -827,13 +881,14 @@ private fun BoxScope.SidePanel(
     name: String,
     onToggle: () -> Unit,
     isPointed: Boolean = false,
+    unread: Int = 0,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
         Modifier.align(if (atStart) Alignment.CenterStart else Alignment.CenterEnd).fillMaxHeight(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!atStart) SlidingTab(open || showTab, open, atStart, name, onToggle)
+        if (!atStart) SlidingTab(open || showTab, open, atStart, name, onToggle, unread = unread)
         AnimatedVisibility(
             open,
             enter = expandHorizontally(expandFrom = if (atStart) Alignment.End else Alignment.Start),
@@ -861,18 +916,18 @@ private fun Drawer(side: WindowInsetsSides, content: @Composable ColumnScope.() 
 
 /** La pestaña, que entra y sale deslizándose por el borde de la pantalla. */
 @Composable
-private fun SlidingTab(visible: Boolean, open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+private fun SlidingTab(visible: Boolean, open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit, modifier: Modifier = Modifier, unread: Int = 0) {
     val side = if (atStart) -1 else 1
     AnimatedVisibility(
         visible,
         enter = slideInHorizontally(tween(220)) { it * side } + fadeIn(tween(220)),
         exit = slideOutHorizontally(tween(180)) { it * side } + fadeOut(tween(180)),
-    ) { DrawerTab(open, atStart, name, onToggle, modifier) }
+    ) { DrawerTab(open, atStart, name, onToggle, modifier, unread) }
 }
 
 /** La pestaña que muestra y esconde un panel. */
 @Composable
-private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit, modifier: Modifier) {
+private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit, modifier: Modifier, unread: Int) {
     // Con el panel escondido, que no quede debajo de la cámara del celular.
     val insets = WindowInsets.safeDrawing.symmetricHorizontal().only(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End)
     Box(
@@ -891,7 +946,24 @@ private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: (
             if (open == atStart) R.drawable.icono_izquierda else R.drawable.icono_derecha,
             20.dp, Ui.Accent, if (open) "Esconder $name" else "Mostrar $name",
         )
+        if (unread > 0 && !open) {
+            val label = if (unread == 1) "1 mensaje sin leer" else "$unread mensajes sin leer"
+            CountBadge(unread, Modifier.align(Alignment.TopCenter).padding(top = 3.dp).clearAndSetSemantics { contentDescription = label })
+        }
     }
+}
+
+/** Qué se ve en un panel que muestra más de una cosa. */
+@Composable
+private fun PanelTab(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .height(30.dp)
+            .clip(Ui.Shape)
+            .background(if (selected) Ui.Accent else Ui.PanelLight)
+            .selectable(selected, onClick = withClick(onClick)),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = if (selected) Ui.Ink else Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1) }
 }
 
 @Composable

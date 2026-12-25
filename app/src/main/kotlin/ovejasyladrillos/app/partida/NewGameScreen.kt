@@ -64,6 +64,7 @@ import ovejasyladrillos.core.BoardType
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.DiceMode
 import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.LobbyView
 
 /** Armar una partida: contra la compu, eligiendo quién ocupa cada lugar, o con amigos, que pasa a la sala. */
 @Composable
@@ -78,6 +79,10 @@ fun NewGameScreen(
     onInvite: (players: Int, GameConfig) -> Unit,
     /** Vuelve a la partida online, si hay una. */
     onOnline: (() -> Unit)?,
+    /** Las partidas online en pausa. */
+    paused: List<LobbyView>,
+    time: () -> Long,
+    onResume: (LobbyView) -> Unit,
     inviteProblem: String?,
     isInviting: Boolean,
     update: Update?,
@@ -90,6 +95,7 @@ fun NewGameScreen(
     var config by remember { mutableStateOf(GameConfig()) }
     var choosing by remember { mutableStateOf<Int?>(null) }
     var confirming by remember { mutableStateOf(false) }
+    var showsPaused by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
     val rivals = seats.take(players - 1)
     val start = { onStart(config, rivals.filterNotNull()) }
@@ -116,6 +122,10 @@ fun NewGameScreen(
             )
             if (hasSaved) MainButton("Seguir la partida", onContinue, color = Ui.Blue)
             MainButton("Tutorial", onTutorial, primary = false, icon = R.drawable.icono_tutorial)
+            if (paused.isNotEmpty()) Box {
+                IconButton(R.drawable.icono_pausa, "Partidas en pausa: ${paused.size}", withClick { showsPaused = true })
+                CountBadge(paused.size, Modifier.align(Alignment.TopEnd).clearAndSetSemantics {})
+            }
             Box {
                 IconButton(
                     R.drawable.icono_jugadores_2,
@@ -237,6 +247,7 @@ fun NewGameScreen(
             if (seats[seat] != null) MainButton("Dejar libre", { choose(null) }, primary = false)
         }
     }
+    if (showsPaused && paused.isNotEmpty()) PausedDialog(paused, isPlaying = onOnline != null, time(), onResume) { showsPaused = false }
     if (updating && update != null) {
         UpdateDialog(
             update,

@@ -2,15 +2,21 @@ package ovejasyladrillos.server
 
 import kotlinx.serialization.Serializable
 import ovejasyladrillos.core.FinishedGame
+import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.GameEnd
 import ovejasyladrillos.core.GameFacts
 import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineTable
+import ovejasyladrillos.core.PauseVote
+import ovejasyladrillos.core.PausedGame
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.PlayerStats
+import ovejasyladrillos.core.TablePause
+import ovejasyladrillos.core.Score
 import ovejasyladrillos.core.Username
+import ovejasyladrillos.core.rankingPoints
 import ovejasyladrillos.core.spectatorViewFrom
 import ovejasyladrillos.core.viewFor
 
@@ -36,6 +42,7 @@ data class OnlineGame(
     val clock: GameClock = GameClock(),
     /** Los que eliminaron la cuenta: no reciben nada más. */
     val deleted: Set<String> = emptySet(),
+    val pause: GamePause = GamePause(),
 ) {
     /** Las personas, por uid. */
     val people: List<String>
@@ -45,11 +52,20 @@ data class OnlineGame(
     fun without(uid: String): OnlineGame =
         copy(seats = seats + (uid to seats.getValue(uid).copy(name = Username.DELETED)), deleted = deleted + uid)
 
+    /** Lo que suma cada persona al ranking, por uid. Vacío si la partida no terminó o si no cuenta. */
+    val scores: Map<String, Score>
+        get() {
+            val points = state.rankingPoints(bots) ?: return emptyMap()
+            return state.players.withIndex().filter { it.value.id !in deleted }.associate { (seat, player) ->
+                player.id to Score(points[seat], if (state.winner == seat && !player.isReplaced) 1 else 0, games = 1, seats.getValue(player.id).avatar)
+            }
+        }
+
     private fun endFor(seat: Int): GameEnd? =
         if (state.winner == null) null
         else GameEnd(
             state.players.indices.map(state::totalPoints), GameFacts.of(state, rolls, stats),
-            FinishedGame.of(id, state, seat, stats[seat], online = true),
+            FinishedGame.of(id, state, seat, stats[seat], online = true), state.rankingPoints(bots),
         )
 
     /** Los lugares que juega la compu ahora. */
@@ -58,13 +74,34 @@ data class OnlineGame(
 
     /** No queda ninguna persona jugando, así que no sigue. */
     val isClosed: Boolean
-        get() = state.winner == null && computers.size == state.players.size
+        get() = state.winner == null && (pause.hasLapsed || computers.size == state.players.size)
 
     fun tableFor(seat: Int) = OnlineTable(state.players.map { seats.getValue(it.id) }, state.namedViewFor(seat, seats), endFor(seat), clock.seenBy(seat, state))
 
-    /** El lugar de [uid], o nada si no juega o si lo reemplazó la compu. */
-    fun seatOf(uid: String): Int? =
+    fun pauseFor(seat: Int) = TablePause(state.stateVersion, clock.seenBy(seat, state), pause.vote, pause.rest, pause.hasLapsed)
+
+    /** Lo que muestra el inicio de quien está en [seat], si la partida está en pausa y todavía la juega. */
+    fun pausedFor(seat: Int): PausedGame? = pause.rest?.takeIf { seat !in computers }?.let { rest ->
+        PausedGame(rest.closesAt, rest.proposer?.let { seats.getValue(state.players[it].id).name }, rest.proposedAt)
+    }
+
+    /** El lugar de [uid], o nada si no juega, si lo reemplazó la compu o si nadie siguió la partida después de una pausa. */
+    fun seatOf(uid: String): Int? = if (pause.hasLapsed) null else
         state.players.indices.firstOrNull { it !in computers && state.players[it].id == uid }
+}
+
+@Serializable
+data class GamePause(
+    val vote: PauseVote? = null,
+    val rest: GameBreak? = null,
+    /** Quiénes la pidieron desde su último turno. */
+    val asked: Set<Int> = emptySet(),
+    /** Pasó demasiado tiempo en pausa y se cerró. */
+    val hasLapsed: Boolean = false,
+) {
+    /** No se puede jugar. */
+    val isStopped: Boolean
+        get() = vote != null || rest != null || hasLapsed
 }
 
 /** [stateVersion] es la que quedó después de la jugada. */
@@ -79,5 +116,5 @@ fun GameState.namedViewFor(seat: Int, seats: Map<String, LobbySeat>): PlayerGame
     view.copy(players = view.players.map { it.copy(id = seats.getValue(it.id).name) })
 }
 
-/** Lo que se le manda a un jugador después de un cambio. [change] falta si solo se corrió un plazo. */
-data class PlayerUpdate(val table: OnlineTable, val change: OnlineChange?)
+/** Lo que se le manda a un jugador después de un cambio. [change] falta si no se jugó nada, y [pause], si no cambió. */
+data class PlayerUpdate(val table: OnlineTable, val change: OnlineChange?, val pause: TablePause? = null)
