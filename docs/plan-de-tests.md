@@ -334,7 +334,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
     - **Éxito:** El reglamento se abre en medio de una partida.
     - **Fallo:** No tiene uno propio. Si la persona se traba, se anota en qué paso.
     - **Cómo se cerró (2026-12-24):** El dueño del proyecto se trabó en el paso 2 de la v0.1.1, se corrigió en la v0.1.2 y lo dio por bueno. No lo hizo alguien que nunca jugó.
-- [ ] **A07. Amigos, perfil y chat funcionan entre dos celulares.** (RF-31, RF-32, RF-35) *El chat está probado en `ChatServiceTest`, `GameChatTest` y un emulador con la otra persona simulada; falta entre dos celulares.*
+- [ ] **A07. Amigos, perfil y chat funcionan entre dos celulares.** (RF-31, RF-32, RF-35) *El chat está probado en `ChatServiceTest`, `GameChatTest` y, el 2026-12-25, en local entre un celular y un emulador de Android: solicitud, invitación, texto, frase, emoji y un mensaje sin conexión que se reintenta. Falta agregar por link y abrir la página web sin la app.*
     - **Éxito:** Agregar por usuario y por link, y mandar texto, frases y emojis. Sin la app instalada, el link abre la página web.
     - **Fallo:** Si los dos eligen el mismo color, el segundo recibe otro libre. Un usuario que no existe no se agrega, y se avisa. Un mensaje que no salió no aparece como enviado.
 - [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27) *La revancha está probada contra la compu y online (`LobbyServiceTest`). El 2026-12-25 se jugó una de 3 con el servidor de internet hasta el final, entre un celular y un emulador: final, 75 XP y revancha bien.*
