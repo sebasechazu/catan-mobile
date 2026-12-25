@@ -44,7 +44,7 @@ abstract class LobbyServiceTest(
     private val bonds: FriendStore,
     private val store: LobbyStore,
     games: GameStore,
-    private val progress: ProgressStore,
+    private val progress: ProgressStore, private val scores: RankingStore,
     private val seen: suspend (uid: String, lobby: String) -> LobbyView?,
     private val gameSeen: suspend (uid: String, game: String) -> PlayerGameView?,
 ) {
@@ -303,7 +303,7 @@ abstract class LobbyServiceTest(
 
         val friends = FriendService(accounts, bonds, MemoryFriendLinkStore())
         var signedOut = 0
-        val deletion = AccountDeletion(accounts, friends, service, play, ChatService(MemoryChatStore(), games), ProgressService(progress), {
+        val deletion = AccountDeletion(accounts, friends, service, play, ChatService(MemoryChatStore(), games), ProgressService(progress), RankingService(accounts, bonds, scores), {
             // La primera vez se corta justo al final.
             if (signedOut++ == 0) throw IOException("Se cortó")
         })
@@ -454,7 +454,7 @@ private val lobbies = MemoryLobbyStore()
 private val games = MemoryGameStore()
 
 class MemoryLobbyServiceTest : LobbyServiceTest(
-    MemoryAccountStore(), MemoryFriendStore(), lobbies, games, games,
+    MemoryAccountStore(), MemoryFriendStore(), lobbies, games, games, games,
     seen = { uid, id -> lobbies.seen[uid to id] },
     gameSeen = { uid, id -> games.sentTo(id, uid).lastOrNull()?.table?.view },
 )
@@ -463,7 +463,7 @@ private val db: Firestore by lazy { FirestoreOptions.newBuilder().setProjectId("
 
 @EnabledIfEnvironmentVariable(named = "FIRESTORE_EMULATOR_HOST", matches = ".+")
 class FirestoreLobbyServiceTest : LobbyServiceTest(
-    FirestoreAccountStore(db), FirestoreFriendStore(db), FirestoreLobbyStore(db), FirestoreGameStore(db), FirestoreProgressStore(db),
+    FirestoreAccountStore(db), FirestoreFriendStore(db), FirestoreLobbyStore(db), FirestoreGameStore(db), FirestoreProgressStore(db), FirestoreRankingStore(db),
     seen = { uid, id -> (db.document("home/$uid").get().get().get("lobbies") as? Map<*, *>)?.get(id)?.let { Json.decodeFromString<LobbyView>(it as String) } },
     gameSeen = { uid, id -> db.document("games/$id/views/$uid").get().get().getString("data")?.let { Json.decodeFromString<OnlineTable>(it).view } },
 )

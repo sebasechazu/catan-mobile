@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,12 +61,18 @@ internal fun FriendsScreen(friends: Friends?, problem: String?, signIn: @Composa
     val scope = rememberCoroutineScope()
     // Lo que se está por eliminar o retirar.
     var removing by remember { mutableStateOf<String?>(null) }
+    var rankingOpen by rememberSaveable { mutableStateOf(false) }
+    if (friends != null && rankingOpen) {
+        RankingScreen(friends) { rankingOpen = false }
+        return
+    }
     BackHandler(onBack = onClose)
     LaunchedEffect(friends) { friends?.load() }
     Column(Modifier.fillMaxSize().background(Ui.Bar)) {
         ScreenBar("Amigos", "Cerrar los amigos", onClose) {
             if (friends != null) {
                 val context = LocalContext.current
+                MainButton("Ranking", { rankingOpen = true }, icon = R.drawable.icono_ranking, primary = false)
                 MainButton("Compartir mi link", { scope.launch { friends.createLink()?.let { context.share(AppLink.Friend(it)) } } }, enabled = !friends.isBusy, color = Ui.Blue)
                 IconButton(R.drawable.icono_refrescar, "Actualizar la lista") { scope.launch { friends.load() } }
             }

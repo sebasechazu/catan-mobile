@@ -14,7 +14,9 @@ import ovejasyladrillos.core.PausedGame
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.PlayerStats
 import ovejasyladrillos.core.TablePause
+import ovejasyladrillos.core.Score
 import ovejasyladrillos.core.Username
+import ovejasyladrillos.core.rankingPoints
 import ovejasyladrillos.core.spectatorViewFrom
 import ovejasyladrillos.core.viewFor
 
@@ -50,11 +52,20 @@ data class OnlineGame(
     fun without(uid: String): OnlineGame =
         copy(seats = seats + (uid to seats.getValue(uid).copy(name = Username.DELETED)), deleted = deleted + uid)
 
+    /** Lo que suma cada persona al ranking, por uid. Vacío si la partida no terminó o si no cuenta. */
+    val scores: Map<String, Score>
+        get() {
+            val points = state.rankingPoints(bots) ?: return emptyMap()
+            return state.players.withIndex().filter { it.value.id !in deleted }.associate { (seat, player) ->
+                player.id to Score(points[seat], if (state.winner == seat && !player.isReplaced) 1 else 0, games = 1, seats.getValue(player.id).avatar)
+            }
+        }
+
     private fun endFor(seat: Int): GameEnd? =
         if (state.winner == null) null
         else GameEnd(
             state.players.indices.map(state::totalPoints), GameFacts.of(state, rolls, stats),
-            FinishedGame.of(id, state, seat, stats[seat], online = true),
+            FinishedGame.of(id, state, seat, stats[seat], online = true), state.rankingPoints(bots),
         )
 
     /** Los lugares que juega la compu ahora. */

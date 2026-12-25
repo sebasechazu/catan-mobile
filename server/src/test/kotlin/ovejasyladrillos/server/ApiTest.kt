@@ -42,6 +42,9 @@ import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayerProgress
+import ovejasyladrillos.core.Ranking
+import ovejasyladrillos.core.RankingEntry
+import ovejasyladrillos.core.Score
 import ovejasyladrillos.core.SeededRng
 
 class ApiTest {
@@ -89,7 +92,7 @@ class ApiTest {
 
     private fun server(protocol: Int = GameState.RULES_VERSION, test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         useApp(protocol)
-        application { api(games, ChatService(chats, store), accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol) }
+        application { api(games, ChatService(chats, store), accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), RankingService(accounts, bonds, store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol) }
         games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
         test()
     }
@@ -346,6 +349,25 @@ class ApiTest {
         assertEquals("""{"friends":["ana"],"received":[],"sent":[]}""", call("2", HttpMethod.Get, "/friends").bodyAsText())
         assertEquals(HttpStatusCode.NoContent, call("1", HttpMethod.Delete, "/friends/beto").status)
         assertEquals("""{"friends":[],"received":[],"sent":[]}""", call("2", HttpMethod.Get, "/friends").bodyAsText())
+    }
+
+    @Test
+    fun `O17 el ranking es entre amigos, pide cuenta y no muestra uid`() = server {
+        suspend fun ranking(uid: String) = app.get("/ranking") { bearerAuth(token(uid)) }.bodyAsText()
+        assertEquals(HttpStatusCode.Unauthorized, app.get("/ranking").status)
+        rename("uid-1", "ana")
+        rename("uid-2", "beto")
+        assertEquals("""{"entries":[]}""", ranking("uid-1"))
+        store.addScore("uid-1", Score(1, 0, 1))
+        store.addScore("uid-2", Score(3, 1, 1, "KING"))
+        val mine = RankingEntry("ana", 1, Score(1, 0, 1), isYou = true)
+        assertEquals(Ranking(listOf(mine)), Json.decodeFromString(ranking("uid-1")))
+        // Una solicitud sin aceptar no alcanza.
+        bonds.transact("uid-1", "uid-2") { _, _ -> Unit to BondChange(mapOf("uid-2" to Bond.SENT), mapOf("uid-1" to Bond.RECEIVED)) }
+        assertEquals(Ranking(listOf(mine)), Json.decodeFromString(ranking("uid-1")))
+        bonds.transact("uid-1", "uid-2") { _, _ -> Unit to BondChange(mapOf("uid-2" to Bond.FRIEND), mapOf("uid-1" to Bond.FRIEND)) }
+        assertEquals(Ranking(listOf(RankingEntry("beto", 1, Score(3, 1, 1, "KING")), mine.copy(place = 2))), Json.decodeFromString(ranking("uid-1")))
+        assertEquals(false, "uid-" in ranking("uid-1"))
     }
 
     @Test

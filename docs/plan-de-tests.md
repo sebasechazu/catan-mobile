@@ -165,7 +165,7 @@ En todas las jugadas que se rechazan, la partida tiene que quedar exactamente co
 - [x] **M41. Si vence la colocación inicial, la compu elige un lugar válido.** (RF-08)
     - **Éxito:** Quien coloca a tiempo elige su lugar.
     - **Fallo:** Al vencer, el poblado y el camino van al azar a un lugar válido de bajo puntaje, y la colocación sigue con el próximo. No se pierde ninguna carta, pero suma para el reemplazo.
-- [x] **M42. A la tercera vez seguida, la compu reemplaza al jugador.** (RF-08) *En `ExpiredTurnTest` y `GameClockTest`. El ranking llega en la etapa 4.*
+- [x] **M42. A la tercera vez seguida, la compu reemplaza al jugador.** (RF-08) *En `ExpiredTurnTest` y `GameClockTest`.*
     - **Éxito:** Un turno jugado a tiempo vuelve la cuenta a cero. No contestar un descarte ajeno no suma.
     - **Fallo:** Tres turnos propios vencidos seguidos lo dejan como espectador. Un turno que vence después de tirar también suma. Si la compu reemplazó a todos los humanos, la partida se cierra y no suma al ranking.
 
@@ -262,7 +262,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [ ] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34)
     - **Éxito:** Avisan cuando te toca, cuando tenés que descartar, cuando te invitan o alguien propone reanudar una partida pausada sin tener la app abierta y, en partidas por turnos, cuando te llega una oferta de comercio. En vivo avisan que te toca o que tenés que descartar solo si la app está en segundo plano.
     - **Fallo:** Una oferta en vivo no manda aviso. Si el aviso no llega o no diste permiso, la partida igual aparece primera al abrir la app. El reloj no espera al aviso.
-- [ ] **O17. El ranking suma solo partidas 100% humanas.** (RF-37)
+- [x] **O17. El ranking suma solo partidas 100% humanas.** (RF-37) *En `RankingTest`, `GameClockTest`, `ApiTest`, `FirestoreGameStoreTest` y el emulador de Android.*
     - **Éxito:** Los puntos coinciden con la tabla para 2, 3 y 4 jugadores. Si dos empatan, los dos cobran el puesto más alto. Suma igual si la compu reemplazó a alguien: el asiento ocupa su puesto, pero quien fue reemplazado cobra 0. Si gana la compu en su lugar, los demás cobran del 2.° puesto para abajo.
     - **Fallo:** Una partida mixta o contra la compu no suma. Tampoco una que se cerró porque no quedó ningún humano.
 - [x] **O18. La experiencia se calcula bien.** (RF-38) *Probado en `ProgressTest`, `GameServiceTest` y `GameClockTest`.*

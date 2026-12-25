@@ -26,6 +26,7 @@ class AccountDeletion(
     private val games: GameService,
     private val chats: ChatService,
     private val progress: ProgressService,
+    private val ranking: RankingService,
     private val identities: IdentityStore,
 ) {
     suspend fun delete(uid: String) {
@@ -38,6 +39,8 @@ class AccountDeletion(
         chats.forget(uid)
         games.forget(uid)
         progress.forget(uid)
+        // Después que las partidas: una que termina ya no le suma nada.
+        ranking.forget(uid)
         // Al final: sin esto no podría volver a pedirlo.
         identities.delete(uid)
     }

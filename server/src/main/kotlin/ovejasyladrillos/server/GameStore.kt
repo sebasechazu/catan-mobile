@@ -2,6 +2,7 @@ package ovejasyladrillos.server
 
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.PausedGame
+import ovejasyladrillos.core.Score
 
 /**
  * Lo que hay que guardar junto: la partida nueva y lo que recibe cada persona, por uid. En [paused], a quiénes les cambia
@@ -14,6 +15,10 @@ data class GameChange(val game: OnlineGame, val updates: Map<String, PlayerUpdat
      */
     val results: Map<String, FinishedGame>
         get() = buildMap { for ((uid, update) in updates) update.change?.end?.result?.let { put(uid, it) } }
+
+    /** Lo que suma cada persona al ranking, también en el momento en que termina. */
+    val scores: Map<String, Score>
+        get() = if (updates.values.any { it.change?.end != null }) game.scores else emptyMap()
 }
 
 /** Lo que decide una transacción: [result] para quien la pidió y [change] para guardar, si cambió algo. */

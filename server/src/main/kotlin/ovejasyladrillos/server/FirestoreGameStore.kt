@@ -25,6 +25,7 @@ import kotlinx.serialization.json.Json
  * - `games/{id}/views/{uid}/pause/now`: la votación o la pausa, si alguna vez hubo.
  * - `home/{uid}`: en `paused`, las que están en pausa, por id. Lo demás lo lleva [FirestoreLobbyStore].
  * - `history/{uid}`: las partidas que terminó cada persona, en un solo documento. Lo demás lo lleva [FirestoreProgressStore].
+ * - `ranking/{uid}`: lo que juntó cada persona. Lo lee [FirestoreRankingStore].
  *
  * El contenido va como texto en `data`: lo leen el servidor y la app con las clases de `core`.
  */
@@ -83,6 +84,12 @@ class FirestoreGameStore(private val db: Firestore) : GameStore {
         }
         for ((uid, result) in change.results) {
             set(histories.document(uid), mapOf("games" to FieldValue.arrayUnion(json.encodeToString(result))), SetOptions.merge())
+        }
+        for ((uid, score) in change.scores) {
+            fun plus(count: Int) = FieldValue.increment(count.toLong())
+            // El avatar es el de la última partida: el perfil no llega al servidor.
+            val fields = mapOf("points" to plus(score.points), "wins" to plus(score.wins), "games" to plus(score.games), "avatar" to score.avatar)
+            set(db.collection("ranking").document(uid), fields, SetOptions.merge())
         }
     }
 

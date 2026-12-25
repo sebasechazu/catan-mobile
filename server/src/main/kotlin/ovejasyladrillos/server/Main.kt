@@ -95,6 +95,7 @@ fun main() {
         }
         api(
             games, ChatService(FirestoreChatStore(db), store), accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), lobbies, ProgressService(FirestoreProgressStore(db)),
+            RankingService(accounts, friends, FirestoreRankingStore(db)),
             FirebaseIdentityStore.fromEnvironment(project), sweep, tokenVerifier(project), cloud?.let { taskTokens(it) },
         )
     }.start(wait = true)
@@ -146,13 +147,14 @@ internal fun Application.api(
     friends: FriendService,
     lobbies: LobbyService,
     progress: ProgressService,
+    ranking: RankingService,
     identities: IdentityStore,
     sweep: Sweep,
     tokens: TokenVerifier,
     tasks: TokenVerifier? = null,
     protocol: Int = GameState.RULES_VERSION,
 ) {
-    val deletion = AccountDeletion(accounts, friends, lobbies, games, chats, progress, identities)
+    val deletion = AccountDeletion(accounts, friends, lobbies, games, chats, progress, ranking, identities)
     // Estricto: un campo de más, como un resultado de dados, se rechaza.
     install(ContentNegotiation) { json(Json { encodeDefaults = true }) }
     // Los plazos van con la hora del servidor: con esto la app sabe cuánto se corre el reloj del celular.
@@ -216,6 +218,7 @@ internal fun Application.api(
                     else -> call.respond(HttpStatusCode.Conflict)
                 }
             }
+            get("/ranking") { call.respond(ranking.of(call.uid)) }
             get("/friends") { call.respond(friends.list(call.uid)) }
             post("/friends") {
                 val name = call.receive<Account>().username ?: throw BadRequestException("Falta el nombre")

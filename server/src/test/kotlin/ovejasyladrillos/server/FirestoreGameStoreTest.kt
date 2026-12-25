@@ -41,6 +41,7 @@ import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.PlayerProgress
 import ovejasyladrillos.core.PlayerStats
 import ovejasyladrillos.core.ProgressUpload
+import ovejasyladrillos.core.Score
 import ovejasyladrillos.core.SeededRng
 import ovejasyladrillos.core.TablePause
 
@@ -100,6 +101,16 @@ class FirestoreGameStoreTest {
         for (uid in uids) assertEquals(games, progress.sync(uid, nothing).history.games.map { it.id })
         assertEquals(games.size, uids.sumOf { progress.sync(it, nothing).history.wins })
         assertEquals(PlayerProgress(), progress.sync("nadie-$id", nothing))
+
+        // O17: los puntos de las dos partidas, que suman 3 cada una.
+        val ranking = FirestoreRankingStore(db)
+        val scores = ranking.scores(uids.toSet() + "nadie-$id")
+        assertEquals(uids.toSet(), scores.keys)
+        assertEquals(listOf(6, 2, 4), listOf(scores.values.sumOf { it.points }, scores.values.sumOf { it.wins }, scores.values.sumOf { it.games }))
+        for ((uid, score) in scores) assertEquals(Score(3 * score.wins, progress.sync(uid, nothing).history.wins, 2, "SHEEP"), score)
+        assertEquals(403, request(uids[0], "ranking/${uids[0]}"))
+        ranking.deleteScore(uids[0])
+        assertEquals(setOf(uids[1]), ranking.scores(uids.toSet()).keys)
     }
 
     @Test

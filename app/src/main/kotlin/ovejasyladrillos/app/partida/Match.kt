@@ -68,6 +68,9 @@ abstract class Match(start: PlayerGameView, val id: String, bots: List<String?>)
     /** Cómo le fue a la persona, cuando la partida ya terminó. Falta si se anota en otro lado. */
     abstract val result: FinishedGame?
 
+    /** Lo que suma cada uno al ranking, cuando la partida ya terminó. Falta si no cuenta. */
+    open val ranking: List<Int>? get() = null
+
     /** Los datos curiosos, cuando la partida ya terminó. */
     abstract val facts: GameFacts?
 

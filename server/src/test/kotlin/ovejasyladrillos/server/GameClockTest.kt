@@ -19,6 +19,7 @@ import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.ResourceCounts
+import ovejasyladrillos.core.Score
 import ovejasyladrillos.core.SeededRng
 
 class GameClockTest {
@@ -444,6 +445,11 @@ class GameClockTest {
             assertNull(store.sentTo("g", "beto").last().table.end!!.result)
             assertEquals(1, store.history("ana").games.size)
             assertEquals(PlayResult.NotPlaying, service.abandon("g", "beto"))
+            // O17: tampoco suma al ranking, pero la partida le cuenta como jugada. Con la compu desde el principio no suma nadie.
+            val scores = store.scores(people.toSet())
+            val won = state().state.let { it.players[it.winner!!].id == "ana" }
+            val expected = if (won) Score(3, 1, 1, "SHEEP") else Score(0, 0, 1, "SHEEP")
+            assertEquals(if (seed % 2 == 0L) emptyMap() else mapOf("ana" to expected, "beto" to Score(0, 0, 1, "SHEEP")), scores)
         }
     }
 
@@ -463,6 +469,7 @@ class GameClockTest {
         assertNull(closed.state.winner)
         service.expire("g")
         assertEquals(closed, game())
+        assertEquals(emptyMap(), store.scores(people.toSet()))
         assertEquals(PlayResult.NotPlaying, service.abandon("g", "intruso"))
     }
 

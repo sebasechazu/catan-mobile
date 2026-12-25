@@ -80,7 +80,7 @@ Inicio / Login (Google o Invitado local)
 8. **Perfil, amigos, ranking, tutorial, reglamento y configuración**
    - Perfil: avatar, nombre de usuario (se puede cambiar), color preferido, nivel y XP (con lo pendiente de acreditar), estadísticas, logros y cosméticos desbloqueados.
    - Amigos: lista, solicitudes recibidas (aceptar o rechazar), búsqueda por nombre de usuario, link de invitación y eliminar amigo.
-   - Ranking: puntos entre amigos, solo de partidas 100% humanas ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)).
+   - Ranking: se abre desde Amigos. Podio con los tres primeros, el resto en una lista por páginas, y cómo se suma. Puntos entre amigos, solo de partidas 100% humanas ([diseño §10](diseno.md#10-progreso-estadísticas-ranking-y-logros)).
    - Configuración: **Paleta** (Estándar / Daltónica Okabe-Ito), **Tamaño de letra** (Normal / Grande), **Efectos de sonido** (on/off + volumen), **Cuenta** (vincular Google / cerrar sesión / eliminar cuenta).
    - Tutorial: partida corta prearmada guiando colocación, tirada, 7/ladrón, comercio y construcción. Una flecha señala lo que toca en cada paso.
    - Reglamento: buscador y secciones cortas reutilizando `base.md`, las secciones 1 y 4 de `mercaderes-y-barbaros.md` (*Duelo en la isla* y *Ladrón amigable*), *Sin ladrón al principio* y el *Mazo de dados* (en la app, *Ovejas y Ladrillos* y *Duelo en la isla*, sin marcas de terceros).

@@ -123,6 +123,9 @@ class OnlineMatch(
     override val finalPoints: List<Int>?
         get() = end?.points?.takeIf { view.winner != null }
 
+    override val ranking: List<Int>?
+        get() = end?.ranking?.takeIf { view.winner != null }
+
     override val facts: GameFacts?
         get() = end?.facts?.takeIf { view.winner != null }
 

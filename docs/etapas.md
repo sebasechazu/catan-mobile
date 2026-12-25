@@ -265,7 +265,7 @@ Lo jugado con la v0.2.0 no va a contar para el ranking de la etapa 4: el histori
 
 **Requisitos (3):** RF-29, RF-35, RF-37.
 
-**Cómo va (2026-12-25):** están programados el chat (RF-29 y RF-35) y la pausa (RF-07, menos seguir sin quien no vuelve), en el servidor y en la app. Se probaron en local, con un emulador de Android y la otra persona simulada. Falta verlos entre dos celulares y publicar el servidor. Sigue el ranking.
+**Cómo va (2026-12-25):** están programados el chat (RF-29 y RF-35), la pausa (RF-07, menos seguir sin quien no vuelve) y el ranking (RF-37), en el servidor y en la app. Se probaron en local, con un emulador de Android y las otras personas simuladas. Para cerrarla falta verlos entre dos celulares y publicar el servidor y la app.
 
 **Pantallas:** panel de chat, también para el espectador, votación de pausa, ranking, y puntos de ranking en el final.
 

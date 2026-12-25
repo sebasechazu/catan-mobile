@@ -89,7 +89,7 @@ import ovejasyladrillos.app.FitText
 import ovejasyladrillos.app.Nunito
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
-import ovejasyladrillos.app.perfil.Avatar
+import ovejasyladrillos.app.perfil.avatarNamed
 import ovejasyladrillos.app.perfil.humanAvatar
 import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.app.tablero.GLOW
@@ -155,9 +155,8 @@ internal val DevCard.image: Int
 @DrawableRes
 internal fun avatarAt(player: Int, name: String): Int = tableSeats?.getOrNull(player)?.image ?: avatarOf(name)
 
-/** La que eligió. Si es de una versión más nueva, la oveja. */
 internal val LobbySeat.image: Int
-    @DrawableRes get() = if (isBot) avatarOf(name) else (Avatar.entries.find { it.name == avatar } ?: Avatar.SHEEP).image
+    @DrawableRes get() = if (isBot) avatarOf(name) else avatarNamed(avatar).image
 
 /** La cara de cada jugador. Un lugar sin elegir lleva el robot. */
 @DrawableRes

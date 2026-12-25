@@ -29,6 +29,9 @@ enum class Avatar(val label: String, @DrawableRes val image: Int, val achievemen
     DUELIST("Duelista", R.drawable.avatar_duelista, Achievement.DUELIST),
 }
 
+/** El que eligió otra persona. Si es de una versión más nueva, la oveja. */
+internal fun avatarNamed(name: String?): Avatar = Avatar.entries.find { it.name == name } ?: Avatar.SHEEP
+
 /** La cara de la persona en toda la app. La cambia el perfil. */
 internal var humanAvatar by mutableStateOf(Avatar.SHEEP)
     private set

@@ -27,6 +27,7 @@ import ovejasyladrillos.core.PauseResult
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerProgress
+import ovejasyladrillos.core.Ranking
 import ovejasyladrillos.core.ProgressUpload
 
 /** Lo que el servidor sabe de la cuenta. Si no se puede consultar, tira [IOException]. */
@@ -58,6 +59,8 @@ class ServerApi(private val url: String, private val clock: ServerClock, private
     }
 
     override fun friends(token: String): FriendList = request("GET", "/friends", token).read(FriendList.serializer())
+
+    override fun ranking(token: String): Ranking = request("GET", "/ranking", token).read(Ranking.serializer())
 
     override fun ask(token: String, name: String): FriendRequest =
         request("POST", "/friends", token, account(name)).read(FriendRequestResult.serializer()).result
