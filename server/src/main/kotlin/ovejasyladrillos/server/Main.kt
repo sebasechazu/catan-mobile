@@ -4,6 +4,7 @@ import com.auth0.jwk.JwkProvider
 import com.auth0.jwk.JwkProviderBuilder
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -24,6 +25,8 @@ import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.bodylimit.RequestBodyLimit
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.header
+import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.request.receive
 import io.ktor.server.response.header
@@ -47,6 +50,7 @@ import org.slf4j.LoggerFactory
 import ovejasyladrillos.core.Account
 import ovejasyladrillos.core.FriendRequest
 import ovejasyladrillos.core.FriendRequestResult
+import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
@@ -139,12 +143,23 @@ internal fun Application.api(
     sweep: Sweep,
     tokens: TokenVerifier,
     tasks: TokenVerifier? = null,
+    protocol: Int = GameState.RULES_VERSION,
 ) {
     val deletion = AccountDeletion(accounts, friends, lobbies, games, progress, identities)
     // Estricto: un campo de más, como un resultado de dados, se rechaza.
     install(ContentNegotiation) { json(Json { encodeDefaults = true }) }
     // Los plazos van con la hora del servidor: con esto la app sabe cuánto se corre el reloj del celular.
     intercept(ApplicationCallPipeline.Plugins) { call.response.header(TIME_HEADER, System.currentTimeMillis()) }
+    // Con la versión anterior se puede terminar lo que ya empezó. Con una más vieja, solo eliminar la cuenta.
+    intercept(ApplicationCallPipeline.Plugins) {
+        val path = call.request.path()
+        val isForApp = path != "/salud" && !path.startsWith("/internal/")
+        val isDeletion = path == "/me" && call.request.httpMethod == HttpMethod.Delete
+        if (isForApp && !isDeletion && call.protocol < protocol - 1) {
+            call.respond(HttpStatusCode.UpgradeRequired)
+            finish()
+        }
+    }
     install(RequestBodyLimit) { bodyLimit { if (it.request.path() == "/me/progress") MAX_PROGRESS else MAX_BODY } }
     install(StatusPages) {
         exception<BadRequestException> { call, _ -> call.respond(HttpStatusCode.BadRequest) }
@@ -230,6 +245,7 @@ internal fun Application.api(
                 call.respond(lobby ?: return@get call.respond(HttpStatusCode.NotFound))
             }
             post("/lobbies") {
+                if (call.protocol < protocol) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 val new = call.receive<NewLobby>()
                 if (new.playerCount !in Rules.PLAYER_COUNTS || !new.look.isValid()) throw BadRequestException("Sala inválida")
                 call.respond(lobbies.create(call.uid, new) ?: return@post call.respond(HttpStatusCode.Forbidden))
@@ -237,6 +253,7 @@ internal fun Application.api(
             post("/lobbies/{id}/actions") {
                 val action = call.receive<LobbyAction>()
                 if (!action.isValid()) throw BadRequestException("Acción inválida")
+                if (call.protocol < protocol && action !is LobbyAction.Leave) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 val id = call.parameters["id"]!!
                 if (!GAME_ID.matches(id)) return@post call.respond(LobbyResponse(LobbyResult.CLOSED))
                 call.respond(lobbies.act(id, call.uid, action) ?: return@post call.respond(HttpStatusCode.Forbidden))
@@ -250,6 +267,7 @@ internal fun Application.api(
                 call.answer(games.play(gameId, call.uid, request.commandId, request.command))
             }
             post("/games/{id}/rematch") {
+                if (call.protocol < protocol) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 val gameId = call.parameters["id"]!!
                 call.respond(if (GAME_ID.matches(gameId)) lobbies.rematch(gameId, call.uid) else LobbyResponse(LobbyResult.CLOSED))
             }
@@ -269,6 +287,10 @@ private suspend fun ApplicationCall.answer(result: PlayResult) {
     }
     respond<PlayResult>(status, result)
 }
+
+/** La versión de las reglas y los mensajes que entiende la app. 0 si no la dice. */
+private val ApplicationCall.protocol: Int
+    get() = request.header(GameState.VERSION_HEADER)?.toIntOrNull() ?: 0
 
 private val ApplicationCall.uid: String
     get() = principal<JWTPrincipal>()!!.subject!!

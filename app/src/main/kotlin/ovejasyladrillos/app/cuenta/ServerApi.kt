@@ -8,11 +8,13 @@ import kotlinx.serialization.json.Json
 import ovejasyladrillos.app.amigos.FriendsApi
 import ovejasyladrillos.app.partida.PlayApi
 import ovejasyladrillos.app.sala.LobbyApi
+import ovejasyladrillos.app.version.OutdatedException
 import ovejasyladrillos.core.Account
 import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
 import ovejasyladrillos.core.FriendRequestResult
+import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyView
@@ -40,7 +42,7 @@ interface ProgressApi {
 }
 
 /** El servidor, por la red. Hay que llamarlo fuera del hilo de la pantalla. */
-class ServerApi(private val url: String, private val clock: ServerClock) : AccountApi, ProgressApi, FriendsApi, LobbyApi, PlayApi {
+class ServerApi(private val url: String, private val clock: ServerClock, private val onOutdated: () -> Unit) : AccountApi, ProgressApi, FriendsApi, LobbyApi, PlayApi {
     override fun me(token: String): Account = request("GET", "/me", token).read(Account.serializer())
 
     override fun rename(token: String, name: String): Boolean =
@@ -109,6 +111,7 @@ class ServerApi(private val url: String, private val clock: ServerClock) : Accou
         connection.connectTimeout = TIMEOUT
         connection.readTimeout = TIMEOUT
         connection.setRequestProperty("Authorization", "Bearer $token")
+        connection.setRequestProperty(GameState.VERSION_HEADER, GameState.RULES_VERSION.toString())
         val sentAt = System.currentTimeMillis()
         try {
             if (body != null) {
@@ -120,6 +123,10 @@ class ServerApi(private val url: String, private val clock: ServerClock) : Accou
             connection.getHeaderField("X-Hora")?.toLongOrNull()?.let { clock.heard(it, sentAt) }
             if (code in 200..299) return Response(code, connection.inputStream.bufferedReader().use { it.readText() })
             if (code in allowed) return Response(code, connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty())
+            if (code == UPGRADE_REQUIRED) {
+                onOutdated()
+                throw OutdatedException()
+            }
             throw IOException("El servidor contestó $code")
         } finally {
             connection.disconnect()
@@ -129,6 +136,7 @@ class ServerApi(private val url: String, private val clock: ServerClock) : Accou
     private companion object {
         // Apagado, el servidor tarda unos 4 segundos en contestar.
         const val TIMEOUT = 15_000
+        const val UPGRADE_REQUIRED = 426
         val json = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true

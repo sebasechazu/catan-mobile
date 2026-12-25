@@ -58,6 +58,8 @@ import ovejasyladrillos.app.sala.LobbyApi
 import ovejasyladrillos.app.sala.LobbyScreen
 import ovejasyladrillos.app.sala.PresenceFeed
 import ovejasyladrillos.app.tutorial.Lesson
+import ovejasyladrillos.app.version.OnlineGate
+import ovejasyladrillos.app.version.OutdatedDialog
 import ovejasyladrillos.app.version.Update
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.NewLobby
@@ -65,7 +67,7 @@ import ovejasyladrillos.core.PlayerLook
 import ovejasyladrillos.core.PlayerProgress
 
 @Composable
-fun App(settings: Settings, profile: Profile, session: Session, progressApi: ProgressApi, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock, link: AppLink?, onLinkDone: () -> Unit) {
+fun App(settings: Settings, profile: Profile, session: Session, progressApi: ProgressApi, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock, gate: OnlineGate, link: AppLink?, onLinkDone: () -> Unit) {
     val context = LocalContext.current
     val folder = context.filesDir
     val scope = rememberCoroutineScope()
@@ -77,8 +79,13 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { history.load() } }
 
     var update by remember { mutableStateOf<Update?>(null) }
+    // Sigue acá aunque se cierre el aviso: hace falta para jugar online.
+    var newest by remember { mutableStateOf<Update?>(null) }
     LaunchedEffect(Unit) {
-        update = withContext(Dispatchers.IO) { Update.find(BuildConfig.LATEST_URL, BuildConfig.VERSION_CODE) }
+        val latest = withContext(Dispatchers.IO) { Update.find(BuildConfig.LATEST_URL, BuildConfig.VERSION_CODE) }
+        update = latest
+        gate.check(latest)
+        newest = latest
     }
 
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
@@ -91,7 +98,7 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
     val friends = remember(hasAccount) { if (hasAccount) Friends(friendsApi, session::token) else null }
     LaunchedEffect(friends) { friends?.load() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { scope.launch { friends?.load() } }
-    val lobbies = remember(hasAccount) { if (hasAccount && feed != null) Lobbies(lobbyApi, feed, token = session::token) else null }
+    val lobbies = remember(hasAccount) { if (hasAccount && feed != null) Lobbies(lobbyApi, feed, canStart = gate::allows, token = session::token) else null }
     val lifecycle = LocalLifecycleOwner.current
     LaunchedEffect(lobbies) {
         val uid = session.uid
@@ -277,6 +284,8 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
             }
         }, isPlaying = match != null || learning != null || online != null) { settingsOpen = false }
         if (rulesOpen) RulebookScreen { rulesOpen = false }
+        // En medio de una partida no interrumpe: espera a que salga.
+        if (gate.isAsking && match == null && learning == null) OutdatedDialog(newest, gate::close)
         if (session.status == Session.Status.ChoosingName) {
             UsernameDialog(session, current = null, onClose = { scope.launch { session.signOut() } })
         }

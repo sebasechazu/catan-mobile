@@ -25,6 +25,7 @@ import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.LobbyView
@@ -411,6 +412,19 @@ abstract class LobbyServiceTest(
         assertNotNull(view(ana, recent))
         assertNotNull(view(ana, started))
         assertNotNull(gameSeen(uid(beto), started))
+    }
+
+    @Test
+    fun `O15 una sala armada con las reglas de antes no empieza`() = test(players = 2) { lobby ->
+        invite(beto, lobby = lobby)
+        act(beto, LobbyAction.Join(look(4)), lobby)
+        val updated = LobbyService(accounts, bonds, store, play, presence, clock, GameState.RULES_VERSION + 1)
+        assertNull(updated.find(lobby, uid(caro)))
+        assertEquals(LobbyResult.CLOSED, updated.act(lobby, uid(ana), LobbyAction.Start)!!.result)
+        assertNull(view(ana, lobby))
+        assertNull(view(beto, lobby))
+        val new = updated.create(uid(ana), NewLobby(2, GameConfig(), look(2)))!!.id!!
+        assertEquals(LobbyResult.OK, updated.act(new, uid(ana), LobbyAction.Invite(beto))!!.result)
     }
 
     @Test

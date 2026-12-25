@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ovejasyladrillos.app.version.explain
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
@@ -31,6 +32,8 @@ class Lobbies(
     private val api: LobbyApi,
     private val feed: HomeFeed,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Antes de empezar algo nuevo. Si devuelve false, ya avisó por qué. */
+    private val canStart: () -> Boolean = { true },
     private val token: suspend () -> String,
 ) {
     private var all by mutableStateOf(emptyList<LobbyView>())
@@ -82,11 +85,12 @@ class Lobbies(
         return withContext(Dispatchers.IO) { api.findLobby(token, id) }
     }
 
-    suspend fun create(lobby: NewLobby): Boolean = attempt { api.createLobby(it, lobby) }
+    suspend fun create(lobby: NewLobby): Boolean = canStart() && attempt { api.createLobby(it, lobby) }
 
-    suspend fun rematch(game: String): Boolean = attempt { api.rematch(it, game) }
+    suspend fun rematch(game: String): Boolean = canStart() && attempt { api.rematch(it, game) }
 
-    suspend fun act(lobby: LobbyView, action: LobbyAction): Boolean = attempt { api.act(it, lobby.id, action) }
+    suspend fun act(lobby: LobbyView, action: LobbyAction): Boolean =
+        (action is LobbyAction.Leave || canStart()) && attempt { api.act(it, lobby.id, action) }
 
     /** Termina de crear una partida que quedó a medias, o deja de ver una terminada. Si falla no avisa: se puede repetir. */
     suspend fun finish(id: String, action: LobbyAction) {
@@ -117,7 +121,7 @@ class Lobbies(
             throw e
         } catch (e: Exception) {
             Log.w("Sala", "No se pudo", e)
-            problem = "No se pudo conectar. Fijate si tenés internet."
+            problem = e.explain("No se pudo conectar. Fijate si tenés internet.")
             return false
         } finally {
             isBusy = false

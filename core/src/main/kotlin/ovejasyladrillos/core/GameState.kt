@@ -196,5 +196,8 @@ public data class GameState(
 
         /** Versión de las reglas con la que se creó la partida. */
         public const val RULES_VERSION: Int = 1
+
+        /** Con qué [RULES_VERSION] habla la app: va en cada pedido al servidor. */
+        public const val VERSION_HEADER: String = "X-Protocolo"
     }
 }

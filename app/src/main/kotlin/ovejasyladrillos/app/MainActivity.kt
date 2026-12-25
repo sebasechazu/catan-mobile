@@ -21,6 +21,7 @@ import ovejasyladrillos.app.enlace.AppLink
 import ovejasyladrillos.app.perfil.Profile
 import ovejasyladrillos.app.sala.FirestoreFeed
 import ovejasyladrillos.app.sala.RealtimePresence
+import ovejasyladrillos.app.version.OnlineGate
 
 class MainActivity : ComponentActivity() {
     /** El link con el que se abrió la app, hasta que se conteste. */
@@ -41,13 +42,14 @@ class MainActivity : ComponentActivity() {
         val settings = Settings(getSharedPreferences("ajustes", MODE_PRIVATE))
         val profile = Profile(getSharedPreferences("perfil", MODE_PRIVATE))
         val clock = ServerClock()
-        val api = ServerApi(BuildConfig.SERVER_URL, clock)
+        val gate = OnlineGate()
+        val api = ServerApi(BuildConfig.SERVER_URL, clock, gate::refuse)
         val feed = FirestoreFeed.create(this)
         val presence = RealtimePresence.create(this)
         val session = Session(FirebaseIdentity.create(this), api, getSharedPreferences("cuenta", MODE_PRIVATE))
         setContent {
             GameTheme(settings.isTextLarge) {
-                App(settings, profile, session, api, api, api, api, feed, presence, clock, link) { link = null }
+                App(settings, profile, session, api, api, api, api, feed, presence, clock, gate, link) { link = null }
             }
         }
     }

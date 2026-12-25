@@ -6,8 +6,11 @@ import com.auth0.jwk.SigningKeyNotFoundException
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.request
@@ -30,6 +33,10 @@ import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.PlayerLook
+import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.LobbyAction
+import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.FriendLink
@@ -73,14 +80,21 @@ class ApiTest {
     ): String = JWT.create().withKeyId("k1").withSubject(uid).withAudience(project).withIssuer(issuer).withExpiresAt(expires)
         .sign(Algorithm.RSA256(null, key.private as RSAPrivateKey))
 
-    private fun server(test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys)) }
+    /** La app, con la versión que se le pida. */
+    private lateinit var app: HttpClient
+    private fun ApplicationTestBuilder.useApp(version: Int?) {
+        app = createClient { defaultRequest { version?.let { header(GameState.VERSION_HEADER, it) } } }
+    }
+
+    private fun server(protocol: Int = GameState.RULES_VERSION, test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
+        useApp(protocol)
+        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol) }
         games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
         test()
     }
 
     private suspend fun ApplicationTestBuilder.send(token: String?, body: String, game: String = "g") =
-        client.post("/games/$game/commands") {
+        app.post("/games/$game/commands") {
             token?.let(::bearerAuth)
             contentType(ContentType.Application.Json)
             setBody(body)
@@ -97,21 +111,21 @@ class ApiTest {
 
     @Test
     fun `los links de amistad y de sala piden cuenta y no muestran uid`() = server {
-        assertEquals(HttpStatusCode.Unauthorized, client.post("/friend-links").status)
-        assertEquals(HttpStatusCode.Forbidden, client.post("/friend-links") { bearerAuth(token("sin-nombre")) }.status)
+        assertEquals(HttpStatusCode.Unauthorized, app.post("/friend-links").status)
+        assertEquals(HttpStatusCode.Forbidden, app.post("/friend-links") { bearerAuth(token("sin-nombre")) }.status)
         accounts.rename("ana", "Ana_1")
         accounts.rename("beto", "Beto_1")
-        val link = Json.decodeFromString<FriendLink>(client.post("/friend-links") { bearerAuth(token("ana")) }.bodyAsText())
-        assertEquals(HttpStatusCode.NotFound, client.get("/friend-links/inventado") { bearerAuth(token("beto")) }.status)
-        assertEquals("""{"username":"Ana_1"}""", client.get("/friend-links/${link.id}") { bearerAuth(token("beto")) }.bodyAsText())
-        assertEquals("""{"result":"FRIENDS"}""", client.post("/friend-links/${link.id}") { bearerAuth(token("beto")) }.bodyAsText())
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/lobbies/inventada").status)
-        assertEquals(HttpStatusCode.NotFound, client.get("/lobbies/inventada") { bearerAuth(token("beto")) }.status)
+        val link = Json.decodeFromString<FriendLink>(app.post("/friend-links") { bearerAuth(token("ana")) }.bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, app.get("/friend-links/inventado") { bearerAuth(token("beto")) }.status)
+        assertEquals("""{"username":"Ana_1"}""", app.get("/friend-links/${link.id}") { bearerAuth(token("beto")) }.bodyAsText())
+        assertEquals("""{"result":"FRIENDS"}""", app.post("/friend-links/${link.id}") { bearerAuth(token("beto")) }.bodyAsText())
+        assertEquals(HttpStatusCode.Unauthorized, app.get("/lobbies/inventada").status)
+        assertEquals(HttpStatusCode.NotFound, app.get("/lobbies/inventada") { bearerAuth(token("beto")) }.status)
     }
 
     @Test
     fun `abandonar es de quien juega, y una sola vez`() = server {
-        suspend fun abandon(uid: String?) = client.post("/games/g/abandon") { uid?.let { bearerAuth(token(it)) } }.status
+        suspend fun abandon(uid: String?) = app.post("/games/g/abandon") { uid?.let { bearerAuth(token(it)) } }.status
         assertEquals(HttpStatusCode.Unauthorized, abandon(null))
         assertEquals(HttpStatusCode.NotFound, abandon("intruso"))
         assertEquals(HttpStatusCode.OK, abandon("ana"))
@@ -121,16 +135,16 @@ class ApiTest {
     @Test
     fun `las rutas internas son solo para la cuenta de las tareas`() = server {
         for (path in listOf("/internal/sweep", "/internal/games/g/expire", "/internal/games/no-existe/expire")) {
-            assertEquals(HttpStatusCode.NoContent, client.post(path) { bearerAuth(taskToken()) }.status, path)
+            assertEquals(HttpStatusCode.NoContent, app.post(path) { bearerAuth(taskToken()) }.status, path)
             val bad = listOf(
                 token("ana"), taskToken(email = "otra@p.iam.gserviceaccount.com"), taskToken(audience = "https://otro.example"),
                 taskToken(issuer = "https://example.com"), taskToken(key = newKey()),
             )
-            for (wrong in bad) assertEquals(HttpStatusCode.Unauthorized, client.post(path) { bearerAuth(wrong) }.status, path)
-            assertEquals(HttpStatusCode.Unauthorized, client.post(path).status, path)
+            for (wrong in bad) assertEquals(HttpStatusCode.Unauthorized, app.post(path) { bearerAuth(wrong) }.status, path)
+            assertEquals(HttpStatusCode.Unauthorized, app.post(path).status, path)
         }
         // Y la de las tareas no sirve para jugar.
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/me") { bearerAuth(taskToken()) }.status)
+        assertEquals(HttpStatusCode.Unauthorized, app.get("/me") { bearerAuth(taskToken()) }.status)
     }
 
     @Test
@@ -145,7 +159,7 @@ class ApiTest {
 
     @Test
     fun `la salud se consulta sin token`() = server {
-        assertEquals(HttpStatusCode.OK, client.get("/salud").status)
+        assertEquals(HttpStatusCode.OK, app.get("/salud").status)
     }
 
     @Test
@@ -185,7 +199,7 @@ class ApiTest {
         for (body in bad) assertEquals(HttpStatusCode.BadRequest, send(token("ana"), body).status, body)
     }
 
-    private suspend fun ApplicationTestBuilder.rename(uid: String?, name: String) = client.put("/me/username") {
+    private suspend fun ApplicationTestBuilder.rename(uid: String?, name: String) = app.put("/me/username") {
         uid?.let { bearerAuth(token(it)) }
         contentType(ContentType.Application.Json)
         setBody("""{"username":"$name"}""")
@@ -193,8 +207,8 @@ class ApiTest {
 
     @Test
     fun `el nombre de usuario se elige, no se repite y se puede cambiar`() = server {
-        suspend fun me(uid: String) = client.get("/me") { bearerAuth(token(uid)) }.bodyAsText()
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/me").status)
+        suspend fun me(uid: String) = app.get("/me") { bearerAuth(token(uid)) }.bodyAsText()
+        assertEquals(HttpStatusCode.Unauthorized, app.get("/me").status)
         assertEquals(HttpStatusCode.Unauthorized, rename(null, "ana"))
         assertEquals("""{"username":null}""", me("1"))
         assertEquals(HttpStatusCode.BadRequest, rename("1", "no vale"))
@@ -209,7 +223,7 @@ class ApiTest {
 
     @Test
     fun `el progreso es el propio, pide cuenta y no acepta cualquier cosa`() = server {
-        suspend fun sync(uid: String?, body: String) = client.post("/me/progress") {
+        suspend fun sync(uid: String?, body: String) = app.post("/me/progress") {
             uid?.let { bearerAuth(token(it)) }
             contentType(ContentType.Application.Json)
             setBody(body)
@@ -225,28 +239,66 @@ class ApiTest {
     }
 
     @Test
+    fun `O15 con la version anterior se termina lo empezado y no se empieza nada`() = server(protocol = 3) {
+        accounts.rename("ana", "Ana_1")
+        accounts.rename("beto", "Beto_1")
+        suspend fun post(path: String, body: String) = app.post(path) {
+            bearerAuth(token("ana"))
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        val new = Json.encodeToString(NewLobby(2, GameConfig(), PlayerLook(1, "SHEEP")))
+        fun action(action: LobbyAction) = Json.encodeToString<LobbyAction>(action)
+        val lobby = Json.decodeFromString<LobbyResponse>(post("/lobbies", new).bodyAsText()).id!!
+        val (uid, play) = first()
+
+        useApp(2)
+        assertEquals(HttpStatusCode.UpgradeRequired, post("/lobbies", new).status)
+        assertEquals(HttpStatusCode.UpgradeRequired, post("/games/g/rematch", "").status)
+        for (action in listOf(LobbyAction.Join(PlayerLook(1, "SHEEP")), LobbyAction.Start, LobbyAction.AddBot("Yorch"))) {
+            assertEquals(HttpStatusCode.UpgradeRequired, post("/lobbies/$lobby/actions", action(action)).status)
+        }
+        assertEquals(HttpStatusCode.OK, app.get("/friends") { bearerAuth(token("ana")) }.status)
+        assertEquals(HttpStatusCode.OK, send(token(uid), play).status)
+        assertEquals(HttpStatusCode.OK, post("/lobbies/$lobby/actions", action(LobbyAction.Leave)).status)
+        assertEquals(HttpStatusCode.OK, post("/games/g/abandon", "").status)
+    }
+
+    @Test
+    fun `O15 con una version mas vieja, o que no se dice, solo se puede eliminar la cuenta`() = server(protocol = 3) {
+        for (version in listOf(1, null)) {
+            useApp(version)
+            for (path in listOf("/me", "/friends")) assertEquals(HttpStatusCode.UpgradeRequired, app.get(path) { bearerAuth(token("ana")) }.status, path)
+            assertEquals(HttpStatusCode.UpgradeRequired, send(token("ana"), "{}").status)
+            assertEquals(HttpStatusCode.OK, app.get("/salud").status)
+            assertEquals(HttpStatusCode.NoContent, app.post("/internal/sweep") { bearerAuth(taskToken()) }.status)
+            assertEquals(HttpStatusCode.NoContent, app.delete("/me") { bearerAuth(token("ana")) }.status)
+        }
+    }
+
+    @Test
     fun `O31 cada uno elimina solo su cuenta`() = server {
-        assertEquals(HttpStatusCode.Unauthorized, client.delete("/me").status)
+        assertEquals(HttpStatusCode.Unauthorized, app.delete("/me").status)
         rename("ana", "ana_1")
         rename("beto", "beto_1")
-        assertEquals(HttpStatusCode.NoContent, client.delete("/me") { bearerAuth(token("ana")) }.status)
+        assertEquals(HttpStatusCode.NoContent, app.delete("/me") { bearerAuth(token("ana")) }.status)
         assertEquals(listOf("ana"), deleted)
         assertEquals("beto_1", accounts.find("beto").username)
-        assertEquals(HttpStatusCode.NotFound, client.post("/games/g/abandon") { bearerAuth(token("ana")) }.status)
+        assertEquals(HttpStatusCode.NotFound, app.post("/games/g/abandon") { bearerAuth(token("ana")) }.status)
         // El nombre queda libre.
         assertEquals(HttpStatusCode.OK, rename("caro", "Ana_1"))
     }
 
     @Test
     fun `los amigos se piden y se aceptan por la red, y hace falta tener nombre`() = server {
-        suspend fun call(uid: String, method: HttpMethod, path: String, body: String? = null) = client.request(path) {
+        suspend fun call(uid: String, method: HttpMethod, path: String, body: String? = null) = app.request(path) {
             this.method = method
             bearerAuth(token(uid))
             contentType(ContentType.Application.Json)
             body?.let(::setBody)
         }
         rename("1", "ana")
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/friends").status)
+        assertEquals(HttpStatusCode.Unauthorized, app.get("/friends").status)
         assertEquals(HttpStatusCode.Forbidden, call("2", HttpMethod.Post, "/friends", """{"username":"ana"}""").status)
         rename("2", "beto")
         assertEquals("""{"result":"SENT"}""", call("2", HttpMethod.Post, "/friends", """{"username":"ANA"}""").bodyAsText())
@@ -260,7 +312,7 @@ class ApiTest {
 
     @Test
     fun `una sala se crea y se usa por la red, y lo que no tiene sentido se rechaza`() = server {
-        suspend fun call(uid: String, path: String, body: String) = client.post(path) {
+        suspend fun call(uid: String, path: String, body: String) = app.post(path) {
             bearerAuth(token(uid))
             contentType(ContentType.Application.Json)
             setBody(body)
@@ -279,7 +331,7 @@ class ApiTest {
         assertEquals("""{"result":"OK","id":"${created.id}"}""", call("1", actions, """{"type":"addBot","name":"Yorch"}""").bodyAsText())
         assertEquals("""{"result":"NOT_READY","id":null}""", call("1", actions, """{"type":"start"}""").bodyAsText())
         assertEquals("""{"result":"CLOSED","id":null}""", call("1", "/lobbies/a%2Fb/actions", """{"type":"start"}""").bodyAsText())
-        assertEquals(HttpStatusCode.Unauthorized, client.post(actions).status)
+        assertEquals(HttpStatusCode.Unauthorized, app.post(actions).status)
     }
 
     @Test

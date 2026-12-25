@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ovejasyladrillos.app.version.explain
 
 /** Con qué cuenta se juega. Queda guardado, así la app abre igual sin internet. */
 class Session(private val identity: Identity?, private val api: AccountApi, private val store: SharedPreferences) {
@@ -117,7 +118,7 @@ class Session(private val identity: Identity?, private val api: AccountApi, priv
             throw e
         } catch (e: Exception) {
             Log.w("Cuenta", message, e)
-            problem = message
+            problem = e.explain(message)
         } finally {
             isBusy = false
         }

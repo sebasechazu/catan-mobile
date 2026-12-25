@@ -17,6 +17,7 @@ import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PlayerLook
 
 class LobbiesTest {
     private fun lobby(id: String, you: Int?, expiresAt: Long = 100, hasStarted: Boolean = false) =
@@ -53,6 +54,15 @@ class LobbiesTest {
         assertNull(lobbies.current)
         // La que ya había empezado antes de mirar no avisa.
         assertNull(lobbies(old).apply { listen("ana") }.started)
+    }
+
+    @Test
+    fun `O15 con la app vieja no se empieza nada, pero se puede salir`() = runBlocking {
+        val lobbies = Lobbies(api, { flowOf(emptyList()) }, { 50 }, canStart = { false }) { "token" }
+        assertFalse(lobbies.create(NewLobby(2, GameConfig(), PlayerLook(0, "SHEEP"))))
+        assertFalse(lobbies.rematch("a"))
+        assertFalse(lobbies.act(lobby("a", 1), LobbyAction.Start))
+        assertTrue(lobbies.act(lobby("a", 1), LobbyAction.Leave))
     }
 
     @Test

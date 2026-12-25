@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ovejasyladrillos.app.version.explain
 import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
@@ -111,7 +112,7 @@ class Friends(private val api: FriendsApi, private val token: suspend () -> Stri
             throw e
         } catch (e: Exception) {
             Log.w("Amigos", "No se pudo", e)
-            message = "No se pudo conectar. Fijate si tenés internet."
+            message = e.explain("No se pudo conectar. Fijate si tenés internet.")
         } finally {
             isBusy = false
         }

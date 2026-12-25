@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
@@ -35,6 +36,8 @@ data class Lobby(
     val expiresAt: Long,
     val hasStarted: Boolean = false,
     val rematchOf: String? = null,
+    /** Con qué versión de las reglas se armó. Falta en las guardadas antes de que se controlara. */
+    val protocol: Int = 1,
 ) {
     val isFull: Boolean get() = members.size + bots.size >= playerCount
 
@@ -83,6 +86,7 @@ class LobbyService(
     private val games: GameService,
     private val presence: PresenceStore = NoPresence,
     private val clock: Clock = Clock.systemUTC(),
+    private val protocol: Int = GameState.RULES_VERSION,
 ) {
     private val log = LoggerFactory.getLogger(LobbyService::class.java)
 
@@ -91,7 +95,7 @@ class LobbyService(
         val name = accounts.find(uid).username ?: return null
         // Es también lo que lleva el link: no se tiene que poder adivinar.
         val id = secretId()
-        val lobby = Lobby(id, new.config, new.playerCount, listOf(Member(uid, name, new.look)), expiresAt = clock.millis() + LIFE.toMillis())
+        val lobby = Lobby(id, new.config, new.playerCount, listOf(Member(uid, name, new.look)), expiresAt = clock.millis() + LIFE.toMillis(), protocol = protocol)
         store.transact(id) { existing ->
             check(existing == null) { "La sala $id ya existe" }
             Unit to change(null, lobby)
@@ -104,7 +108,7 @@ class LobbyService(
     suspend fun find(id: String, uid: String): LobbyView? {
         val lobby = store.transact(id) { it to null } ?: return null
         val isInside = lobby.members.any { it.uid == uid }
-        return if (isInside || !lobby.hasStarted && lobby.expiresAt > clock.millis()) lobby.viewFor(uid) else null
+        return if (isInside || !lobby.hasStarted && !lobby.isOver()) lobby.viewFor(uid) else null
     }
 
     /** Devuelve null si [uid] todavía no tiene nombre. */
@@ -128,7 +132,7 @@ class LobbyService(
                     action is LobbyAction.Leave && canLeave -> LobbyResult.OK to change(lobby, lobby.without(uid))
                     else -> LobbyResult.CLOSED to null
                 }
-                lobby.expiresAt <= clock.millis() -> LobbyResult.CLOSED to change(lobby, null)
+                lobby.isOver() -> LobbyResult.CLOSED to change(lobby, null)
                 else -> decide(lobby, uid, action, name, guest, people)
             }
         }
@@ -152,11 +156,11 @@ class LobbyService(
         val result = commit(id) { lobby ->
             when {
                 wasPlayed || lobby?.hasStarted == true -> LobbyResult.CLOSED to null
-                lobby == null || lobby.expiresAt <= clock.millis() -> LobbyResult.OK to change(
+                lobby == null || lobby.isOver() -> LobbyResult.OK to change(
                     lobby,
                     Lobby(
                         id, game.state.config, game.state.players.size, listOf(Member(uid, name, look)), bots.map { it.value },
-                        invited = names - uid, expiresAt = clock.millis() + LIFE.toMillis(), rematchOf = gameId,
+                        invited = names - uid, expiresAt = clock.millis() + LIFE.toMillis(), rematchOf = gameId, protocol = protocol,
                     ),
                 )
                 else -> decide(lobby, uid, LobbyAction.Join(look), name, guest = null, people = null)
@@ -289,6 +293,9 @@ class LobbyService(
                 else yes(lobby.copy(hasStarted = true, invited = emptyMap()))
         }
     }
+
+    /** Si venció, o si quedó de antes de cambiar las reglas: adentro puede haber alguien con la app vieja. */
+    private fun Lobby.isOver() = expiresAt <= clock.millis() || protocol != this@LobbyService.protocol
 
     private fun Lobby.freeColor(wanted: Int): Int {
         val taken = members.map { it.look.color }
