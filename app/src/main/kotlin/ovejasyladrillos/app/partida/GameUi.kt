@@ -73,6 +73,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -82,21 +85,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import ovejasyladrillos.app.FitText
+import ovejasyladrillos.app.Nunito
 import ovejasyladrillos.app.PixelifySans
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.perfil.Avatar
-import ovejasyladrillos.core.LobbySeat
-import ovejasyladrillos.app.tablero.tableSeats
+import ovejasyladrillos.app.perfil.humanAvatar
 import ovejasyladrillos.app.reglamento.RulesButton
 import ovejasyladrillos.app.tablero.GLOW
-import ovejasyladrillos.app.perfil.humanAvatar
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.app.tablero.calmFrames
 import ovejasyladrillos.app.tablero.glowAlpha
 import ovejasyladrillos.app.tablero.playerSymbol
 import ovejasyladrillos.app.tablero.symbolColor
+import ovejasyladrillos.app.tablero.tableSeats
 import ovejasyladrillos.app.tutorial.pointed
 import ovejasyladrillos.core.DevCard
+import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.Resource
 import ovejasyladrillos.core.ResourceCounts
 
@@ -499,6 +503,16 @@ internal fun SpeechBubble(text: String, modifier: Modifier = Modifier) = Text(
     color = Ui.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp,
 )
 
+private val NUMBERS = Regex("""\+?\d+(\.\d+)*""")
+
+/** Los números con la letra común: en la pixelada, el 5 parece una S. */
+private fun readableNumbers(title: String): AnnotatedString = buildAnnotatedString {
+    append(title)
+    for (number in NUMBERS.findAll(title)) {
+        addStyle(SpanStyle(fontFamily = Nunito, fontWeight = FontWeight.Black), number.range.first, number.range.last + 1)
+    }
+}
+
 /** Ventana sobre el tablero. Sin [onDismiss] hay que contestarla para seguir. */
 @Composable
 internal fun GameDialog(
@@ -536,7 +550,7 @@ internal fun GameDialog(
                         Spacer(Modifier.weight(1f))
                     } else {
                         Text(
-                            title, Modifier.weight(1f).padding(end = 12.dp),
+                            readableNumbers(title), Modifier.weight(1f).padding(end = 12.dp),
                             color = Color.White, fontFamily = PixelifySans, fontWeight = FontWeight.Bold, fontSize = 24.sp, maxLines = 1,
                         )
                     }

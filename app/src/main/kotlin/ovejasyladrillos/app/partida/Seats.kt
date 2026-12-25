@@ -62,6 +62,7 @@ import ovejasyladrillos.app.R
 import ovejasyladrillos.app.tablero.PLAYER_COLORS
 import ovejasyladrillos.app.tablero.tableSeats
 import ovejasyladrillos.core.PlayerGameView
+import ovejasyladrillos.core.Username
 
 /** Los lugares de quienes no tienen la partida abierta. */
 internal val LocalAway = compositionLocalOf { emptySet<Int>() }
@@ -206,7 +207,8 @@ private fun PlayerSeat(view: PlayerGameView, player: Int, cards: Int, award: Awa
             horizontalAlignment = if (corner.isStart) Alignment.Start else Alignment.End,
         ) {
             Text(
-                name, Modifier.widthIn(max = 84.dp),
+                // Entero no entra.
+                if (name == Username.DELETED) "Eliminado" else name, Modifier.widthIn(max = 84.dp),
                 color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 16.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )

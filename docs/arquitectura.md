@@ -76,7 +76,7 @@ Cada partida guarda sus plazos (`GameClock`): el del turno, que se frena mientra
 
 A la app le llegan con la hora del servidor. Cada respuesta trae `X-Hora`, y con eso la app calcula cuánto se corre el reloj del celular.
 
-En Cloud Run hacen falta una cola de Cloud Tasks, una tarea de Cloud Scheduler por minuto que llame a `POST /internal/sweep`, una cuenta de servicio para las dos y estas variables: `TASKS_QUEUE` (nombre completo de la cola), `TASKS_ACCOUNT` (la cuenta) y `SERVICE_URL`. Sin ellas el servidor no arranca ahí. **Todavía no están creadas.** El barrido (`Sweep`) da la señal de vida, cierra los turnos que se perdieron y cierra las salas de más de 24 horas sin empezar, en ese orden. **Todavía no borra los eventos de las partidas viejas.**
+En Cloud Run hacen falta una cola de Cloud Tasks, una tarea de Cloud Scheduler por minuto que llame a `POST /internal/sweep`, una cuenta de servicio para las dos y estas variables: `TASKS_QUEUE` (nombre completo de la cola), `TASKS_ACCOUNT` (la cuenta) y `SERVICE_URL`. Sin ellas el servidor no arranca ahí. Están creadas: la cola `relojes`, la tarea `barrido` y la cuenta `tareas` ([cómo se armó](#la-nube)). El barrido (`Sweep`) da la señal de vida, cierra los turnos que se perdieron y cierra las salas de más de 24 horas sin empezar, en ese orden. **Todavía no borra los eventos de las partidas viejas.**
 
 ## Revancha
 `POST /games/{id}/rematch` abre una sala con las mismas reglas, los mismos rivales de la compu y los demás invitados. Su identificador sale del de la partida terminada, así que si dos la piden a la vez se encuentran en la misma. Se puede pedir aunque los otros ya hayan salido, y una revancha que ya empezó no se vuelve a abrir.
@@ -87,7 +87,7 @@ En Cloud Run hacen falta una cola de Cloud Tasks, una tarea de Cloud Scheduler p
 ## Eliminar la cuenta
 `DELETE /me` borra el nombre, los amigos y links, las salas e invitaciones, lo que veía de cada partida, su progreso y su usuario de Firebase. En las partidas abiertas la sigue la compu, y en todas figura como "Jugador eliminado". Si se corta en el medio, pedirlo de nuevo sigue con lo que falte (`AccountDeletion`).
 
-- La cuenta de servicio de Cloud Run necesita permiso para borrar usuarios de Firebase Authentication. **Todavía no está comprobado.**
+- La cuenta de servicio de Cloud Run tiene permiso para borrar usuarios de Firebase Authentication, y ningún otro sobre las cuentas (rol propio `borrarUsuarios`). Comprobado el 2026-12-25 borrando una cuenta de verdad.
 - En los eventos ya enviados a los demás jugadores (`games/{id}/views/{uid}/events`) queda el nombre que tenía. La app no los vuelve a mostrar.
 
 ## Links
@@ -98,7 +98,20 @@ Sin la app, esas direcciones muestran `hosting/public/invitacion.html`. Que el l
 `adb shell am start -a android.intent.action.VIEW -d https://ovejas-y-ladrillos.web.app/sala/ID -p com.ovejasyladrillos.prueba`
 
 ## Presencia en la nube
-**La base Realtime Database todavía no está creada.** Antes de publicar el servidor hay que crearla en `us-central1`, publicar `database.rules.json`, darle permiso sobre ella a la cuenta del servidor y pasarle la dirección en `DATABASE_URL`: sin eso no arranca en Cloud Run.
+La base Realtime Database está en `us-central1`, con `database.rules.json` publicado. El servidor recibe la dirección en `DATABASE_URL`: sin eso no arranca en Cloud Run.
+
+## La nube
+Creada el 2026-12-24 en `us-central1`:
+- **Cola `relojes`** (Cloud Tasks): hasta 5 envíos por segundo, 5 a la vez y 5 intentos.
+- **Tarea `barrido`** (Cloud Scheduler): una vez por minuto. Se frena con `gcloud scheduler jobs pause barrido --location us-central1`.
+- **Cuenta `tareas`**: con ella llaman la cola y la tarea. No tiene permisos sobre el proyecto.
+- **Cuenta `servidor`**: puede usar Firestore y Realtime Database, crear tareas en la cola en nombre de `tareas` y borrar usuarios.
+
+Para publicar el servidor, con las variables que ya tiene:
+1. `./gradlew :server:clean :server:installDist`
+2. `gcloud run deploy servidor --source server --region us-central1 --build-service-account projects/ovejas-y-ladrillos/serviceAccounts/compilar@ovejas-y-ladrillos.iam.gserviceaccount.com`
+
+Las reglas de las dos bases van aparte: `firebase deploy --only firestore,database`.
 
 ## Reemplazo y abandono
 El motor cuenta los turnos propios vencidos seguidos (`PlayerState.missedTurns`) y, al tercero o si alguien abandona (`POST /games/{id}/abandon`), marca su lugar con `isReplaced`. Desde ahí lo juega la compu con sus mismas cartas. La persona sigue recibiendo la partida con `spectatorViewFrom`: sin manos, cartas de desarrollo ni ofertas, y con los eventos filtrados como para alguien de afuera. Cuando toca salir, la sala deja de mostrársela y puede entrar en otra.
@@ -109,7 +122,7 @@ Si ya no queda ninguna persona jugando, la partida se cierra (`OnlineGame.isClos
 Sin tocar la nube, con cuentas inventadas (una por modelo de celular):
 
 1. `./gradlew :server:installDist` y después `firebase emulators:exec --only auth,firestore,database "env FIREBASE_PROJECT=ovejas-y-ladrillos server/build/install/server/bin/server"`.
-2. `./gradlew :app:assembleDebug -Pemuladores=true` e instalar ese APK. Es una app aparte, **Ovejas prueba** (`com.ovejasyladrillos.prueba`), que convive con la publicada y no necesita `google-services.json`.
+2. `./gradlew :app:assembleDebug -Pemuladores=true` e instalar ese APK. Es una app aparte, **Ovejas prueba** (`com.ovejasyladrillos.prueba`), que convive con la publicada y no necesita `google-services.json`. Con `-Pprueba=true` en lugar de `-Pemuladores=true`, la misma app usa el servidor y las cuentas de internet: ahí sí hace falta `google-services.json`, y está registrada en Firebase con la clave de depuración de esta computadora.
 3. Por cada celular, `adb reverse` de los puertos 8080 (servidor), 9099 (cuentas), 8085 (Firestore) y 9000 (presencia), para que su `localhost` sea la computadora.
 
 En la computadora, el despertador y el barrido corren dentro del servidor. Con `SEGUNDOS_POR_TURNO=40` los turnos vencen enseguida.

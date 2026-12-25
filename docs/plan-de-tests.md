@@ -229,7 +229,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 
 ### Relojes y desconexión
 
-- [ ] **O07. El turno vence aunque la app esté cerrada.** (RF-04, RF-05, RF-08) *En vivo, probado en `GameClockTest` y con un celular con la app cerrada, contra la computadora. Faltan Cloud Tasks de verdad y las 24 horas.*
+- [ ] **O07. El turno vence aunque la app esté cerrada.** (RF-04, RF-05, RF-08) *En vivo, probado en `GameClockTest` y con un celular con la app cerrada, contra la computadora. Con Cloud Tasks de verdad venció una partida de prueba, sin nadie conectado. Faltan las 24 horas.*
     - **Éxito:** Quien juega antes del plazo no pierde nada: 5 minutos en vivo y 24 horas por turnos.
     - **Fallo:** Al vencer pasa lo de M40, aunque nadie tenga la app abierta.
 - [x] **O08. Una jugada justo al vencer no rompe la partida.** (RF-08) *En `GameClockTest`.*
@@ -337,7 +337,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A07. Amigos, perfil y chat funcionan entre dos celulares.** (RF-31, RF-32, RF-35)
     - **Éxito:** Agregar por usuario y por link, y mandar texto, frases y emojis. Sin la app instalada, el link abre la página web.
     - **Fallo:** Si los dos eligen el mismo color, el segundo recibe otro libre. Un usuario que no existe no se agrega, y se avisa. Un mensaje que no salió no aparece como enviado.
-- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27) *La revancha está probada contra la compu y online (`LobbyServiceTest`).*
+- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27) *La revancha está probada contra la compu y online (`LobbyServiceTest`). El 2026-12-25 se jugó una de 3 con el servidor de internet hasta el final, entre un celular y un emulador: final, 75 XP y revancha bien.*
     - **Éxito:** Primero las partidas que te toca jugar, el resumen al entrar, los datos curiosos y la revancha. En online, la revancha abre un lobby con la misma configuración e invita a los mismos jugadores.
     - **Fallo:** Sin partidas abiertas, igual se puede crear una o jugar rápido contra la compu.
 - [x] **A09. La app se actualiza sin perder datos.** (RF-41, RF-42)
