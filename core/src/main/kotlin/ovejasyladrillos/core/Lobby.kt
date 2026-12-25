@@ -36,6 +36,8 @@ public data class LobbyView(
     val rematchOf: String? = null,
     /** Si la partida está en pausa. Se guarda aparte de la sala, y la app lo junta. */
     val paused: PausedGame? = null,
+    /** Con 24 horas por turno, en lugar de en vivo. */
+    val isByTurns: Boolean = false,
 ) {
     public val isHost: Boolean
         get() = you == 0
@@ -49,7 +51,7 @@ public data class LobbyView(
 }
 
 @Serializable
-public data class NewLobby(val playerCount: Int, val config: GameConfig, val look: PlayerLook)
+public data class NewLobby(val playerCount: Int, val config: GameConfig, val look: PlayerLook, val isByTurns: Boolean = false)
 
 /** Lo que se puede hacer en una sala. */
 @Serializable

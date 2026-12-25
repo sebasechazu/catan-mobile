@@ -37,5 +37,6 @@ class ServerClockTest {
     @Test
     fun `el reloj se escribe en minutos y segundos`() {
         assertEquals(listOf("5:00", "1:05", "0:01", "0:00", "0:00"), listOf(300_000L, 64_001L, 1L, 0L, -5_000L).map(::clockText))
+        assertEquals(listOf("24 h", "17 h 20 min", "1 h", "59:59"), listOf(86_400_000L, 62_340_001L, 3_600_000L, 3_599_000L).map(::clockText))
     }
 }

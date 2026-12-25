@@ -83,6 +83,10 @@ internal fun GameConfig.describe(): String = listOfNotNull(
     "Sin ladrón al principio".takeIf { delayedRobber },
 ).joinToString(" · ")
 
+/** Cuánto tiempo hay por turno. */
+internal val LobbyView.pace: String
+    get() = if (isByTurns) "Por turnos (24 h)" else "En vivo (5 min)"
+
 /** Redondea para arriba. Nunca pasa de 24 h, aunque el reloj del celular atrase. */
 internal fun closingText(left: Long): String {
     val minutes = ((left + 59_999) / 60_000).coerceIn(1, 24 * 60)
@@ -111,12 +115,13 @@ internal fun LobbyScreen(lobby: LobbyView, lobbies: Lobbies, friends: Friends?, 
     }
     val me = lobby.seats[lobby.you!!].name
     val others = remember(lobby.seats) { lobby.seats.filter { !it.isBot && it.name != me }.map { it.name } }
-    val away = presence.away(lobby.id, me, others, clock)
+    // Por turnos se empieza aunque falte alguno.
+    val away = presence.away(lobby.id, me, others, clock).takeUnless { lobby.isByTurns }.orEmpty()
     val isAlone = lobby.seats.count { !it.isBot } == 1
     LaunchedEffect(Unit) { lobbies.clearProblem() }
     Column(Modifier.fillMaxSize().background(Ui.Bar)) {
         ScreenBar("Sala", "Salir de la sala", { asking = Asking.LEAVE }) {
-            Text("${lobby.config.describe()} · $closing", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${lobby.pace} · ${lobby.config.describe()} · $closing", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(
             Modifier
@@ -308,6 +313,7 @@ internal fun InvitationDialog(lobby: LobbyView, lobbies: Lobbies, onAnswer: (Lob
             Image(painterResource(host.image), null, Modifier.size(64.dp).clip(CircleShape))
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Body(if (lobby.playerCount == 2) "Duelo en la isla, de a dos" else "Partida de ${lobby.playerCount} jugadores")
+                Text(lobby.pace, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Text(lobby.config.describe(), color = Ui.Faded, fontSize = 14.sp)
                 val problem = lobbies.problem ?: "Ya se llenó. Si alguien sale, vas a poder entrar.".takeIf { lobby.isFull }
                 if (problem != null) Text(problem, color = Ui.Accent, fontSize = 14.sp, textAlign = TextAlign.Start)

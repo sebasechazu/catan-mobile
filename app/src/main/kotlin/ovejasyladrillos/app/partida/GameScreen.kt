@@ -444,7 +444,7 @@ fun GameScreen(
                 shownStep is LessonStep.Read -> "Leé y tocá “Seguir”"
                 else -> prompt(view, names, building, chosen)
             }
-            TopBar(match, text, isRolling, cameraState, onSettings, onPause = if (online == null || isWatching || view.winner != null) null else ({ panel = Panel.Pause })) { panel = Panel.Leave }
+            TopBar(match, text, isRolling, cameraState, onSettings, onPause = if (online == null || online.isByTurns || isWatching || view.winner != null) null else ({ panel = Panel.Pause })) { panel = Panel.Leave }
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 InteractiveBoard(
                     board = view.board,

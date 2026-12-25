@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ovejasyladrillos.app.PixelifySans
@@ -76,7 +77,8 @@ fun NewGameScreen(
     onProfile: () -> Unit,
     onFriends: () -> Unit,
     requests: Int,
-    onInvite: (players: Int, GameConfig) -> Unit,
+    /** Falta si todavía no entró con su cuenta. */
+    onInvite: ((players: Int, GameConfig, isByTurns: Boolean) -> Unit)?,
     /** Vuelve a la partida online, si hay una. */
     onOnline: (() -> Unit)?,
     /** Las partidas online en pausa. */
@@ -97,6 +99,7 @@ fun NewGameScreen(
     var confirming by remember { mutableStateOf(false) }
     var showsPaused by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
+    var choosingPace by remember { mutableStateOf(false) }
     val rivals = seats.take(players - 1)
     val start = { onStart(config, rivals.filterNotNull()) }
 
@@ -181,7 +184,7 @@ fun NewGameScreen(
                     }
                     // Con amigos los lugares se ocupan en la sala.
                     MainButton(
-                        if (onOnline != null) "Partida online" else if (isInviting) "Creando…" else "Con amigos", onOnline ?: { onInvite(players, config) },
+                        if (onOnline != null) "Partida online" else if (isInviting) "Creando…" else "Con amigos", onOnline ?: { if (onInvite == null) onFriends() else choosingPace = true },
                         Modifier.weight(1f), enabled = !isInviting, color = Ui.Blue, icon = R.drawable.icono_jugadores_2,
                     )
                     MainButton(
@@ -248,6 +251,18 @@ fun NewGameScreen(
         }
     }
     if (showsPaused && paused.isNotEmpty()) PausedDialog(paused, isPlaying = onOnline != null, time(), onResume) { showsPaused = false }
+    if (choosingPace && onInvite != null) {
+        fun invite(isByTurns: Boolean) {
+            choosingPace = false
+            onInvite(players, config, isByTurns)
+        }
+        GameDialog("¿Cómo la juegan?", onDismiss = { choosingPace = false }) {
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Pace("En vivo", "5 minutos por turno, con todos conectados.", R.drawable.icono_en_vivo, { invite(false) })
+                Pace("Por turnos", "24 horas por turno. Cada uno juega cuando puede, y puede durar semanas.", R.drawable.icono_por_turnos, { invite(true) })
+            }
+        }
+    }
     if (updating && update != null) {
         UpdateDialog(
             update,
@@ -315,6 +330,21 @@ private fun PlayerCountChoice(
         contentAlignment = Alignment.Center,
     ) {
         Image(painterResource(icon), null, Modifier.height(28.dp), colorFilter = ColorFilter.tint(Color.White))
+    }
+}
+
+/** Una forma de jugar con amigos. */
+@Composable
+private fun Pace(name: String, about: String, @DrawableRes icon: Int, onClick: () -> Unit) {
+    Column(
+        Modifier.width(210.dp).fillMaxHeight().clip(Ui.Shape).background(Ui.PanelLight).border(1.5.dp, Ui.Line, Ui.Shape)
+            .clickable(role = Role.Button, onClick = withClick(onClick)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(painterResource(icon), null, Modifier.size(30.dp), colorFilter = ColorFilter.tint(Ui.Accent))
+        Text(name, color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
+        Text(about, color = Color.White, fontSize = 14.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
     }
 }
 

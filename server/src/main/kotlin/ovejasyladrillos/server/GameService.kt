@@ -45,21 +45,24 @@ class GameService(
     private val alarm: Alarm = Alarm { _, _ -> },
     private val pulses: PulseStore? = null,
     private val presence: PresenceStore = NoPresence,
+    /** Los plazos de las partidas por turnos. */
+    private val slowTimes: TurnTimes = TurnTimes.BY_TURNS,
 ) {
     private val log = LoggerFactory.getLogger(GameService::class.java)
 
     /** Empieza una partida entre las personas de [people], por uid, y los rivales de la compu de [bots]. */
-    suspend fun create(gameId: String, config: GameConfig, people: Map<String, LobbySeat>, bots: List<LobbySeat>) =
-        check(createOnce(gameId, config, people, bots)) { "La partida $gameId ya existe" }
+    suspend fun create(gameId: String, config: GameConfig, people: Map<String, LobbySeat>, bots: List<LobbySeat>, isByTurns: Boolean = false) =
+        check(createOnce(gameId, config, people, bots, isByTurns)) { "La partida $gameId ya existe" }
 
     /** Lo mismo, pero si ya existe la deja como está y devuelve false. */
-    suspend fun createOnce(gameId: String, config: GameConfig, people: Map<String, LobbySeat>, bots: List<LobbySeat>): Boolean {
+    suspend fun createOnce(gameId: String, config: GameConfig, people: Map<String, LobbySeat>, bots: List<LobbySeat>, isByTurns: Boolean = false): Boolean {
         require(people.size >= 2) { "Una partida online necesita al menos 2 personas" }
         return change(gameId) { existing, moment ->
             if (existing != null) return@change Decision(false)
             val state = GameEngine.newGame(config, people.keys.toList() + bots.map { it.name }, rng)
             val botSeats = state.players.indices.filterTo(mutableSetOf()) { state.players[it].id !in people }
-            Decision(true, Progress(OnlineGame(gameId, state, people + bots.associateBy { it.name }, botSeats), moment).apply { playBots() }.toChange())
+            val game = OnlineGame(gameId, state, people + bots.associateBy { it.name }, botSeats, isByTurns = isByTurns)
+            Decision(true, Progress(game, moment).apply { playBots() }.toChange())
         }
     }
 
@@ -234,6 +237,7 @@ class GameService(
     /** Una partida que avanza una o más jugadas dentro de la misma transacción. */
     private inner class Progress(private val game: OnlineGame, private val moment: Moment) {
         private val now = moment.now
+        private val times = if (game.isByTurns) slowTimes else this@GameService.times
         var state: GameState = game.state
             private set
         private val happened = mutableListOf<Played>()
@@ -271,7 +275,7 @@ class GameService(
             val rest = pause.rest
             when (action) {
                 PauseAction.ASK -> {
-                    if (isStopped || state.phase != Phase.Turn || state.turnExpired) return PauseResult.NOT_NOW
+                    if (game.isByTurns || isStopped || state.phase != Phase.Turn || state.turnExpired) return PauseResult.NOT_NOW
                     if (seat in pause.asked) return PauseResult.ALREADY_ASKED
                     // Quien la pide está: lo acaba de hacer.
                     val voters = persons.filterTo(mutableSetOf()) { it == seat || presenceOf(it)?.isAway(now) != true }
@@ -298,7 +302,7 @@ class GameService(
                     // Quien entró hace un rato pudo haberse ido.
                     if (persons.all { it == seat || it in arrived && presenceOf(it)?.connections?.isEmpty() != true }) {
                         pause = pause.copy(rest = null)
-                        clock = clock.thaw(now, minOf(MIN_AFTER_STOP, times.turn))
+                        clock = clock.thaw(now, minOf(times.minimum, times.turn))
                     }
                 }
             }
@@ -374,9 +378,9 @@ class GameService(
             val failed = late.filter { seat -> seat !in clock.forgiven && clock.errors[seat]?.let { it >= due - ERROR_WINDOW } == true }
             // Tan tarde solo puede ser una caída, aunque no haya quedado anotada.
             if (now <= due + LATE && outages.isEmpty() && failed.isEmpty()) return false
-            val left = maxOf(outages.sumOf { it.within(start, due) }, minOf(MIN_AFTER_STOP, times.turn))
+            val left = maxOf(outages.sumOf { it.within(start, due) }, minOf(times.minimum, times.turn))
             clock = clock.copy(
-                wait = wait?.copy(endsAt = now + times.discard),
+                wait = wait?.copy(endsAt = now + times.discardAgain),
                 turnEndsAt = if (wait != null) clock.turnEndsAt else now + left,
                 compensated = clock.compensated + outages.map { it.from },
                 forgiven = clock.forgiven + failed,
@@ -390,7 +394,7 @@ class GameService(
 
         /**
          * La compu juega hasta que haya que esperar a una persona. Si una oferta también es para personas, contestan
-         * ellas primero, salvo que no tengan lo que se les pide: ahí se rechaza solo.
+         * ellas primero, salvo que no tengan lo que se les pide: ahí se rechaza solo. Por turnos no las espera.
          * La oferta [answering] la compu la contesta sin esperarlas más.
          */
         fun playBots(answering: Int? = null) {
@@ -402,9 +406,12 @@ class GameService(
                     continue
                 }
                 val offer = state.tradeOffer
-                if (offer != null && offer.id != answering && waiting.any { it !in computers }) return
+                if (!game.isByTurns && offer != null && offer.id != answering && waiting.any { it !in computers }) return
                 val command = waiting.filter { it in computers }
-                    .firstNotNullOfOrNull { Bot.nextCommand(state.viewFor(it)) } ?: return
+                    .firstNotNullOfOrNull { seat ->
+                        val view = state.viewFor(seat)
+                        if (game.isByTurns) Bot.nextCommand(view, partners = computers) else Bot.nextCommand(view)
+                    } ?: return
                 force(command)
             }
         }
@@ -448,8 +455,5 @@ class GameService(
 
         /** Cuánto antes del vencimiento cuenta que el servidor no haya podido con una jugada. */
         const val ERROR_WINDOW = 2 * 60_000L
-
-        /** Lo mínimo que le queda al turno después de una pausa, o si venció durante una caída. */
-        const val MIN_AFTER_STOP = 2 * 60_000L
     }
 }

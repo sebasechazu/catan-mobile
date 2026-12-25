@@ -38,6 +38,7 @@ data class Lobby(
     val rematchOf: String? = null,
     /** Con qué versión de las reglas se armó. Falta en las guardadas antes de que se controlara. */
     val protocol: Int = 1,
+    val isByTurns: Boolean = false,
 ) {
     val isFull: Boolean get() = members.size + bots.size >= playerCount
 
@@ -57,6 +58,7 @@ data class Lobby(
             expiresAt = expiresAt,
             hasStarted = hasStarted,
             rematchOf = rematchOf,
+            isByTurns = isByTurns,
         )
     }
 }
@@ -95,7 +97,7 @@ class LobbyService(
         val name = accounts.find(uid).username ?: return null
         // Es también lo que lleva el link: no se tiene que poder adivinar.
         val id = secretId()
-        val lobby = Lobby(id, new.config, new.playerCount, listOf(Member(uid, name, new.look)), expiresAt = clock.millis() + LIFE.toMillis(), protocol = protocol)
+        val lobby = Lobby(id, new.config, new.playerCount, listOf(Member(uid, name, new.look)), expiresAt = clock.millis() + LIFE.toMillis(), protocol = protocol, isByTurns = new.isByTurns)
         store.transact(id) { existing ->
             check(existing == null) { "La sala $id ya existe" }
             Unit to change(null, lobby)
@@ -161,6 +163,7 @@ class LobbyService(
                     Lobby(
                         id, game.state.config, game.state.players.size, listOf(Member(uid, name, look)), bots.map { it.value },
                         invited = names - uid, expiresAt = clock.millis() + LIFE.toMillis(), rematchOf = gameId, protocol = protocol,
+                        isByTurns = game.isByTurns,
                     ),
                 )
                 else -> decide(lobby, uid, LobbyAction.Join(look), name, guest = null, people = null)
@@ -237,7 +240,7 @@ class LobbyService(
             if (lobby == null || lobby.members.size >= 2) lobby to null else null to change(lobby, null)
         } ?: return false
         val seats = lobby.viewFor(lobby.members[0].uid).seats
-        games.createOnce(id, lobby.config, lobby.members.map { it.uid }.zip(seats).toMap(), seats.filter { it.isBot })
+        games.createOnce(id, lobby.config, lobby.members.map { it.uid }.zip(seats).toMap(), seats.filter { it.isBot }, lobby.isByTurns)
         return true
     }
 
@@ -294,8 +297,8 @@ class LobbyService(
             }
             LobbyAction.Start ->
                 if (!lobby.viewFor(uid).canStart) no(LobbyResult.NOT_READY)
-                // Quien empieza está: lo acaba de pedir.
-                else if (people != null && lobby.members.any { it.uid != uid && people[it.name]?.isAway(clock.millis()) != false }) no(LobbyResult.AWAY)
+                // Quien empieza está: lo acaba de pedir. Por turnos no hace falta que estén los demás.
+                else if (!lobby.isByTurns && people != null && lobby.members.any { it.uid != uid && people[it.name]?.isAway(clock.millis()) != false }) no(LobbyResult.AWAY)
                 // Los que no llegaron a entrar dejan de verla.
                 else yes(lobby.copy(hasStarted = true, invited = emptyMap()))
         }

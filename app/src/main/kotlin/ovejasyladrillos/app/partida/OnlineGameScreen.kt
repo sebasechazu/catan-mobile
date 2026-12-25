@@ -136,7 +136,8 @@ internal fun OnlineGameScreen(
     // Mira el nombre de la sala: en la vista propia es "Vos".
     val me = open.seats[open.human].name
     val others = remember(open) { open.seats.filter { !it.isBot && it.name != me }.map { it.name } }
-    val awayNames = presence.away(id, me, others, clock)
+    // Por turnos lo normal es que no estén.
+    val awayNames = presence.away(id, me, others, clock).takeUnless { open.isByTurns }.orEmpty()
     val away = open.view.players.indices.filterTo(mutableSetOf()) {
         !open.seats[it].isBot && open.seats[it].name in awayNames && !open.view.players[it].isReplaced
     }

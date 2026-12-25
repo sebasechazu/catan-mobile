@@ -41,7 +41,7 @@ Inicio / Login (Google o Invitado local)
 
 3. **Crear partida**
    - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Duelo en la isla*, el modo de a dos).
-   - Modo: **Contra compu** (siempre en el celular, sin internet), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**. Al elegir por turnos, aviso breve de que la partida puede durar semanas.
+   - Modo: **Contra compu** (siempre en el celular, sin internet), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**. Al elegir por turnos, aviso breve de que la partida puede durar semanas. En la app, los dos modos online se eligen en una ventana al tocar **Con amigos**.
    - Rivales, si es contra la compu: un lugar por cada rival que falta. Al tocarlo se elige entre **Yorch**, **Turco** y **Gushtavo**; el que ya está en otro lugar no aparece. Se puede empezar cuando están todos los lugares ocupados.
    - Tablero: **Al azar** o **Principiantes**.
    - Números: **Dados al azar** o **Mazo de dados (36)**.

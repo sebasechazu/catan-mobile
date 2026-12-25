@@ -31,6 +31,7 @@ import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
 import ovejasyladrillos.core.OnlineTable
+import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.PlayerHistory
@@ -43,7 +44,7 @@ abstract class LobbyServiceTest(
     private val accounts: AccountStore,
     private val bonds: FriendStore,
     private val store: LobbyStore,
-    games: GameStore,
+    private val games: GameStore,
     private val progress: ProgressStore, private val scores: RankingStore,
     private val seen: suspend (uid: String, lobby: String) -> LobbyView?,
     private val gameSeen: suspend (uid: String, game: String) -> PlayerGameView?,
@@ -189,6 +190,21 @@ abstract class LobbyServiceTest(
         assertEquals(LobbyResult.CLOSED, act(caro, LobbyAction.Start, lobby))
         assertEquals(LobbyResult.CLOSED, act(caro, LobbyAction.Join(look(0)), lobby))
         assertEquals(LobbyResult.CLOSED, act(beto, LobbyAction.Leave, lobby))
+    }
+
+    @Test
+    fun `O30 por turnos se empieza aunque falte alguno, y la revancha tambien es por turnos`() = test(players = 2) { _ ->
+        val lobby = service.create(uid(ana), NewLobby(2, GameConfig(), look(2), isByTurns = true))!!.id!!
+        invite(beto, lobby = lobby)
+        assertEquals(true, view(beto, lobby)!!.isByTurns)
+        act(beto, LobbyAction.Join(look(0)), lobby)
+        presence.away += beto
+        assertEquals(LobbyResult.OK, act(ana, LobbyAction.Start, lobby))
+        assertEquals(true, play.find(lobby)!!.isByTurns)
+
+        games.transact(lobby) { game -> Decision(Unit, GameChange(game!!.copy(state = game.state.copy(phase = Phase.GameOver(0))), emptyMap())) }
+        val rematch = service.rematch(lobby, uid(ana)).id!!
+        assertEquals(true, view(ana, rematch)!!.isByTurns)
     }
 
     @Test

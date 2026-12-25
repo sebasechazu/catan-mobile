@@ -233,9 +233,8 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
                 onFriends = { friendsOpen = true },
                 requests = friends?.list?.received?.size ?: 0,
                 // Sin cuenta, la pantalla de amigos ofrece entrar.
-                onInvite = { players, config ->
-                    if (lobbies == null) friendsOpen = true
-                    else scope.launch { lobbies.create(NewLobby(players, config, look())) }
+                onInvite = lobbies?.let { open ->
+                    { players, config, isByTurns -> scope.launch { open.create(NewLobby(players, config, look(), isByTurns)) } }
                 },
                 onOnline = lobbies?.playing?.let { game -> { onlineId = game.id } },
                 paused = lobbies?.paused.orEmpty(),

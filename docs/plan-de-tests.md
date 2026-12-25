@@ -190,10 +190,9 @@ La compu juega partidas enteras sola, muy rápido y sin pantalla. Sirve para enc
 - [x] **C05. Una partida se puede repetir y retomar.** (arquitectura, RF-01)
     - **Éxito:** Con el mismo azar y las mismas jugadas, el final es igual. Guardarla a la mitad y seguirla no cambia nada.
     - **Fallo:** No tiene uno propio: el cierre de golpe se prueba en A13.
-- [ ] **C06. La compu comercia sin trabarse.** (RF-19, RF-20)
+- [x] **C06. La compu comercia sin trabarse.** (RF-19, RF-20) *Sin relojes y por turnos, en `BotTest` y `ByTurnsTest`; las esperas en vivo, en `GameClockTest`.*
     - **Éxito:** Ofrece, acepta, contraoferta y usa la banca. En partidas por turnos responde al instante. En vivo, a una oferta que también va a humanos contesta a los 10 segundos.
     - **Fallo:** Si le rechazan una oferta, o en vivo nadie contesta en 30 segundos, sigue su turno. No hace más de 2 ofertas por turno en vivo. En partidas por turnos no manda ofertas que lo frenen.
-    - **Falta:** Ya pasa sin relojes, como se juega en el celular. Las esperas en vivo están en `GameClockTest`. Faltan las partidas por turnos.
 - [x] **C07. La compu también responde fuera de su turno.** (modos de juego §5)
     - **Éxito:** Descarta cuando sale un 7 y contesta ofertas.
     - **Fallo:** Si no tiene las cartas que le piden, rechaza la oferta y la partida sigue.
@@ -229,13 +228,13 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 
 ### Relojes y desconexión
 
-- [ ] **O07. El turno vence aunque la app esté cerrada.** (RF-04, RF-05, RF-08) *En vivo, probado en `GameClockTest` y con un celular con la app cerrada, contra la computadora. Con Cloud Tasks de verdad venció una partida de prueba, sin nadie conectado. Faltan las 24 horas.*
+- [ ] **O07. El turno vence aunque la app esté cerrada.** (RF-04, RF-05, RF-08) *En vivo, probado en `GameClockTest` y con un celular con la app cerrada, contra la computadora. Con Cloud Tasks de verdad venció una partida de prueba, sin nadie conectado. Las 24 horas, en `ByTurnsTest`; falta verlo con Cloud Tasks.*
     - **Éxito:** Quien juega antes del plazo no pierde nada: 5 minutos en vivo y 24 horas por turnos.
     - **Fallo:** Al vencer pasa lo de M40, aunque nadie tenga la app abierta.
 - [x] **O08. Una jugada justo al vencer no rompe la partida.** (RF-08) *En `GameClockTest`.*
     - **Éxito:** Si llega antes del plazo, vale la jugada y no hay castigo.
     - **Fallo:** Si llega después, se rechaza y vale el vencimiento. Nunca valen los dos.
-- [ ] **O09. El 7 por turnos respeta los plazos.** (RF-10)
+- [x] **O09. El 7 por turnos respeta los plazos.** (RF-10) *En `ByTurnsTest`.*
     - **Éxito:** Se frena el reloj del activo, hay 12 horas para descartar, y el activo retoma con 4 horas como mínimo, salvo que su turno ya hubiera vencido.
     - **Fallo:** Si alguien no descarta a tiempo, se descarta al azar y la partida sigue.
 - [x] **O10. El 7 en vivo no traba la partida.** (RF-04) *En `GameClockTest` y en el celular.*
@@ -286,7 +285,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O23. Una sincronización cortada se completa después.** (RF-40, arquitectura) *En `AccountHistoryTest`, `AccountProgressTest` y `FirestoreGameStoreTest`.*
     - **Éxito:** Todo lo pendiente llega al servidor y sale de la cola del celular; lo que pasa del tope diario queda pendiente en la cuenta.
     - **Fallo:** Si se corta a la mitad, lo que faltaba queda guardado en el celular y se manda en la próxima conexión, sin duplicar lo anterior.
-- [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura) *Probado en vivo en `GameClockTest`, y la votación de pausa, en `PauseTest`; faltan las partidas por turnos.*
+- [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura) *Probado en vivo en `GameClockTest`, la votación de pausa en `PauseTest`, y por turnos en `ByTurnsTest`.*
     - **Éxito:** Al volver, la partida sigue desde la última jugada aceptada, con 2 minutos como mínimo en vivo y 4 horas por turnos.
     - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. Un turno que venció durante la caída no tiene castigo ni suma para el reemplazo: se reconoce porque hubo 3 minutos o más sin señal de vida, porque el vencimiento se procesó más de 1 minuto tarde o porque el servidor falló al procesar una jugada de ese jugador en los 2 minutos previos. Si se cayó y volvió antes del vencimiento, al vencer se devuelve ese tiempo, una sola vez. Si la caída ocurre durante un descarte, los afectados vuelven a tener 1 minuto en vivo o 4 horas por turnos; si ocurre durante una votación de pausa, la votación se cancela.
 - [ ] **O25. Una versión nueva no cambia las partidas abiertas.** (RF-43, arquitectura) *Se prueba cuando cambien las reglas: por ahora hay una sola versión.*

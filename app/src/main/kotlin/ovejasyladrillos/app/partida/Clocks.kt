@@ -19,9 +19,13 @@ private const val HURRY = 30_000L
 /** Un rojo claro: el de los botones no se lee sobre el fondo oscuro. */
 private val HurryColor = Color(0xFFFB7185)
 
-/** 65.000 ms es "1:05". Para arriba: en 0:00 ya no queda nada. */
+/** 65.000 ms es "1:05", y desde una hora, "17 h 20 min". Para arriba: en 0:00 ya no queda nada. */
 internal fun clockText(left: Long): String {
     val seconds = (left.coerceAtLeast(0) + 999) / 1_000
+    if (seconds >= 3_600) {
+        val minutes = (seconds + 59) / 60
+        return "${minutes / 60} h" + if (minutes % 60 > 0) " ${minutes % 60} min" else ""
+    }
     return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 }
 

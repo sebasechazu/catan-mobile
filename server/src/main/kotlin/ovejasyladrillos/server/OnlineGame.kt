@@ -43,6 +43,8 @@ data class OnlineGame(
     /** Los que eliminaron la cuenta: no reciben nada más. */
     val deleted: Set<String> = emptySet(),
     val pause: GamePause = GamePause(),
+    /** Con 24 horas por turno, en lugar de en vivo. No se pausa. */
+    val isByTurns: Boolean = false,
 ) {
     /** Las personas, por uid. */
     val people: List<String>
@@ -76,7 +78,7 @@ data class OnlineGame(
     val isClosed: Boolean
         get() = state.winner == null && (pause.hasLapsed || computers.size == state.players.size)
 
-    fun tableFor(seat: Int) = OnlineTable(state.players.map { seats.getValue(it.id) }, state.namedViewFor(seat, seats), endFor(seat), clock.seenBy(seat, state))
+    fun tableFor(seat: Int) = OnlineTable(state.players.map { seats.getValue(it.id) }, state.namedViewFor(seat, seats), endFor(seat), clock.seenBy(seat, state), isByTurns)
 
     fun pauseFor(seat: Int) = TablePause(state.stateVersion, clock.seenBy(seat, state), pause.vote, pause.rest, pause.hasLapsed)
 

@@ -76,6 +76,7 @@ class OnlineMatch(
     private val send: suspend (PlayRequest) -> PlayResult,
 ) : Match(table.view.withMe(), id, table.seats.map { seat -> seat.name.takeIf { seat.isBot } }) {
     val seats: List<LobbySeat> = table.seats
+    val isByTurns: Boolean = table.isByTurns
 
     private val queue = mutableStateListOf<OnlineStep>()
     private var end by mutableStateOf(table.end)
