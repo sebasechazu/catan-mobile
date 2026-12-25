@@ -139,7 +139,7 @@ Creada el 2026-12-24 en `us-central1`:
 - **Cola `relojes`** (Cloud Tasks): hasta 5 envíos por segundo, 5 a la vez y 5 intentos.
 - **Tarea `barrido`** (Cloud Scheduler): una vez por minuto. Se frena con `gcloud scheduler jobs pause barrido --location us-central1`.
 - **Cuenta `tareas`**: con ella llaman la cola y la tarea. No tiene permisos sobre el proyecto.
-- **Cuenta `servidor`**: puede usar Firestore y Realtime Database, crear tareas en la cola en nombre de `tareas` y borrar usuarios. **Falta darle permiso para mandar notificaciones** (Firebase Cloud Messaging) y comprobar que ese servicio esté activado, antes de publicar lo de la etapa 5.
+- **Cuenta `servidor`**: puede usar Firestore y Realtime Database, crear tareas en la cola en nombre de `tareas`, borrar usuarios y mandar notificaciones (función `mandarAvisos`, que solo permite eso).
 
 Para publicar el servidor, con las variables que ya tiene:
 1. `./gradlew :server:clean :server:installDist`
