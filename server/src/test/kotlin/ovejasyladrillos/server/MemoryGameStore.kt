@@ -1,5 +1,6 @@
 package ovejasyladrillos.server
 
+import java.io.IOException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import ovejasyladrillos.core.AccountProgress
@@ -9,11 +10,18 @@ import ovejasyladrillos.core.PlayerHistory
 /** Guarda las partidas en memoria, para probar el servicio sin Firestore. */
 class MemoryGameStore : GameStore, ProgressStore {
     private val lock = Mutex()
+
+    /** Que falle lo próximo que se quiera guardar. */
+    var fail = false
     private val games = mutableMapOf<String, OnlineGame>()
     private val histories = mutableMapOf<String, AccountProgress>()
     private val sent = mutableMapOf<Pair<String, String>, List<PlayerUpdate>>()
 
     override suspend fun <T> transact(gameId: String, decide: (OnlineGame?) -> Decision<T>): T = lock.withLock {
+        if (fail) {
+            fail = false
+            throw IOException("Se cortó")
+        }
         val (result, change) = decide(games[gameId])
         if (change != null) {
             games[gameId] = change.game

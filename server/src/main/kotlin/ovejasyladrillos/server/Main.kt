@@ -37,7 +37,6 @@ import io.ktor.server.routing.routing
 import java.net.URI
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -72,25 +71,31 @@ fun main() {
     }
     embeddedServer(CIO, port) {
         val cloud = CloudAlarmConfig.fromEnvironment()
-        val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud)) else localGames(store)
+        val pulses = FirestorePulseStore(db)
+        val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud), pulses = pulses) else localGames(store, pulses)
         val accounts = FirestoreAccountStore(db)
         val friends = FirestoreFriendStore(db)
-        api(games, accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), LobbyService(accounts, friends, FirestoreLobbyStore(db), games, RealtimePresenceStore.fromEnvironment(project)), ProgressService(FirestoreProgressStore(db)), FirebaseIdentityStore.fromEnvironment(project), tokenVerifier(project), cloud?.let { taskTokens(it) })
+        val lobbies = LobbyService(accounts, friends, FirestoreLobbyStore(db), games, RealtimePresenceStore.fromEnvironment(project))
+        val sweep = Sweep(pulses, games, lobbies)
+        if (cloud == null) launch {
+            while (true) {
+                sweep.run()
+                delay(SWEEP_PAUSE)
+            }
+        }
+        api(
+            games, accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), lobbies, ProgressService(FirestoreProgressStore(db)),
+            FirebaseIdentityStore.fromEnvironment(project), sweep, tokenVerifier(project), cloud?.let { taskTokens(it) },
+        )
     }.start(wait = true)
 }
 
-/** Las partidas en una computadora de desarrollo: el despertador y el barrido corren en este mismo proceso. */
-private fun Application.localGames(store: GameStore): GameService {
+/** Las partidas en una computadora de desarrollo: el despertador corre en este mismo proceso. */
+private fun Application.localGames(store: GameStore, pulses: PulseStore): GameService {
     // Para no esperar 5 minutos al probar un vencimiento.
     val turn = System.getenv("SEGUNDOS_POR_TURNO")?.let { TurnTimes(turn = it.toLong() * 1_000) } ?: TurnTimes()
     lateinit var games: GameService
-    games = GameService(store, times = turn, alarm = TimerAlarm(this) { games.expire(it) })
-    launch {
-        while (true) {
-            runCatching { games.sweep() }.onFailure { if (it is CancellationException) throw it else log.error("Falló el barrido", it) }
-            delay(SWEEP_PAUSE)
-        }
-    }
+    games = GameService(store, times = turn, alarm = TimerAlarm(this) { games.expire(it) }, pulses = pulses)
     return games
 }
 
@@ -131,6 +136,7 @@ internal fun Application.api(
     lobbies: LobbyService,
     progress: ProgressService,
     identities: IdentityStore,
+    sweep: Sweep,
     tokens: TokenVerifier,
     tasks: TokenVerifier? = null,
 ) {
@@ -163,7 +169,7 @@ internal fun Application.api(
                 call.respond(HttpStatusCode.NoContent)
             }
             post("/internal/sweep") {
-                games.sweep()
+                sweep.run()
                 call.respond(HttpStatusCode.NoContent)
             }
         }

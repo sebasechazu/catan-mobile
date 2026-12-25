@@ -183,6 +183,18 @@ class FirestoreGameStoreTest {
     }
 
     @Test
+    fun `O24 la caida queda anotada en la base`() = runBlocking {
+        val pulses = FirestorePulseStore(db)
+        // Más adelante que cualquier señal que haya quedado de otra prueba.
+        val start = (pulses.read()?.at ?: 0) + 1_000
+        pulses.beat(start)
+        pulses.beat(start + 179_999)
+        assertEquals(false, pulses.read()!!.outages.any { it.from == start })
+        pulses.beat(start + 359_999)
+        assertEquals(Outage(start + 179_999, start + 359_999), pulses.read()!!.outages.last())
+    }
+
+    @Test
     fun `el barrido encuentra las partidas vencidas y corre su plazo`() = runBlocking {
         // Antes que cualquier otra de la base, que puede tener partidas viejas.
         var now = 1_000L

@@ -22,6 +22,8 @@ class MemoryLobbyStore : LobbyStore {
 
     override suspend fun seenBy(uid: String) = seen.keys.filter { it.first == uid }.mapTo(mutableSetOf()) { it.second }
 
+    override suspend fun overdue(time: Long) = lock.withLock { lobbies.values.filter { !it.hasStarted && it.expiresAt <= time }.map { it.id } }
+
     override suspend fun deleteViews(uid: String) {
         seen.keys.removeIf { it.first == uid }
     }

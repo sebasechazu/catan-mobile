@@ -41,7 +41,7 @@ import ovejasyladrillos.core.Username
 abstract class LobbyServiceTest(
     private val accounts: AccountStore,
     private val bonds: FriendStore,
-    store: LobbyStore,
+    private val store: LobbyStore,
     games: GameStore,
     private val progress: ProgressStore,
     private val seen: suspend (uid: String, lobby: String) -> LobbyView?,
@@ -388,6 +388,29 @@ abstract class LobbyServiceTest(
         assertEquals(LobbyResult.CLOSED, act(beto, LobbyAction.Join(look(0)), lobby))
         assertNull(view(ana, lobby))
         assertNull(view(beto, lobby))
+    }
+
+    @Test
+    fun `O30 el barrido cierra las vencidas y no toca las que empezaron`() = test(players = 2) { waiting ->
+        invite(beto, lobby = waiting)
+        val started = service.create(uid(ana), NewLobby(2, GameConfig(), look(2)))!!.id!!
+        invite(beto, lobby = started)
+        act(beto, LobbyAction.Join(look(4)), started)
+        assertEquals(LobbyResult.OK, act(ana, LobbyAction.Start, started))
+        now += Duration.ofHours(23)
+        val recent = service.create(uid(ana), NewLobby(2, GameConfig(), look(2)))!!.id!!
+        service.sweep()
+        assertNotNull(view(beto, waiting))
+
+        now += Duration.ofHours(1)
+        // En la base puede haber salas de otras pruebas, y se cierran de a tandas.
+        while (store.overdue(now.toEpochMilli()).isNotEmpty()) service.sweep()
+        assertNull(view(ana, waiting))
+        assertNull(view(beto, waiting))
+        assertNull(service.find(waiting, uid(ana)))
+        assertNotNull(view(ana, recent))
+        assertNotNull(view(ana, started))
+        assertNotNull(gameSeen(uid(beto), started))
     }
 
     @Test

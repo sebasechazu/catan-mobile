@@ -31,6 +31,14 @@ data class GameClock(
     /** Lo que quedaba al frenarlo. */
     val turnLeft: Long? = null,
     val wait: Wait? = null,
+    /** Cuándo empezó el turno. */
+    val turnStartedAt: Long? = null,
+    /** Las caídas que ya se compensaron en este turno, por su [Outage.from]. */
+    val compensated: Set<Long> = emptySet(),
+    /** La última vez en este turno que el servidor no pudo con una jugada, por jugador. */
+    val errors: Map<Int, Long> = emptyMap(),
+    /** A quiénes ya se les dio más tiempo por eso. Una vez por turno: si no, un error que se repite trabaría la partida. */
+    val forgiven: Set<Int> = emptySet(),
 ) {
     /** Cuándo hay que volver a mirar la partida. */
     val nextAt: Long?
@@ -40,6 +48,7 @@ data class GameClock(
     fun after(state: GameState, bots: Set<Int>, times: TurnTimes, now: Long): GameClock {
         if (state.winner != null) return GameClock()
         val current = state.turnKey
+        val old = if (turn == current) this else GameClock(turnStartedAt = now)
         val left = when {
             // Vencido y a la espera de los descartes: ya no lo retoma.
             state.activePlayer in bots || state.turnExpired -> null
@@ -55,6 +64,10 @@ data class GameClock(
             turnEndsAt = left?.plus(now)?.takeIf { !isFrozen },
             turnLeft = left?.takeIf { isFrozen },
             wait = same ?: kind?.let { Wait(it, offerId, now + times.of(it)) },
+            turnStartedAt = old.turnStartedAt,
+            compensated = old.compensated,
+            errors = old.errors,
+            forgiven = old.forgiven,
         )
     }
 

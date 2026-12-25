@@ -70,6 +70,9 @@ interface LobbyStore {
 
     /** Borra el documento donde [uid] las ve. */
     suspend fun deleteViews(uid: String)
+
+    /** Las salas sin empezar que vencieron en [time] o antes. Pueden no venir todas juntas. */
+    suspend fun overdue(time: Long): List<String>
 }
 
 /** Las salas: quién entra, quién manda y cuándo se empieza. */
@@ -166,6 +169,22 @@ class LobbyService(
     suspend fun forget(uid: String) {
         for (id in store.seenBy(uid)) commit(id) { lobby -> LobbyResult.OK to lobby?.let { change(it, it.without(uid)) } }
         store.deleteViews(uid)
+    }
+
+    /** Cierra las salas que vencieron sin empezar. */
+    suspend fun sweep() {
+        for (id in store.overdue(clock.millis())) {
+            try {
+                commit(id) { lobby ->
+                    // Pudo empezar, o cerrarse, después de buscarla.
+                    LobbyResult.CLOSED to lobby?.takeIf { !it.hasStarted && it.expiresAt <= clock.millis() }?.let { change(it, null) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.error("No se pudo cerrar la sala $id", e)
+            }
+        }
     }
 
     /** Guarda lo que decida [decide] y después actualiza quiénes pueden avisar que están conectados. */

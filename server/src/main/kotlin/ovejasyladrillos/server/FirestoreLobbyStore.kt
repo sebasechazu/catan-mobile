@@ -44,14 +44,24 @@ class FirestoreLobbyStore(private val db: Firestore) : LobbyStore {
         withContext(Dispatchers.IO) { db.collection("home").document(uid).delete().get() }
     }
 
+    override suspend fun overdue(time: Long): List<String> = withContext(Dispatchers.IO) {
+        db.collection("lobbies").whereLessThanOrEqualTo("nextDeadlineAt", time.toTimestamp()).orderBy("nextDeadlineAt").limit(MAX_OVERDUE).select("deadlineKind")
+            .get().get().documents.map { it.id }
+    }
+
+    private fun Long.toTimestamp() = Timestamp.ofTimeMicroseconds(this * 1000)
+
     private fun Lobby.toDocument(): Map<String, Any> {
         val data = mapOf("data" to json.encodeToString(this))
         // Para el barrido que cierra las vencidas. La que empezó ya no vence.
         return if (hasStarted) data
-        else data + mapOf("nextDeadlineAt" to Timestamp.ofTimeMicroseconds(expiresAt * 1000), "deadlineKind" to "lobby")
+        else data + mapOf("nextDeadlineAt" to expiresAt.toTimestamp(), "deadlineKind" to "lobby")
     }
 
     private companion object {
+        /** Cuántas se cierran por vez. Las demás quedan para el próximo barrido. */
+        const val MAX_OVERDUE = 50
+
         val json = Json {
             encodeDefaults = true
             ignoreUnknownKeys = true

@@ -45,6 +45,8 @@ class ApiTest {
     private val bonds = MemoryFriendStore()
     private val deleted = mutableListOf<String>()
     private val games = GameService(store, SeededRng(1))
+    private val lobbies = LobbyService(accounts, bonds, MemoryLobbyStore(), games)
+    private val pulses = MemoryPulseStore()
 
     private val tasks = CloudAlarmConfig("projects/p/locations/l/queues/q", "tareas@p.iam.gserviceaccount.com", "https://servidor.example")
 
@@ -72,7 +74,7 @@ class ApiTest {
         .sign(Algorithm.RSA256(null, key.private as RSAPrivateKey))
 
     private fun server(test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), LobbyService(accounts, bonds, MemoryLobbyStore(), games), ProgressService(store), { deleted += it }, firebaseTokens(project, keys), taskTokens(tasks, keys)) }
+        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys)) }
         games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
         test()
     }

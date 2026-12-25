@@ -1,7 +1,9 @@
 package ovejasyladrillos.server
 
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -21,11 +23,12 @@ class GameClockTest {
     private val store = MemoryGameStore()
     private val times = TurnTimes()
     private var now = 1_000_000L
+    private val pulses = MemoryPulseStore()
     private val alarms = mutableListOf<Long>()
     private val people = listOf("ana", "beto")
     private var plays = 0
 
-    private fun service(seed: Long = 1) = GameService(store, SeededRng(seed), times, { now }, { _, at -> alarms += at })
+    private fun service(seed: Long = 1) = GameService(store, SeededRng(seed), times, { now }, { _, at -> alarms += at }, pulses)
 
     private suspend fun game(): OnlineGame = store.transact("g") { Decision(it!!) }
     private suspend fun table(uid: String) = store.sentTo("g", uid).last().table
@@ -132,6 +135,132 @@ class GameClockTest {
         assertEquals(now + 120_000, alarms.last())
         assertIs<PlayResult.Accepted>(service.play(uidOf(active), GameCommand.EndTurn(active)))
         Unit
+    }
+
+    /** Un turno de una persona, con el servidor dando señales. Devuelve quién juega y cuándo vence. */
+    private suspend fun GameService.startTurn(): Pair<Int, Long> {
+        create("g", GameConfig(), named(people), emptyList())
+        val active = playUntil { it.isTurnOf(isPerson = true) }.state.activePlayer
+        pulses.beat(now)
+        return active to game().clock.turnEndsAt!!
+    }
+
+    /** El servidor da señales cada minuto hasta [time]. */
+    private suspend fun beatUntil(time: Long) {
+        while (now < time) {
+            now = minOf(now + 60_000, time)
+            pulses.beat(now)
+        }
+    }
+
+    private suspend fun assertExpired(active: Int) = assertEquals(1, game().state.players[active].missedTurns)
+
+    @Test
+    fun `O24 si se cayo y volvio antes del vencimiento se devuelve ese tiempo una sola vez`() = runBlocking {
+        val service = service()
+        val (active, ends) = service.startTurn()
+        // Tres minutos y medio sin señales.
+        now += 210_000
+        pulses.beat(now)
+        beatUntil(ends)
+        service.expire("g")
+        assertEquals(0, game().state.players[active].missedTurns)
+        assertEquals(ends + 210_000, table("ana").clock.turnEndsAt)
+
+        beatUntil(ends + 210_000)
+        service.expire("g")
+        assertExpired(active)
+    }
+
+    @Test
+    fun `O24 si vence durante la caida retoma con lo que le quedaba, aunque todavia no este anotada`() = runBlocking {
+        val service = service()
+        val (active, ends) = service.startTurn()
+        beatUntil(ends - 170_000)
+        // Volvió a los 15 segundos de vencido: no llega tarde, y el barrido todavía no pasó.
+        now = ends + 15_000
+        service.expire("g")
+        assertEquals(now + 170_000, table("ana").clock.turnEndsAt)
+        // Cuando el barrido la anota es la misma caída.
+        now += 10_000
+        pulses.beat(now)
+        assertEquals(listOf(ends - 170_000), pulses.pulse!!.outages.map { it.from })
+        assertIs<PlayResult.Accepted>(service.play(uidOf(active), GameCommand.EndTurn(active)))
+        assertEquals(0, game().state.players[active].missedTurns)
+    }
+
+    @Test
+    fun `O24 sin caida, o con una de otro turno, se cierra como siempre`() = runBlocking {
+        val service = service()
+        pulses.pulse = Pulse(now, listOf(Outage(now - 500_000, now)))
+        val (active, ends) = service.startTurn()
+        // Dos minutos y medio sin señales no llegan a ser una caída.
+        now += 150_000
+        pulses.beat(now)
+        beatUntil(ends)
+        service.expire("g")
+        assertExpired(active)
+    }
+
+    @Test
+    fun `O24 si el servidor no pudo con una jugada suya no hay castigo, una vez por turno`() = runBlocking {
+        val service = service()
+        val (active, ends) = service.startTurn()
+        val uid = uidOf(active)
+        suspend fun fail() {
+            store.fail = true
+            assertFailsWith<IOException> { service.play(uid, GameCommand.EndTurn(active)) }
+        }
+        beatUntil(ends - 120_000)
+        fail()
+        beatUntil(ends)
+        service.expire("g")
+        assertEquals(ends + 120_000, table(uid).clock.turnEndsAt)
+
+        beatUntil(ends + 60_000)
+        fail()
+        beatUntil(ends + 120_000)
+        service.expire("g")
+        assertExpired(active)
+    }
+
+    @Test
+    fun `O24 un error viejo, o de otro jugador, no salva a nadie`() = runBlocking {
+        val service = service()
+        val (active, ends) = service.startTurn()
+        for ((time, seat) in listOf(ends - 120_001 to active, ends - 1_000 to 1 - active)) {
+            beatUntil(time)
+            store.fail = true
+            assertFailsWith<IOException> { service.play(uidOf(seat), GameCommand.EndTurn(seat)) }
+        }
+        beatUntil(ends)
+        service.expire("g")
+        assertExpired(active)
+    }
+
+    @Test
+    fun `O24 si se cae durante un descarte hay de nuevo 1 minuto`() = runBlocking {
+        val service = service()
+        val (active, _) = service.startTurn()
+        val other = 1 - active
+        edit { g ->
+            val state = g.state.copy(
+                phase = Phase.Discard(mapOf(other to 4)),
+                players = g.state.players.mapIndexed { i, p -> p.copy(hand = if (i == other) ResourceCounts(4, 4, 0, 0, 0) else ResourceCounts.NONE) },
+            )
+            g.copy(state = state, clock = g.clock.after(state, g.bots, times, now))
+        }
+        val left = game().clock.turnLeft!!
+        beatUntil(now + 30_000)
+        now += 180_000
+        service.expire("g")
+        assertEquals(8, game().state.players[other].hand.total)
+        assertEquals(now + 60_000, table(uidOf(other)).clock.answerBy)
+
+        beatUntil(now + 60_000)
+        service.expire("g")
+        assertEquals(4, game().state.players[other].hand.total)
+        assertEquals(now + left, table("ana").clock.turnEndsAt)
     }
 
     @Test

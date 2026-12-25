@@ -286,7 +286,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [ ] **O23. Una sincronización cortada se completa después.** (RF-40, arquitectura)
     - **Éxito:** Todo lo pendiente llega al servidor y sale de la cola del celular; lo que pasa del tope diario queda pendiente en la cuenta.
     - **Fallo:** Si se corta a la mitad, lo que faltaba queda guardado en el celular y se manda en la próxima conexión, sin duplicar lo anterior.
-- [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura)
+- [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura) *Probado en vivo en `GameClockTest`; faltan las partidas por turnos y la votación de pausa, que son de otra etapa.*
     - **Éxito:** Al volver, la partida sigue desde la última jugada aceptada, con 2 minutos como mínimo en vivo y 4 horas por turnos.
     - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. Un turno que venció durante la caída no tiene castigo ni suma para el reemplazo: se reconoce porque hubo 3 minutos o más sin señal de vida, porque el vencimiento se procesó más de 1 minuto tarde o porque el servidor falló al procesar una jugada de ese jugador en los 2 minutos previos. Si se cayó y volvió antes del vencimiento, al vencer se devuelve ese tiempo, una sola vez. Si la caída ocurre durante un descarte, los afectados vuelven a tener 1 minuto en vivo o 4 horas por turnos; si ocurre durante una votación de pausa, la votación se cancela.
 - [ ] **O25. Una versión nueva no cambia las partidas abiertas.** (RF-43, arquitectura)
@@ -304,7 +304,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [ ] **O29. La compu decide rápido en el servidor.** (RF-21)
     - **Éxito:** Cada decisión tarda menos de 1 segundo en Cloud Run.
     - **Fallo:** Si alguna tarda más, la prueba falla. El arranque en frío se mide aparte.
-- [ ] **O30. El lobby no queda colgado.** (RF-44) *Probado en `LobbyServiceTest`, también con el link; falta el barrido.*
+- [x] **O30. El lobby no queda colgado.** (RF-44) *Probado en `LobbyServiceTest`, también con el link y el barrido.*
     - **Éxito:** Si se va el creador, otro humano puede empezar. El orden de los jugadores lo sortea el servidor.
     - **Fallo:** A las 24 horas sin empezar se cierra. Se rechaza que empiece o saque a alguien quien no es el creador, y entrar con el link de un lobby lleno o cerrado.
 - [x] **O31. La cuenta y las amistades se manejan bien.** (RF-32, RF-45) *Probado en `FriendServiceTest`, `LobbyServiceTest`, `ApiTest` y `SessionTest`.*
