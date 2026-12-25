@@ -34,6 +34,7 @@ data class Lobby(
     val invited: Map<String, String> = emptyMap(),
     val expiresAt: Long,
     val hasStarted: Boolean = false,
+    val rematchOf: String? = null,
 ) {
     val isFull: Boolean get() = members.size + bots.size >= playerCount
 
@@ -52,6 +53,7 @@ data class Lobby(
             you = members.indexOfFirst { it.uid == uid }.takeIf { it >= 0 },
             expiresAt = expiresAt,
             hasStarted = hasStarted,
+            rematchOf = rematchOf,
         )
     }
 }
@@ -106,10 +108,8 @@ class LobbyService(
 
         val people = if (action is LobbyAction.Start) presenceOf(id) else null
 
-        var before: Lobby? = null
-        val (result, change) = store.transact(id) { lobby ->
-            before = lobby
-            val decided = when {
+        val result = commit(id) { lobby ->
+            when {
                 lobby == null -> LobbyResult.CLOSED to null
                 lobby.hasStarted -> when {
                     lobby.members.none { it.uid == uid } -> LobbyResult.CLOSED to null
@@ -122,14 +122,52 @@ class LobbyService(
                 lobby.expiresAt <= clock.millis() -> LobbyResult.CLOSED to change(lobby, null)
                 else -> decide(lobby, uid, action, name, guest, people)
             }
-            decided to decided.second
+        }
+        if (action is LobbyAction.Start && result == LobbyResult.OK) startGame(id)
+        return LobbyResponse(result, id.takeIf { result == LobbyResult.OK })
+    }
+
+    /**
+     * [uid] quiere la revancha de una partida terminada: abre la sala con las mismas reglas y los mismos rivales de la
+     * compu, e invita a los demás. Si otro ya la abrió, entra a esa.
+     */
+    suspend fun rematch(gameId: String, uid: String): LobbyResponse {
+        val game = games.find(gameId)?.takeIf { it.state.winner != null } ?: return LobbyResponse(LobbyResult.CLOSED)
+        val (bots, people) = game.state.players.map { it.id }.withIndex().partition { it.index in game.bots }
+        val names = accounts.names(people.map { it.value }.toSet())
+        val name = names[uid] ?: return LobbyResponse(LobbyResult.CLOSED)
+        // Cada uno sigue con el color y la cara que tenía.
+        val look = game.seats.getValue(uid).let { PlayerLook(it.color, checkNotNull(it.avatar)) }
+        val id = rematchId(gameId)
+        val wasPlayed = games.find(id) != null
+        val result = commit(id) { lobby ->
+            when {
+                wasPlayed || lobby?.hasStarted == true -> LobbyResult.CLOSED to null
+                lobby == null || lobby.expiresAt <= clock.millis() -> LobbyResult.OK to change(
+                    lobby,
+                    Lobby(
+                        id, game.state.config, game.state.players.size, listOf(Member(uid, name, look)), bots.map { it.value },
+                        invited = names - uid, expiresAt = clock.millis() + LIFE.toMillis(), rematchOf = gameId,
+                    ),
+                )
+                else -> decide(lobby, uid, LobbyAction.Join(look), name, guest = null, people = null)
+            }
+        }
+        return LobbyResponse(result, id.takeIf { result == LobbyResult.OK })
+    }
+
+    /** Guarda lo que decida [decide] y después actualiza quiénes pueden avisar que están conectados. */
+    private suspend fun commit(id: String, decide: (Lobby?) -> Pair<LobbyResult, LobbyChange?>): LobbyResult {
+        var before: Lobby? = null
+        val (result, change) = store.transact(id) { lobby ->
+            before = lobby
+            decide(lobby).let { it to it.second }
         }
         val members = before?.members.orEmpty()
         if (change != null) tellPresence(id, members, change.lobby)
         // Por si alguno no pudo avisar porque se había cortado al anotarlo.
         if (result == LobbyResult.AWAY) tellPresence(id, emptyList(), before)
-        if (action is LobbyAction.Start && result == LobbyResult.OK) startGame(id)
-        return LobbyResponse(result, id.takeIf { result == LobbyResult.OK })
+        return result
     }
 
     /** Si no se puede consultar no frena a nadie. */

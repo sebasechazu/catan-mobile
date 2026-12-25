@@ -55,6 +55,8 @@ class GameService(
         }
     }
 
+    suspend fun find(gameId: String): OnlineGame? = store.transact(gameId) { Decision(it) }
+
     /** Si a [uid] ya no lo espera nadie: la partida terminó, se cerró o la compu juega en su lugar. */
     suspend fun canLeave(gameId: String, uid: String): Boolean =
         store.transact(gameId) { Decision(it != null && (it.state.winner != null || it.seatOf(uid) == null)) }

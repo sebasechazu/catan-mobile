@@ -10,6 +10,7 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
@@ -231,12 +232,7 @@ abstract class LobbyServiceTest(
         assertNotNull(view(beto, lobby))
     }
 
-    @Test
-    fun `una partida terminada la deja de ver cada uno cuando sale`() = test(players = 2) { lobby ->
-        invite(beto, lobby = lobby)
-        act(beto, LobbyAction.Join(look(0)), lobby)
-        act(ana, LobbyAction.Start, lobby)
-        assertEquals(LobbyResult.CLOSED, act(ana, LobbyAction.Leave, lobby))
+    private suspend fun playToTheEnd(lobby: String) {
         var plays = 0
         while (gameSeen(uid(ana), lobby)!!.winner == null) {
             val (uid, command) = listOf(ana, beto).firstNotNullOf { name ->
@@ -244,6 +240,59 @@ abstract class LobbyServiceTest(
             }
             assertIs<PlayResult.Accepted>(play.play(lobby, uid, "c${plays++}", command))
         }
+    }
+
+    @Test
+    fun `A08 la revancha abre una sala igual e invita a los mismos`() = test(players = 3) { lobby ->
+        invite(beto, lobby = lobby)
+        act(beto, LobbyAction.Join(look(4)), lobby)
+        act(ana, LobbyAction.AddBot("Turco"), lobby)
+        act(ana, LobbyAction.Start, lobby)
+        assertEquals(LobbyResult.CLOSED, service.rematch(lobby, uid(ana)).result)
+        playToTheEnd(lobby)
+        assertEquals(LobbyResult.CLOSED, service.rematch(lobby, uid(caro)).result)
+
+        // También si el otro ya salió.
+        act(ana, LobbyAction.Leave, lobby)
+        val rematch = assertNotNull(service.rematch(lobby, uid(beto)).id)
+        val invitation = assertNotNull(view(ana, rematch))
+        assertEquals(lobby, invitation.rematchOf)
+        assertNull(invitation.you)
+        assertEquals(view(ana, rematch)!!.config, GameConfig(friendlyRobber = true))
+        assertEquals(listOf(beto to 4, "Turco" to 0), invitation.seats.map { it.name to it.color })
+
+        // Quien la pide después entra a la misma, con su color.
+        assertEquals(rematch, service.rematch(lobby, uid(ana)).id)
+        assertEquals(rematch, service.rematch(lobby, uid(ana)).id)
+        assertEquals(listOf(beto to 4, ana to 2, "Turco" to 0), view(beto, rematch)!!.seats.map { it.name to it.color })
+
+        assertEquals(LobbyResult.OK, act(beto, LobbyAction.Start, rematch))
+        assertEquals(LobbyResult.CLOSED, service.rematch(lobby, uid(ana)).result)
+        playToTheEnd(rematch)
+        for (name in listOf(ana, beto)) act(name, LobbyAction.Leave, rematch)
+        // La vieja no vuelve a abrir una que ya se jugó, y la nueva tiene su propia revancha.
+        assertEquals(LobbyResult.CLOSED, service.rematch(lobby, uid(ana)).result)
+        assertNotEquals(rematch, assertNotNull(service.rematch(rematch, uid(ana)).id))
+    }
+
+    @Test
+    fun `A08 si la piden a la vez se encuentran en la misma sala`() = test(players = 2) { lobby ->
+        invite(beto, lobby = lobby)
+        act(beto, LobbyAction.Join(look(0)), lobby)
+        act(ana, LobbyAction.Start, lobby)
+        playToTheEnd(lobby)
+        val ids = coroutineScope { listOf(ana, beto).map { async(Dispatchers.Default) { service.rematch(lobby, uid(it)).id } }.awaitAll() }
+        assertEquals(1, ids.toSet().size)
+        assertEquals(setOf(ana, beto), names(ana, assertNotNull(ids[0]))!!.toSet())
+    }
+
+    @Test
+    fun `una partida terminada la deja de ver cada uno cuando sale`() = test(players = 2) { lobby ->
+        invite(beto, lobby = lobby)
+        act(beto, LobbyAction.Join(look(0)), lobby)
+        act(ana, LobbyAction.Start, lobby)
+        assertEquals(LobbyResult.CLOSED, act(ana, LobbyAction.Leave, lobby))
+        playToTheEnd(lobby)
         assertEquals(LobbyResult.OK, act(ana, LobbyAction.Leave, lobby))
         assertNull(view(ana, lobby))
         assertNotNull(view(beto, lobby))

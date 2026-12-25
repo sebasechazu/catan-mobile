@@ -77,6 +77,9 @@ A la app le llegan con la hora del servidor. Cada respuesta trae `X-Hora`, y con
 
 En Cloud Run hacen falta una cola de Cloud Tasks, una tarea de Cloud Scheduler por minuto que llame a `POST /internal/sweep`, una cuenta de servicio para las dos y estas variables: `TASKS_QUEUE` (nombre completo de la cola), `TASKS_ACCOUNT` (la cuenta) y `SERVICE_URL`. Sin ellas el servidor no arranca ahí. **Todavía no están creadas.** También falta detectar las caídas por la señal de vida: por ahora solo cuenta como caída atender un plazo con más de 1 minuto de demora.
 
+## Revancha
+`POST /games/{id}/rematch` abre una sala con las mismas reglas, los mismos rivales de la compu y los demás invitados. Su identificador sale del de la partida terminada, así que si dos la piden a la vez se encuentran en la misma. Se puede pedir aunque los otros ya hayan salido, y una revancha que ya empezó no se vuelve a abrir.
+
 ## Links
 `https://ovejas-y-ladrillos.web.app/sala/{id}` entra a una sala y `/amigo/{id}` suma un amigo. El identificador no se puede adivinar, y tenerlo alcanza para entrar. La app siempre pregunta antes. Sin cuenta, primero ofrece entrar y después sigue con el link.
 

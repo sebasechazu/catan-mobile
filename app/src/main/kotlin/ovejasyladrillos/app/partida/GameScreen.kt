@@ -164,7 +164,8 @@ fun GameScreen(
     onLeave: () -> Unit,
     onSettings: () -> Unit = {},
     /** Falta si no se puede pedir otra. */
-    onRematch: (() -> Unit)? = {},
+    onRematch: () -> Unit = {},
+    rematchNote: String? = null,
     onFinish: (FinishedGame) -> Unit = {},
     news: News? = null,
     lesson: Lesson? = null,
@@ -522,7 +523,7 @@ fun GameScreen(
         val discard = (view.phase as? Phase.Discard)?.pending?.get(me)?.takeIf { !isRolling && !match.isBusy && !isWatching }
         when {
             lesson != null && lesson.step == null -> LessonEnd(onLeave)
-            view.winner != null -> if (showEnd) GameOverDialog(match, names, news, onLeave, onRematch)
+            view.winner != null -> if (showEnd) GameOverDialog(match, names, news, onLeave, onRematch, rematchNote)
             match is OnlineMatch && match.isClosed -> GameDialog("La partida se cerró") {
                 Body("No queda nadie jugando.")
                 MainButton("Volver al inicio", onLeave)

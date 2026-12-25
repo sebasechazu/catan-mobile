@@ -228,6 +228,10 @@ internal fun Application.api(
                 if (!GAME_ID.matches(gameId)) return@post call.answer(PlayResult.NotPlaying)
                 call.answer(games.play(gameId, call.uid, request.commandId, request.command))
             }
+            post("/games/{id}/rematch") {
+                val gameId = call.parameters["id"]!!
+                call.respond(if (GAME_ID.matches(gameId)) lobbies.rematch(gameId, call.uid) else LobbyResponse(LobbyResult.CLOSED))
+            }
             post("/games/{id}/abandon") {
                 val gameId = call.parameters["id"]!!
                 call.answer(if (GAME_ID.matches(gameId)) games.abandon(gameId, call.uid) else PlayResult.NotPlaying)

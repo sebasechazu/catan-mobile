@@ -62,6 +62,9 @@ class ServerApi(private val url: String, private val clock: ServerClock) : Accou
         request("GET", "/lobbies/$id", token, allowed = intArrayOf(HttpURLConnection.HTTP_NOT_FOUND))
             .takeIf { it.code == HttpURLConnection.HTTP_OK }?.read(LobbyView.serializer())
 
+    override fun rematch(token: String, game: String): LobbyResponse =
+        request("POST", "/games/$game/rematch", token).read(LobbyResponse.serializer())
+
     override fun createLobby(token: String, lobby: NewLobby): LobbyResponse =
         request("POST", "/lobbies", token, json.encodeToString(NewLobby.serializer(), lobby)).read(LobbyResponse.serializer())
 

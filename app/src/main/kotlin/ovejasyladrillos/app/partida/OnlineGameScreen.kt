@@ -44,6 +44,9 @@ internal fun OnlineGameScreen(
     send: suspend (PlayRequest) -> PlayResult,
     quit: suspend () -> PlayResult,
     onMissing: suspend () -> Unit,
+    /** Quién propone la revancha, o por qué no se pudo. */
+    rematchNote: String?,
+    onRematch: () -> Unit,
     isPaused: Boolean,
     onSettings: () -> Unit,
     /** [isOver] dice si ya no tiene nada que hacer ahí: no va a volver a entrar. */
@@ -117,6 +120,7 @@ internal fun OnlineGameScreen(
         isPaused = isPaused,
         onSettings = onSettings,
         onLeave = { onLeave(open.view.winner != null || open.view.isWatching) },
-        onRematch = null,
+        onRematch = onRematch,
+        rematchNote = rematchNote,
     ) }
 }

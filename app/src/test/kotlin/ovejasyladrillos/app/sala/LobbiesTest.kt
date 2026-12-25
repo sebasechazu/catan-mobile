@@ -14,6 +14,7 @@ import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
+import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
 
@@ -25,6 +26,7 @@ class LobbiesTest {
     private val api = object : LobbyApi {
         override fun createLobby(token: String, lobby: NewLobby) = answer()
         override fun act(token: String, lobby: String, action: LobbyAction) = answer()
+        override fun rematch(token: String, game: String) = answer()
         override fun findLobby(token: String, id: String): LobbyView? = null
     }
 
@@ -51,6 +53,15 @@ class LobbiesTest {
         assertNull(lobbies.current)
         // La que ya había empezado antes de mirar no avisa.
         assertNull(lobbies(old).apply { listen("ana") }.started)
+    }
+
+    @Test
+    fun `dice quien propone la revancha de esa partida`() = runBlocking {
+        val open = lobby("b", you = null).copy(rematchOf = "a", seats = listOf(LobbySeat("beto", 0)))
+        val lobbies = lobbies(open)
+        lobbies.listen("ana")
+        assertEquals("beto", lobbies.rematchHost("a"))
+        assertNull(lobbies.rematchHost("c"))
     }
 
     @Test

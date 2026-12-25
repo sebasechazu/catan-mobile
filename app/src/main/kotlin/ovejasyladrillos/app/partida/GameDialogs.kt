@@ -461,7 +461,7 @@ internal fun OwnOfferDialog(view: PlayerGameView, names: List<String>, offer: Tr
 }
 
 @Composable
-internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLeave: () -> Unit, onRematch: (() -> Unit)?) {
+internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLeave: () -> Unit, onRematch: () -> Unit, rematchNote: String?) {
     val points = match.finalPoints ?: return
     val winner = checkNotNull(match.view.winner)
     val order = points.indices.sortedWith(compareByDescending<Int> { it == winner }.thenByDescending { points[it] })
@@ -477,7 +477,7 @@ internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLe
     val xp = match.result?.let { " +${it.xp} XP" }.orEmpty()
     GameDialog((if (winner == match.self) "¡Ganaste!" else "¡Ganó ${names[winner]}!") + xp) {
         // Van en el mismo lugar: las dos cosas no entran.
-        if (news != null) NewsLine(news) else match.said?.let { Quote(it, names) }
+        if (rematchNote != null) Body(rematchNote) else if (news != null) NewsLine(news) else match.said?.let { Quote(it, names) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             // El primero en el medio. De a dos no hay tercero.
             for (player in listOfNotNull(order[1], order[0], order.getOrNull(2))) {
@@ -499,7 +499,7 @@ internal fun GameOverDialog(match: Match, names: List<String>, news: News?, onLe
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MainButton("Volver al inicio", onLeave, primary = false)
             MainButton("Datos curiosos", { factsOpen = true }, primary = false)
-            if (onRematch != null) MainButton("Revancha", onRematch)
+            MainButton("Revancha", onRematch)
         }
     }
 }

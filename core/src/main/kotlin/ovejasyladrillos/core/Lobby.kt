@@ -32,6 +32,8 @@ public data class LobbyView(
     val expiresAt: Long,
     /** Ya empezó: la partida tiene el mismo [id]. */
     val hasStarted: Boolean = false,
+    /** La partida terminada de la que es la revancha. */
+    val rematchOf: String? = null,
 ) {
     public val isHost: Boolean
         get() = you == 0

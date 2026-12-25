@@ -337,7 +337,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A07. Amigos, perfil y chat funcionan entre dos celulares.** (RF-31, RF-32, RF-35)
     - **Éxito:** Agregar por usuario y por link, y mandar texto, frases y emojis. Sin la app instalada, el link abre la página web.
     - **Fallo:** Si los dos eligen el mismo color, el segundo recibe otro libre. Un usuario que no existe no se agrega, y se avisa. Un mensaje que no salió no aparece como enviado.
-- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27)
+- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27) *La revancha está probada contra la compu y online (`LobbyServiceTest`).*
     - **Éxito:** Primero las partidas que te toca jugar, el resumen al entrar, los datos curiosos y la revancha. En online, la revancha abre un lobby con la misma configuración e invita a los mismos jugadores.
     - **Fallo:** Sin partidas abiertas, igual se puede crear una o jugar rápido contra la compu.
 - [x] **A09. La app se actualiza sin perder datos.** (RF-41, RF-42)

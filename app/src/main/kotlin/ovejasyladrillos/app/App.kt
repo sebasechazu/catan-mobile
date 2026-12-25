@@ -124,6 +124,14 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
                     send = { request -> session.token().let { token -> withContext(Dispatchers.IO) { playApi.play(token, online, request) } } },
                     quit = { session.token().let { token -> withContext(Dispatchers.IO) { playApi.abandon(token, online) } } },
                     onMissing = { lobbies.finish(online, LobbyAction.Start) },
+                    rematchNote = lobbies.problem ?: lobbies.rematchHost(online)?.let { "$it quiere la revancha" },
+                    onRematch = {
+                        scope.launch {
+                            if (!lobbies.rematch(online)) return@launch
+                            onlineId = null
+                            lobbies.finish(online, LobbyAction.Leave)
+                        }
+                    },
                     isPaused = rulesOpen || settingsOpen,
                     onSettings = { settingsOpen = true },
                     onLeave = { isOver ->

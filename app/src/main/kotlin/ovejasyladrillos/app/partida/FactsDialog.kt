@@ -32,7 +32,7 @@ import ovejasyladrillos.core.ResourceCounts
 
 /** Lo que pasó en la partida, contado con números. */
 @Composable
-internal fun FactsDialog(facts: GameFacts, names: List<String>, onRematch: (() -> Unit)?, onBack: () -> Unit) {
+internal fun FactsDialog(facts: GameFacts, names: List<String>, onRematch: () -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     GameDialog("Datos curiosos") {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -45,7 +45,7 @@ internal fun FactsDialog(facts: GameFacts, names: List<String>, onRematch: (() -
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MainButton("Volver al podio", onBack, primary = false)
-            if (onRematch != null) MainButton("Revancha", onRematch)
+            MainButton("Revancha", onRematch)
         }
     }
 }

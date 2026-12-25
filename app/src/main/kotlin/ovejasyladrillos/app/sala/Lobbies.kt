@@ -21,6 +21,9 @@ interface LobbyApi {
 
     /** La sala de un link. Null si ya no sirve. */
     fun findLobby(token: String, id: String): LobbyView?
+
+    /** Abre la revancha de una partida terminada, o entra si ya la abrió otro. */
+    fun rematch(token: String, game: String): LobbyResponse
 }
 
 /** La sala en la que está la persona y las que la esperan. Lo que cambia llega solo por [listen]. */
@@ -39,6 +42,9 @@ class Lobbies(
     /** La invitación más nueva sin contestar. */
     val invitation: LobbyView?
         get() = open.filter { it.you == null }.maxByOrNull { it.expiresAt }
+
+    /** Quién propone la revancha de [game], si alguien ya la abrió. */
+    fun rematchHost(game: String): String? = open.find { it.rematchOf == game && it.you == null }?.seats?.first()?.name
 
     /** La partida online en la que juega. Sigue acá hasta que la deja de ver terminada. */
     val playing: LobbyView?
@@ -77,6 +83,8 @@ class Lobbies(
     }
 
     suspend fun create(lobby: NewLobby): Boolean = attempt { api.createLobby(it, lobby) }
+
+    suspend fun rematch(game: String): Boolean = attempt { api.rematch(it, game) }
 
     suspend fun act(lobby: LobbyView, action: LobbyAction): Boolean = attempt { api.act(it, lobby.id, action) }
 
