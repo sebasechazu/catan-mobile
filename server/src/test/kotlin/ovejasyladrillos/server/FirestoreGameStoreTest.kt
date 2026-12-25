@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -31,6 +32,9 @@ import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineTable
+import ovejasyladrillos.core.PauseAction
+import ovejasyladrillos.core.PauseResult
+import ovejasyladrillos.core.PausedGame
 import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerGameView
@@ -38,6 +42,7 @@ import ovejasyladrillos.core.PlayerProgress
 import ovejasyladrillos.core.PlayerStats
 import ovejasyladrillos.core.ProgressUpload
 import ovejasyladrillos.core.SeededRng
+import ovejasyladrillos.core.TablePause
 
 /** Contra el emulador de Firebase, que también aplica firestore.rules. */
 @EnabledIfEnvironmentVariable(named = "FIRESTORE_EMULATOR_HOST", matches = ".+")
@@ -150,6 +155,32 @@ class FirestoreGameStoreTest {
         games.forget("ana")
         assertEquals(List(3) { "beto $it" }.toSet(), seenBy("beto").toSet())
         assertEquals(false, db.document("games/$id/views/ana/chat/log").get().get().exists())
+    }
+
+    @Test
+    fun `O11 la pausa se guarda con la partida, y cada uno la ve en la suya y en el inicio`() = runBlocking {
+        val uids = people.map { "$it-$id" }
+        val games = GameService(store, SeededRng(1))
+        games.create(id, GameConfig(), named(uids), emptyList())
+        store.transact(id) { Decision(Unit, GameChange(it!!.copy(state = it.state.copy(phase = Phase.Turn, hasRolled = true)), emptyMap())) }
+        fun seenBy(uid: String) = Json.decodeFromString<TablePause>(text("games/$id/views/$uid/pause/now"))
+        fun home(uid: String) = (db.document("home/$uid").get().get().get("paused") as Map<*, *>?)?.get(id)?.let { Json.decodeFromString<PausedGame>(it as String) }
+
+        assertEquals(PauseResult.OK, games.pause(id, uids[0], PauseAction.ASK))
+        for (uid in uids) assertNotNull(seenBy(uid).vote)
+        assertEquals(PauseResult.OK, games.pause(id, uids[1], PauseAction.ACCEPT))
+        for (uid in uids) assertEquals(assertNotNull(seenBy(uid).rest).closesAt, home(uid)?.closesAt)
+        assertEquals(200, request(uids[0], "games/$id/views/${uids[0]}/pause/now"))
+        assertEquals(403, request(uids[1], "games/$id/views/${uids[0]}/pause/now"))
+
+        // Vuelven los dos a la vez.
+        assertEquals(listOf(PauseResult.OK), uids.map { async { games.pause(id, it, PauseAction.RESUME) } }.awaitAll().distinct())
+        for (uid in uids) {
+            assertNull(seenBy(uid).rest)
+            assertNull(home(uid))
+        }
+        assertNotNull(game().clock.turnEndsAt)
+        Unit
     }
 
     @Test

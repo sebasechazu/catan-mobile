@@ -34,6 +34,8 @@ public data class LobbyView(
     val hasStarted: Boolean = false,
     /** La partida terminada de la que es la revancha. */
     val rematchOf: String? = null,
+    /** Si la partida está en pausa. Se guarda aparte de la sala, y la app lo junta. */
+    val paused: PausedGame? = null,
 ) {
     public val isHost: Boolean
         get() = you == 0

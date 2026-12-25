@@ -37,6 +37,8 @@ Inicio / Login (Google o Invitado local)
    - Botón destacado **Nueva partida** y acceso rápido a **Compu rápida** (offline). Hay una sola partida contra la compu guardada: empezar otra pide confirmar que se descarta.
    - Barra superior compacta: Perfil (nivel/avatar), Amigos/Ranking, Tutorial/Reglas, Configuración.
 
+   - *Por ahora* las pausadas están en el botón de pausa de la barra de arriba, que aparece si hay alguna y dice cuántas son. Si alguien propone seguir una, se avisa con una ventana. La lista completa llega con las partidas por turnos.
+
 3. **Crear partida**
    - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Duelo en la isla*, el modo de a dos).
    - Modo: **Contra compu** (siempre en el celular, sin internet), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**. Al elegir por turnos, aviso breve de que la partida puede durar semanas.
@@ -62,6 +64,7 @@ Inicio / Login (Google o Invitado local)
    - **Poner una pieza o mover al ladrón:** un cartelito arriba muestra la pieza que toca y los lugares válidos laten en el tablero. Al tocar uno se ve la pieza translúcida, y recién se juega con **Poner acá** (o **Mover acá**); **Cancelar** la saca.
    - **Robo:** el ladrón va a los saltitos, la carta vuela de la esquina del robado a la de quien roba y un aviso arriba lo cuenta. Qué carta era solo lo ve quien participó.
    - **Descarte por un 7:** modal para elegir qué cartas descartar, con la cuenta regresiva y el reloj de quien juega marcado como frenado.
+   - **Pausa:** el botón de arriba pide confirmar. La votación tapa la mesa, con lo que queda para contestar. En pausa, una ventana muestra quién llegó y quién falta, y cuándo se cierra sola; desde ahí se propone seguir, se vuelve al inicio o se abandona.
    - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir. El chat sigue disponible para leer y escribir.
    - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto), disponible también antes de tirar.
    - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**.

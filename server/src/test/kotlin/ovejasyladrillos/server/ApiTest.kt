@@ -147,6 +147,21 @@ class ApiTest {
     }
 
     @Test
+    fun `O11 la pausa es de quien juega`() = server {
+        suspend fun ask(uid: String?, body: String = """{"action":"ASK"}""", game: String = "g") = app.post("/games/$game/pause") {
+            uid?.let { bearerAuth(token(it)) }
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, ask(null).status)
+        assertEquals("""{"result":"NOT_NOW"}""", ask("ana").bodyAsText())
+        assertEquals("""{"result":"NOT_PLAYING"}""", ask("intruso").bodyAsText())
+        assertEquals("""{"result":"NOT_PLAYING"}""", ask("ana", game = "g%2Fviews").bodyAsText())
+        assertEquals(HttpStatusCode.BadRequest, ask("ana", """{"action":"ASK","voters":[0]}""").status)
+        assertEquals(HttpStatusCode.BadRequest, ask("ana", """{"action":"OTRA"}""").status)
+    }
+
+    @Test
     fun `abandonar es de quien juega, y una sola vez`() = server {
         suspend fun abandon(uid: String?) = app.post("/games/g/abandon") { uid?.let { bearerAuth(token(it)) } }.status
         assertEquals(HttpStatusCode.Unauthorized, abandon(null))

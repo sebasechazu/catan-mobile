@@ -20,6 +20,10 @@ import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PauseAction
+import ovejasyladrillos.core.PauseRequest
+import ovejasyladrillos.core.PauseResponse
+import ovejasyladrillos.core.PauseResult
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerProgress
@@ -101,6 +105,9 @@ class ServerApi(private val url: String, private val clock: ServerClock, private
 
     override fun say(token: String, game: String, request: ChatRequest): Boolean =
         request("POST", "/games/$game/chat", token, json.encodeToString(ChatRequest.serializer(), request), TOO_MANY_REQUESTS).code != TOO_MANY_REQUESTS
+
+    override fun pause(token: String, game: String, action: PauseAction): PauseResult =
+        request("POST", "/games/$game/pause", token, json.encodeToString(PauseRequest.serializer(), PauseRequest(action))).read(PauseResponse.serializer()).result
 
     private fun account(name: String) = json.encodeToString(Account.serializer(), Account(name))
 

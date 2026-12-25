@@ -32,12 +32,15 @@ import ovejasyladrillos.app.sala.PresenceFeed
 import ovejasyladrillos.app.sala.away
 import ovejasyladrillos.core.ChatRequest
 import ovejasyladrillos.core.FinishedGame
+import ovejasyladrillos.core.PauseAction
+import ovejasyladrillos.core.PauseResult
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
 
 private const val OPEN_RETRY = 1_500L
 private const val LATE = 5_000L
 private const val LATE_RETRY = 10_000L
+private const val RESUME_RETRY = 3_000L
 
 /** Abre la partida [id] y la va siguiendo. [onMissing] pide que se termine de crear, si se cortó en el medio. */
 @Composable
@@ -50,6 +53,7 @@ internal fun OnlineGameScreen(
     send: suspend (PlayRequest) -> PlayResult,
     quit: suspend () -> PlayResult,
     say: suspend (ChatRequest) -> Boolean,
+    pause: suspend (PauseAction) -> PauseResult,
     onMissing: suspend () -> Unit,
     /** Quién propone la revancha, o por qué no se pudo. */
     rematchNote: String?,
@@ -66,6 +70,7 @@ internal fun OnlineGameScreen(
     val currentSend by rememberUpdatedState(send)
     val currentSay by rememberUpdatedState(say)
     val currentQuit by rememberUpdatedState(quit)
+    val currentPause by rememberUpdatedState(pause)
     var match by remember { mutableStateOf<OnlineMatch?>(null) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -73,7 +78,7 @@ internal fun OnlineGameScreen(
             try {
                 val table = feed.table(uid, id)
                 failed = false
-                if (table != null) match = OnlineMatch(id, table, scope, clock::time, { currentQuit() }) { currentSend(it) } else onMissing()
+                if (table != null) match = OnlineMatch(id, table, scope, clock::time, { currentQuit() }, { currentPause(it) }) { currentSend(it) } else onMissing()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -105,6 +110,9 @@ internal fun OnlineGameScreen(
     LaunchedEffect(chat) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { feed.chat(uid, id).collect(chat::receive) }
     }
+    LaunchedEffect(open) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { feed.pause(uid, id).collect(open::receive) }
+    }
     // Un plazo que pasó hace rato sin novedades: puede que el servidor lo haya corrido.
     LaunchedEffect(open, open.clock) {
         val ends = listOfNotNull(open.clock.turnEndsAt, open.clock.answerBy).minOrNull() ?: return@LaunchedEffect
@@ -132,12 +140,22 @@ internal fun OnlineGameScreen(
     val away = open.view.players.indices.filterTo(mutableSetOf()) {
         !open.seats[it].isBot && open.seats[it].name in awayNames && !open.view.players[it].isReplaced
     }
+    // El último pudo entrar antes de que el servidor viera a los demás conectados: uno solo vuelve a pedirlo.
+    val arrived = open.pause?.rest?.arrived.orEmpty()
+    val needed = open.view.players.indices.filter { !open.seats[it].isBot && !open.view.players[it].isReplaced }
+    val isReady = open.pause?.rest != null && away.isEmpty() && arrived.containsAll(needed) && needed.firstOrNull() == open.human
+    LaunchedEffect(open, isReady) {
+        while (isReady) {
+            delay(RESUME_RETRY)
+            open.pause(PauseAction.RESUME, quietly = true)
+        }
+    }
     CompositionLocalProvider(LocalAway provides away) { GameScreen(
         match = open,
         saved = null,
         isPaused = isPaused,
         onSettings = onSettings,
-        onLeave = { onLeave(open.view.winner != null || open.view.isWatching) },
+        onLeave = { onLeave(open.view.winner != null || open.view.isWatching || open.isClosed) },
         news = news,
         onRematch = onRematch,
         rematchNote = rematchNote,

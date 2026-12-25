@@ -13,6 +13,7 @@ import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PausedGame
 
 /** Las salas en el servidor. Si no se puede consultar, tira un error de red. */
 interface LobbyApi {
@@ -49,9 +50,26 @@ class Lobbies(
     /** Quién propone la revancha de [game], si alguien ya la abrió. */
     fun rematchHost(game: String): String? = open.find { it.rematchOf == game && it.you == null }?.seats?.first()?.name
 
-    /** La partida online en la que juega. Sigue acá hasta que la deja de ver terminada. */
+    /** La partida online en la que juega. Sigue acá hasta que la deja de ver terminada. Una en pausa no ocupa lugar. */
     val playing: LobbyView?
-        get() = all.filter { it.hasStarted && it.you != null }.maxByOrNull { it.expiresAt }
+        get() = all.filter { it.hasStarted && it.you != null && it.paused == null }.maxByOrNull { it.expiresAt }
+
+    /** Las que están en pausa, primero la que se cierra antes. */
+    val paused: List<LobbyView>
+        get() = all.filter { it.hasStarted && it.you != null && it.paused != null }.sortedBy { it.paused!!.closesAt }
+
+    /** Las propuestas de seguir una partida que ya contestó que no. */
+    private var dismissed by mutableStateOf(emptySet<Pair<String, PausedGame>>())
+
+    /** Una partida en pausa que otro está esperando para seguir. */
+    val proposal: LobbyView?
+        get() = paused.find { game ->
+            game.paused!!.isProposed(now()) && game.paused!!.proposedBy != game.seats[game.you!!].name && (game.id to game.paused!!) !in dismissed
+        }
+
+    fun dismiss(game: LobbyView) {
+        dismissed += game.id to game.paused!!
+    }
 
     // El servidor cierra las vencidas cuando alguien las toca: hasta entonces pueden seguir guardadas.
     private val open: List<LobbyView>

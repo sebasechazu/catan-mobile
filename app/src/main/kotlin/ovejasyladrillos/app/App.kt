@@ -40,6 +40,7 @@ import ovejasyladrillos.app.partida.LocalMatch
 import ovejasyladrillos.app.partida.NewGameScreen
 import ovejasyladrillos.app.partida.OnlineGameScreen
 import ovejasyladrillos.app.partida.PlayApi
+import ovejasyladrillos.app.partida.ResumeDialog
 import ovejasyladrillos.app.partida.SavedMatch
 import ovejasyladrillos.app.partida.Sounds
 import ovejasyladrillos.app.partida.TwoMatches
@@ -62,7 +63,9 @@ import ovejasyladrillos.app.version.OnlineGate
 import ovejasyladrillos.app.version.OutdatedDialog
 import ovejasyladrillos.app.version.Update
 import ovejasyladrillos.core.LobbyAction
+import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PauseAction
 import ovejasyladrillos.core.PlayerLook
 import ovejasyladrillos.core.PlayerProgress
 
@@ -98,7 +101,7 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
     val friends = remember(hasAccount) { if (hasAccount) Friends(friendsApi, session::token) else null }
     LaunchedEffect(friends) { friends?.load() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { scope.launch { friends?.load() } }
-    val lobbies = remember(hasAccount) { if (hasAccount && feed != null) Lobbies(lobbyApi, feed, canStart = gate::allows, token = session::token) else null }
+    val lobbies = remember(hasAccount) { if (hasAccount && feed != null) Lobbies(lobbyApi, feed, clock::time, canStart = gate::allows, token = session::token) else null }
     val lifecycle = LocalLifecycleOwner.current
     LaunchedEffect(lobbies) {
         val uid = session.uid
@@ -155,6 +158,21 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
         lobbies.clearStarted()
     }
 
+    /** Abre una partida en pausa y avisa a los demás. Si no llega a avisar, se puede repetir desde adentro. */
+    fun resume(game: LobbyView) {
+        onlineId = game.id
+        scope.launch {
+            try {
+                val token = session.token()
+                withContext(Dispatchers.IO) { playApi.pause(token, game.id, PauseAction.RESUME) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Partida", "No se pudo proponer seguir", e)
+            }
+        }
+    }
+
     val match = playing
     val learning = lesson
     val lobby = lobbies?.current
@@ -175,6 +193,7 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
                     send = { request -> session.token().let { token -> withContext(Dispatchers.IO) { playApi.play(token, online, request) } } },
                     quit = { session.token().let { token -> withContext(Dispatchers.IO) { playApi.abandon(token, online) } } },
                     say = { request -> session.token().let { token -> withContext(Dispatchers.IO) { playApi.say(token, online, request) } } },
+                    pause = { action -> session.token().let { token -> withContext(Dispatchers.IO) { playApi.pause(token, online, action) } } },
                     onMissing = { lobbies.finish(online, LobbyAction.Start) },
                     rematchNote = lobbies.problem ?: lobbies.rematchHost(online)?.let { "$it quiere la revancha" },
                     onRematch = {
@@ -219,6 +238,9 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
                     else scope.launch { lobbies.create(NewLobby(players, config, look())) }
                 },
                 onOnline = lobbies?.playing?.let { game -> { onlineId = game.id } },
+                paused = lobbies?.paused.orEmpty(),
+                time = clock::time,
+                onResume = ::resume,
                 inviteProblem = lobbies?.problem,
                 isInviting = lobbies?.isBusy == true,
                 update = update,
@@ -256,6 +278,11 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
                 onAnswer = { scope.launch { lobbies.act(invitation, it) } },
                 onJoin = { scope.launch { lobbies.act(invitation, LobbyAction.Join(look())) } },
             )
+        }
+        // Con otra partida en marcha no podría entrar.
+        val proposal = lobbies?.proposal?.takeIf { lobbies.playing == null }
+        if (proposal != null && invitation == null && two == null && isAtHome) {
+            ResumeDialog(proposal, onResume = { resume(proposal) }, onDismiss = { lobbies.dismiss(proposal) })
         }
         if (link != null && session.status != Session.Status.ChoosingName) {
             LinkDialog(

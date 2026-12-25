@@ -17,6 +17,7 @@ import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PausedGame
 import ovejasyladrillos.core.PlayerLook
 
 class LobbiesTest {
@@ -63,6 +64,34 @@ class LobbiesTest {
         assertFalse(lobbies.rematch("a"))
         assertFalse(lobbies.act(lobby("a", 1), LobbyAction.Start))
         assertTrue(lobbies.act(lobby("a", 1), LobbyAction.Leave))
+    }
+
+    @Test
+    fun `O14 una partida en pausa no ocupa lugar, y avisa si otro quiere seguirla`() = runBlocking {
+        val seats = listOf(LobbySeat("ana", 0), LobbySeat("beto", 1))
+        fun paused(id: String, paused: PausedGame) = lobby(id, you = 0, hasStarted = true).copy(seats = seats, paused = paused)
+        val proposed = PausedGame(closesAt = 900, "beto", proposedAt = 40)
+        val lobbies = lobbies(paused("a", PausedGame(1_000)), paused("b", proposed), paused("c", PausedGame(800, "ana", 45)))
+        lobbies.listen("ana")
+        assertNull(lobbies.playing)
+        assertEquals(listOf("c", "b", "a"), lobbies.paused.map { it.id })
+        assertEquals("b", lobbies.proposal?.id)
+        lobbies.dismiss(lobbies.proposal!!)
+        assertNull(lobbies.proposal)
+
+        val old = lobbies(paused("b", proposed.copy(proposedAt = 50 - PausedGame.PROPOSAL_LIFE)), lobby("d", you = 0, hasStarted = true))
+        old.listen("ana")
+        assertNull(old.proposal)
+        assertEquals("d", old.playing?.id)
+    }
+
+    @Test
+    fun `junta cada sala con su pausa`() {
+        val game = lobby("a", 0, hasStarted = true)
+        val paused = PausedGame(500, "beto", 3)
+        val saved = listOf(Json.encodeToString(LobbyView.serializer(), game))
+        assertEquals(listOf(game.copy(paused = paused)), FirestoreFeed.parse(saved, mapOf("a" to Json.encodeToString(PausedGame.serializer(), paused), "b" to "{}")))
+        assertEquals(listOf(game), FirestoreFeed.parse(saved, emptyMap<String, String>()))
     }
 
     @Test

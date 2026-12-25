@@ -241,7 +241,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O10. El 7 en vivo no traba la partida.** (RF-04) *En `GameClockTest` y en el celular.*
     - **Éxito:** Hay 1 minuto para descartar, y mientras tanto se frena el reloj de quien está jugando.
     - **Fallo:** Si alguien no elige, se descarta al azar y el juego sigue.
-- [ ] **O11. La pausa necesita a todos los conectados.** (RF-07)
+- [ ] **O11. La pausa necesita a todos los conectados.** (RF-07) *Probada en `PauseTest`, `FirestoreGameStoreTest` y el emulador de Android; falta seguir sin quien no vuelve, que es de la etapa 5.*
     - **Éxito:** Si todos votan que sí, se pausa. Cualquiera propone reanudar desde la pantalla principal y sigue cuando están todos los que no reemplazó la compu, con 2 minutos como mínimo. Mientras se vota, el reloj está frenado. Con 7 días en pausa y 48 h desde el primer aviso enviado a partir del día 5, los presentes pueden seguir sin quien falta, que cobra 0.
     - **Fallo:** Se rechaza pedirla con un solo humano conectado, dos veces entre turnos propios, en la colocación, durante un 7 o con una acción a medias. Un no, o no votar en 1 minuto, deja la partida en marcha. Los desconectados hace más de 30 segundos (según la presencia, también si la app se cerró de golpe) y la compu no cuentan. Si falta alguno para volver, la partida sigue en pausa; si ese abandona, ya no hace falta. A los 30 días sin reanudar se cierra sola, sin ranking ni XP.
 - [x] **O12. Quien se desconecta puede volver.** (RF-09) *Probado con el servidor de internet entre un celular y un emulador, y en `GameClockTest`.*
@@ -253,7 +253,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O13. Se pueden mezclar amigos y compu.** (RF-02, RF-03) *Las de 2 y 2, en `GameServiceTest`; con el servidor de internet, una de 2 y 1.*
     - **Éxito:** Una partida con 2 y 2 llega al final.
     - **Fallo:** Si un amigo no acepta la invitación, su lugar se puede llenar con la compu. Con un solo humano no se puede empezar online, pero se puede pasar la partida al celular contra la compu.
-- [ ] **O14. Se respeta el cupo de partidas.** (RF-06, RF-07)
+- [ ] **O14. Se respeta el cupo de partidas.** (RF-06, RF-07) *Que una pausada no ocupe lugar, en `LobbiesTest`; falta que el servidor rechace una segunda en vivo, y las partidas por turnos.*
     - **Éxito:** Se pueden tener varias por turnos a la vez y una en vivo. Una pausada no ocupa lugar.
     - **Fallo:** Se rechaza entrar a una segunda partida en vivo.
 - [ ] **O15. Solo juegan juntas las versiones compatibles.** (RF-43) *Probado en `ApiTest`, `LobbyServiceTest` y `OnlineGateTest`; falta el plazo de 7 días, para las partidas por turnos.*
@@ -286,7 +286,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O23. Una sincronización cortada se completa después.** (RF-40, arquitectura) *En `AccountHistoryTest`, `AccountProgressTest` y `FirestoreGameStoreTest`.*
     - **Éxito:** Todo lo pendiente llega al servidor y sale de la cola del celular; lo que pasa del tope diario queda pendiente en la cuenta.
     - **Fallo:** Si se corta a la mitad, lo que faltaba queda guardado en el celular y se manda en la próxima conexión, sin duplicar lo anterior.
-- [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura) *Probado en vivo en `GameClockTest`; faltan las partidas por turnos y la votación de pausa, que son de otra etapa.*
+- [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura) *Probado en vivo en `GameClockTest`, y la votación de pausa, en `PauseTest`; faltan las partidas por turnos.*
     - **Éxito:** Al volver, la partida sigue desde la última jugada aceptada, con 2 minutos como mínimo en vivo y 4 horas por turnos.
     - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. Un turno que venció durante la caída no tiene castigo ni suma para el reemplazo: se reconoce porque hubo 3 minutos o más sin señal de vida, porque el vencimiento se procesó más de 1 minuto tarde o porque el servidor falló al procesar una jugada de ese jugador en los 2 minutos previos. Si se cayó y volvió antes del vencimiento, al vencer se devuelve ese tiempo, una sola vez. Si la caída ocurre durante un descarte, los afectados vuelven a tener 1 minuto en vivo o 4 horas por turnos; si ocurre durante una votación de pausa, la votación se cancela.
 - [ ] **O25. Una versión nueva no cambia las partidas abiertas.** (RF-43, arquitectura) *Se prueba cuando cambien las reglas: por ahora hay una sola versión.*

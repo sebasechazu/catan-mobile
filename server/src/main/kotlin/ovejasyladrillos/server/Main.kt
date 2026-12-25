@@ -57,6 +57,9 @@ import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PauseRequest
+import ovejasyladrillos.core.PauseResponse
+import ovejasyladrillos.core.PauseResult
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.ProgressUpload
@@ -78,10 +81,11 @@ fun main() {
     embeddedServer(CIO, port) {
         val cloud = CloudAlarmConfig.fromEnvironment()
         val pulses = FirestorePulseStore(db)
-        val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud), pulses = pulses) else localGames(store, pulses)
+        val presence = RealtimePresenceStore.fromEnvironment(project)
+        val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud), pulses = pulses, presence = presence) else localGames(store, pulses, presence)
         val accounts = FirestoreAccountStore(db)
         val friends = FirestoreFriendStore(db)
-        val lobbies = LobbyService(accounts, friends, FirestoreLobbyStore(db), games, RealtimePresenceStore.fromEnvironment(project))
+        val lobbies = LobbyService(accounts, friends, FirestoreLobbyStore(db), games, presence)
         val sweep = Sweep(pulses, games, lobbies)
         if (cloud == null) launch {
             while (true) {
@@ -97,11 +101,11 @@ fun main() {
 }
 
 /** Las partidas en una computadora de desarrollo: el despertador corre en este mismo proceso. */
-private fun Application.localGames(store: GameStore, pulses: PulseStore): GameService {
+private fun Application.localGames(store: GameStore, pulses: PulseStore, presence: PresenceStore): GameService {
     // Para no esperar 5 minutos al probar un vencimiento.
     val turn = System.getenv("SEGUNDOS_POR_TURNO")?.let { TurnTimes(turn = it.toLong() * 1_000) } ?: TurnTimes()
     lateinit var games: GameService
-    games = GameService(store, times = turn, alarm = TimerAlarm(this) { games.expire(it) }, pulses = pulses)
+    games = GameService(store, times = turn, alarm = TimerAlarm(this) { games.expire(it) }, pulses = pulses, presence = presence)
     return games
 }
 
@@ -282,6 +286,11 @@ internal fun Application.api(
                         ChatResult.TOO_MANY -> HttpStatusCode.TooManyRequests
                     },
                 )
+            }
+            post("/games/{id}/pause") {
+                val action = call.receive<PauseRequest>().action
+                val gameId = call.parameters["id"]!!
+                call.respond(PauseResponse(if (GAME_ID.matches(gameId)) games.pause(gameId, call.uid, action) else PauseResult.NOT_PLAYING))
             }
             post("/games/{id}/rematch") {
                 if (call.protocol < protocol) return@post call.respond(HttpStatusCode.UpgradeRequired)
