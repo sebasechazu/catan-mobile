@@ -16,6 +16,13 @@ internal class SafeFile(folder: File, name: String) {
         }
     }
 
+    /** Cuándo se escribió por última vez, o 0 si no está. */
+    val writtenAt: Long
+        get() = file.lastModified()
+
+    /** Pasa a tener lo de [other], que deja de existir. */
+    fun replaceWith(other: SafeFile) = other.file.moveTo(file)
+
     fun delete() {
         file.delete()
     }
@@ -24,9 +31,12 @@ internal class SafeFile(folder: File, name: String) {
     fun write(text: String) {
         val written = File(file.path + ".nueva")
         written.writeText(text)
-        if (!written.renameTo(file)) {
-            written.copyTo(file, overwrite = true)
-            written.delete()
-        }
+        written.moveTo(file)
+    }
+
+    private fun File.moveTo(target: File) {
+        if (renameTo(target)) return
+        copyTo(target, overwrite = true)
+        delete()
     }
 }

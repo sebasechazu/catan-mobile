@@ -50,6 +50,7 @@
 - Las salas que no empiezan en 24 horas se cierran solas.
 - Revancha online: abre una sala con las mismas reglas e invita a los mismos, y en el final se ve quién la propone.
 - Al entrar con una cuenta, la experiencia, los logros y las estadísticas de invitado pasan enteros a ella. Lo que se juega después contra la compu también se guarda en la cuenta y acredita hasta 200 XP por día; el perfil muestra lo que falta.
+- Cada cuenta tiene su propia partida guardada contra la compu. Al entrar, la que se jugaba sin cuenta pasa a ella; si ya había otra, se elige con cuál seguir.
 - Eliminar la cuenta desde Configuración: se borra todo lo suyo, la compu sigue en las partidas abiertas y en las demás figura como "Jugador eliminado".
 - Links para mandar por WhatsApp u otra app: uno para entrar a una sala y otro para hacerse amigos, que dura 7 días. Quien no tiene el juego ve una página para descargarlo.
 - En la sala y en la partida online se ve quién no está conectado, pasados 30 segundos. Para empezar tienen que estar todos.

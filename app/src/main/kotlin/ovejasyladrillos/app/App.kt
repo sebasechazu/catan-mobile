@@ -42,6 +42,8 @@ import ovejasyladrillos.app.partida.OnlineGameScreen
 import ovejasyladrillos.app.partida.PlayApi
 import ovejasyladrillos.app.partida.SavedMatch
 import ovejasyladrillos.app.partida.Sounds
+import ovejasyladrillos.app.partida.TwoMatches
+import ovejasyladrillos.app.partida.TwoMatchesDialog
 import ovejasyladrillos.app.perfil.AccountHistory
 import ovejasyladrillos.app.perfil.Profile
 import ovejasyladrillos.app.perfil.ProfileScreen
@@ -69,14 +71,10 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
     val scope = rememberCoroutineScope()
     val sounds = remember { Sounds(context.applicationContext, settings, scope) }
     DisposableEffect(sounds) { onDispose(sounds::release) }
-    val saved = remember { SavedMatch(folder) }
     val history = remember { SavedHistory(folder) }
     var pending by remember { mutableStateOf<LocalMatch?>(null) }
     var playing by remember { mutableStateOf<LocalMatch?>(null) }
-    LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) { history.load() }
-        pending = withContext(Dispatchers.IO) { saved.load() }
-    }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { history.load() } }
 
     var update by remember { mutableStateOf<Update?>(null) }
     LaunchedEffect(Unit) {
@@ -102,6 +100,30 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
     }
     // El progreso de la cuenta. Lo que se jugó sin cuenta pasa a ella al entrar.
     val account = remember(hasAccount) { session.uid?.takeIf { hasAccount }?.let { AccountHistory(folder, it) } }
+    // La partida contra la compu de esta cuenta, o la de quien juega sin cuenta.
+    val guestSaved = remember { SavedMatch(folder) }
+    val saved = remember(account) { session.uid?.takeIf { account != null }?.let { SavedMatch(folder, it) } ?: guestSaved }
+    var loaded by remember { mutableStateOf<SavedMatch?>(null) }
+    var twoMatches by remember { mutableStateOf<TwoMatches?>(null) }
+    LaunchedEffect(saved, playing == null) {
+        // Si se entra con una cuenta en medio de una partida, se espera a que salga.
+        if (playing != null || loaded === saved) return@LaunchedEffect
+        pending = null
+        twoMatches = null
+        val (match, two) = withContext(Dispatchers.IO) {
+            val two = if (saved === guestSaved) null else saved.takeFrom(guestSaved)
+            saved.load().takeIf { two == null } to two
+        }
+        pending = match
+        twoMatches = two
+        loaded = saved
+    }
+    // Dónde se guarda la partida abierta: sigue ahí aunque en el medio se entre con una cuenta.
+    val playingSaved = remember(playing) { saved }
+    val leaveMatch = {
+        if (playingSaved === saved) pending = playing?.takeIf { it.view.winner == null }
+        playing = null
+    }
     val sync: suspend () -> Unit = {
         try {
             val token = session.token()
@@ -167,7 +189,7 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
         } else if (profileOpen) {
             ProfileScreen(profile, session, progress) { profileOpen = false }
         } else if (match == null && lobby != null) {
-            LobbyScreen(lobby, lobbies!!, friends, presence, clock, hasSaved = pending != null, onAlone = { rivals ->
+            LobbyScreen(lobby, lobbies!!, friends, presence, clock, hasSaved = pending != null || twoMatches != null, onAlone = { rivals ->
                 scope.launch { if (lobbies.act(lobby, LobbyAction.Leave)) playing = LocalMatch.start(lobby.config, rivals) }
             })
         } else if (friendsOpen) {
@@ -199,22 +221,28 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
             key(match) {
                 GameScreen(
                     match = match,
-                    saved = saved,
+                    saved = playingSaved,
                     isPaused = rulesOpen || settingsOpen,
                     onSettings = { settingsOpen = true },
-                    onLeave = {
-                        pending = match.takeIf { it.view.winner == null }
-                        playing = null
-                    },
+                    onLeave = leaveMatch,
                     onFinish = { if (account != null) account.add(it) else history.add(it) },
                     news = remember(progress, match) { progress.newsFrom(match.id) },
                     onRematch = { playing = LocalMatch.start(match.config, match.rivals) },
                 )
             }
         }
+        val two = twoMatches
+        val isAtHome = link == null && lobby == null && match == null && learning == null && online == null
+        // Contesta también con "atrás", y lo que no se elige se borra: nunca tapada por otra pantalla.
+        val isCovered = settingsOpen || rulesOpen || profileOpen || friendsOpen || session.status !is Session.Status.Player
+        if (two != null && isAtHome && !isCovered) TwoMatchesDialog(two) { isGuest ->
+            twoMatches = null
+            pending = if (isGuest) two.guest else two.account
+            scope.launch(Dispatchers.IO) { saved.keep(guestSaved, isGuest) }
+        }
         // En medio de una partida contra la compu no interrumpe: aparece al salir.
         val invitation = lobbies?.invitation
-        if (invitation != null && link == null && lobby == null && match == null && learning == null && online == null) {
+        if (invitation != null && two == null && isAtHome) {
             InvitationDialog(
                 invitation, lobbies,
                 onAnswer = { scope.launch { lobbies.act(invitation, it) } },
@@ -228,8 +256,7 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
                 problem = session.problem,
                 onOpen = { room ->
                     // La partida contra la compu queda guardada.
-                    playing?.let { game -> pending = game.takeIf { it.view.winner == null } }
-                    playing = null
+                    if (playing != null) leaveMatch()
                     lesson = null
                     profileOpen = false
                     friendsOpen = false
@@ -242,7 +269,12 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
         // Se abren por encima de todo: la partida queda como estaba.
         if (settingsOpen) SettingsScreen(settings, session, hasUnsent = account != null && (account.unsent.isNotEmpty() || history.history.games.isNotEmpty()), onDelete = {
             val old = account
-            session.delete().also { if (it) withContext(Dispatchers.IO) { old?.delete() } }
+            session.delete().also {
+                if (it) withContext(Dispatchers.IO) {
+                    old?.delete()
+                    if (old != null) saved.delete()
+                }
+            }
         }, isPlaying = match != null || learning != null || online != null) { settingsOpen = false }
         if (rulesOpen) RulebookScreen { rulesOpen = false }
         if (session.status == Session.Status.ChoosingName) {
