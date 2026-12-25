@@ -13,6 +13,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import ovejasyladrillos.app.ajustes.Settings
+import ovejasyladrillos.app.avisos.Devices
+import ovejasyladrillos.app.avisos.Watching
+import ovejasyladrillos.app.avisos.clearNotices
 import ovejasyladrillos.app.cuenta.FirebaseIdentity
 import ovejasyladrillos.app.cuenta.ServerApi
 import ovejasyladrillos.app.cuenta.ServerClock
@@ -46,12 +49,25 @@ class MainActivity : ComponentActivity() {
         val api = ServerApi(BuildConfig.SERVER_URL, clock, gate::refuse)
         val feed = FirestoreFeed.create(this)
         val presence = RealtimePresence.create(this)
-        val session = Session(FirebaseIdentity.create(this), api, getSharedPreferences("cuenta", MODE_PRIVATE))
+        val devices = Devices.create(this, api)
+        val session = Session(FirebaseIdentity.create(this), api, getSharedPreferences("cuenta", MODE_PRIVATE), devices)
         setContent {
             GameTheme(settings.isTextLarge) {
-                App(settings, profile, session, api, api, api, api, feed, presence, clock, gate, link) { link = null }
+                App(settings, profile, session, api, api, api, api, feed, presence, clock, gate, devices, link) { link = null }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Watching.now = Watching.now.copy(isVisible = true)
+        // Lo que decían se ve en el inicio.
+        clearNotices()
+    }
+
+    override fun onStop() {
+        Watching.now = Watching.now.copy(isVisible = false)
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

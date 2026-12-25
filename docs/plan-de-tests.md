@@ -190,10 +190,9 @@ La compu juega partidas enteras sola, muy rápido y sin pantalla. Sirve para enc
 - [x] **C05. Una partida se puede repetir y retomar.** (arquitectura, RF-01)
     - **Éxito:** Con el mismo azar y las mismas jugadas, el final es igual. Guardarla a la mitad y seguirla no cambia nada.
     - **Fallo:** No tiene uno propio: el cierre de golpe se prueba en A13.
-- [ ] **C06. La compu comercia sin trabarse.** (RF-19, RF-20)
+- [x] **C06. La compu comercia sin trabarse.** (RF-19, RF-20) *Sin relojes y por turnos, en `BotTest` y `ByTurnsTest`; las esperas en vivo, en `GameClockTest`.*
     - **Éxito:** Ofrece, acepta, contraoferta y usa la banca. En partidas por turnos responde al instante. En vivo, a una oferta que también va a humanos contesta a los 10 segundos.
     - **Fallo:** Si le rechazan una oferta, o en vivo nadie contesta en 30 segundos, sigue su turno. No hace más de 2 ofertas por turno en vivo. En partidas por turnos no manda ofertas que lo frenen.
-    - **Falta:** Ya pasa sin relojes, como se juega en el celular. Las esperas en vivo están en `GameClockTest`. Faltan las partidas por turnos.
 - [x] **C07. La compu también responde fuera de su turno.** (modos de juego §5)
     - **Éxito:** Descarta cuando sale un 7 y contesta ofertas.
     - **Fallo:** Si no tiene las cartas que le piden, rechaza la oferta y la partida sigue.
@@ -211,7 +210,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O01. Cada jugador recibe solo lo suyo.** (RNF-08, caso 2) *En `GameServiceTest`, y revisado todo lo que recibió un jugador en una partida de verdad.*
     - **Éxito:** Ve sus cartas y cuántas tienen los demás.
     - **Fallo:** En lo que recibe no aparece ninguna carta ajena, ni el orden del mazo de desarrollo o del mazo de dados.
-- [ ] **O02. Los avisos no cuentan de más.** (RNF-08, RF-10)
+- [x] **O02. Los avisos no cuentan de más.** (RNF-08, RF-10) *En `GameServiceTest`, `NoticeServiceTest` (las notificaciones) y `RecapTest` (el resumen).*
     - **Éxito:** En un robo, los dos involucrados saben qué carta fue. Quien compra una carta sabe cuál es. Las cartas descartadas por un 7, los cambios con la banca y con otros, Año de abundancia y Monopolio los ven todos.
     - **Fallo:** A los demás les llega solo que hubo un robo o una compra. Vale también para las notificaciones y el resumen al entrar.
 - [x] **O03. La base de datos tampoco lo muestra.** (RNF-08, arquitectura)
@@ -229,19 +228,19 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 
 ### Relojes y desconexión
 
-- [ ] **O07. El turno vence aunque la app esté cerrada.** (RF-04, RF-05, RF-08) *En vivo, probado en `GameClockTest` y con un celular con la app cerrada, contra la computadora. Con Cloud Tasks de verdad venció una partida de prueba, sin nadie conectado. Faltan las 24 horas.*
+- [ ] **O07. El turno vence aunque la app esté cerrada.** (RF-04, RF-05, RF-08) *En vivo, probado en `GameClockTest` y con un celular con la app cerrada, contra la computadora. Con Cloud Tasks de verdad venció una partida de prueba, sin nadie conectado. Las 24 horas, en `ByTurnsTest`; falta verlo con Cloud Tasks.*
     - **Éxito:** Quien juega antes del plazo no pierde nada: 5 minutos en vivo y 24 horas por turnos.
     - **Fallo:** Al vencer pasa lo de M40, aunque nadie tenga la app abierta.
 - [x] **O08. Una jugada justo al vencer no rompe la partida.** (RF-08) *En `GameClockTest`.*
     - **Éxito:** Si llega antes del plazo, vale la jugada y no hay castigo.
     - **Fallo:** Si llega después, se rechaza y vale el vencimiento. Nunca valen los dos.
-- [ ] **O09. El 7 por turnos respeta los plazos.** (RF-10)
+- [x] **O09. El 7 por turnos respeta los plazos.** (RF-10) *En `ByTurnsTest`.*
     - **Éxito:** Se frena el reloj del activo, hay 12 horas para descartar, y el activo retoma con 4 horas como mínimo, salvo que su turno ya hubiera vencido.
     - **Fallo:** Si alguien no descarta a tiempo, se descarta al azar y la partida sigue.
 - [x] **O10. El 7 en vivo no traba la partida.** (RF-04) *En `GameClockTest` y en el celular.*
     - **Éxito:** Hay 1 minuto para descartar, y mientras tanto se frena el reloj de quien está jugando.
     - **Fallo:** Si alguien no elige, se descarta al azar y el juego sigue.
-- [ ] **O11. La pausa necesita a todos los conectados.** (RF-07) *Probada en `PauseTest`, `FirestoreGameStoreTest` y el emulador de Android; falta seguir sin quien no vuelve, que es de la etapa 5.*
+- [x] **O11. La pausa necesita a todos los conectados.** (RF-07) *Probada en `PauseTest`, `FirestoreGameStoreTest` y el emulador de Android, también seguir sin quien no vuelve, con las fechas adelantadas.*
     - **Éxito:** Si todos votan que sí, se pausa. Cualquiera propone reanudar desde la pantalla principal y sigue cuando están todos los que no reemplazó la compu, con 2 minutos como mínimo. Mientras se vota, el reloj está frenado. Con 7 días en pausa y 48 h desde el primer aviso enviado a partir del día 5, los presentes pueden seguir sin quien falta, que cobra 0.
     - **Fallo:** Se rechaza pedirla con un solo humano conectado, dos veces entre turnos propios, en la colocación, durante un 7 o con una acción a medias. Un no, o no votar en 1 minuto, deja la partida en marcha. Los desconectados hace más de 30 segundos (según la presencia, también si la app se cerró de golpe) y la compu no cuentan. Si falta alguno para volver, la partida sigue en pausa; si ese abandona, ya no hace falta. A los 30 días sin reanudar se cierra sola, sin ranking ni XP.
 - [x] **O12. Quien se desconecta puede volver.** (RF-09) *Probado con el servidor de internet entre un celular y un emulador, y en `GameClockTest`.*
@@ -253,13 +252,13 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O13. Se pueden mezclar amigos y compu.** (RF-02, RF-03) *Las de 2 y 2, en `GameServiceTest`; con el servidor de internet, una de 2 y 1.*
     - **Éxito:** Una partida con 2 y 2 llega al final.
     - **Fallo:** Si un amigo no acepta la invitación, su lugar se puede llenar con la compu. Con un solo humano no se puede empezar online, pero se puede pasar la partida al celular contra la compu.
-- [ ] **O14. Se respeta el cupo de partidas.** (RF-06, RF-07) *Que una pausada no ocupe lugar, en `LobbiesTest`; falta que el servidor rechace una segunda en vivo, y las partidas por turnos.*
+- [x] **O14. Se respeta el cupo de partidas.** (RF-06, RF-07) *Probado en `LobbyServiceTest`, `ByTurnsTest` y `LobbiesTest`.*
     - **Éxito:** Se pueden tener varias por turnos a la vez y una en vivo. Una pausada no ocupa lugar.
     - **Fallo:** Se rechaza entrar a una segunda partida en vivo.
-- [ ] **O15. Solo juegan juntas las versiones compatibles.** (RF-43) *Probado en `ApiTest`, `LobbyServiceTest` y `OnlineGateTest`; falta el plazo de 7 días, para las partidas por turnos.*
+- [x] **O15. Solo juegan juntas las versiones compatibles.** (RF-43) *Probado en `ApiTest`, `LobbyServiceTest`, `VersionLimitTest` y `OnlineGateTest`, y el aviso, en el emulador de Android con una versión nueva de prueba.*
     - **Éxito:** Con distinta `appVersion` se entra igual.
     - **Fallo:** Con la `protocolVersion` anterior no se puede crear ni entrar a una partida nueva, y pasados los 7 días tampoco seguir las abiertas. El reloj de quien no actualizó corre igual: vence como cualquier turno y lo reemplazan recién a la tercera vez seguida.
-- [ ] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34)
+- [x] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34) *A quién y cuándo se avisa está en `NoticeServiceTest`, `ApiTest`, `NoticeTextTest` y `DevicesTest`. Por Firebase, con la app cerrada, se vieron llegar la de invitación y la de "es tu turno"; las demás salen por el mismo camino y no se vieron llegar.*
     - **Éxito:** Avisan cuando te toca, cuando tenés que descartar, cuando te invitan o alguien propone reanudar una partida pausada sin tener la app abierta y, en partidas por turnos, cuando te llega una oferta de comercio. En vivo avisan que te toca o que tenés que descartar solo si la app está en segundo plano.
     - **Fallo:** Una oferta en vivo no manda aviso. Si el aviso no llega o no diste permiso, la partida igual aparece primera al abrir la app. El reloj no espera al aviso.
 - [x] **O17. El ranking suma solo partidas 100% humanas.** (RF-37) *En `RankingTest`, `GameClockTest`, `ApiTest`, `FirestoreGameStoreTest` y el emulador de Android.*
@@ -286,7 +285,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O23. Una sincronización cortada se completa después.** (RF-40, arquitectura) *En `AccountHistoryTest`, `AccountProgressTest` y `FirestoreGameStoreTest`.*
     - **Éxito:** Todo lo pendiente llega al servidor y sale de la cola del celular; lo que pasa del tope diario queda pendiente en la cuenta.
     - **Fallo:** Si se corta a la mitad, lo que faltaba queda guardado en el celular y se manda en la próxima conexión, sin duplicar lo anterior.
-- [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura) *Probado en vivo en `GameClockTest`, y la votación de pausa, en `PauseTest`; faltan las partidas por turnos.*
+- [ ] **O24. Una caída del servidor no rompe la partida.** (RF-02, arquitectura) *Probado en vivo en `GameClockTest`, la votación de pausa en `PauseTest`, y por turnos en `ByTurnsTest`.*
     - **Éxito:** Al volver, la partida sigue desde la última jugada aceptada, con 2 minutos como mínimo en vivo y 4 horas por turnos.
     - **Fallo:** Si se cae en medio de una jugada, esa jugada quedó entera o no quedó. Un turno que venció durante la caída no tiene castigo ni suma para el reemplazo: se reconoce porque hubo 3 minutos o más sin señal de vida, porque el vencimiento se procesó más de 1 minuto tarde o porque el servidor falló al procesar una jugada de ese jugador en los 2 minutos previos. Si se cayó y volvió antes del vencimiento, al vencer se devuelve ese tiempo, una sola vez. Si la caída ocurre durante un descarte, los afectados vuelven a tener 1 minuto en vivo o 4 horas por turnos; si ocurre durante una votación de pausa, la votación se cancela.
 - [ ] **O25. Una versión nueva no cambia las partidas abiertas.** (RF-43, arquitectura) *Se prueba cuando cambien las reglas: por ahora hay una sola versión.*
@@ -298,7 +297,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O27. La presencia aguanta dos celulares y cierres de golpe.** (RF-07, arquitectura) *En `RealtimePresenceStoreTest`, con las dos conexiones simuladas; el cierre de golpe, con un celular.*
     - **Éxito:** Con la misma cuenta en dos celulares, cerrar uno no la marca desconectada.
     - **Fallo:** Al cerrarse el último, cuenta como desconectada recién a los 30 segundos. Si vuelve antes, no pasa nada.
-- [ ] **O28. Publicar una versión no corta una partida en vivo.** (RF-43, arquitectura) *Se prueba cuando cambie la `protocolVersion`. Falta programar el límite de los 7 días.*
+- [ ] **O28. Publicar una versión no corta una partida en vivo.** (RF-43, arquitectura) *Se prueba cuando cambie la `protocolVersion`. El límite de los 7 días ya está probado en `ApiTest`.*
     - **Éxito:** Con el servidor nuevo, una partida en vivo con una app nueva y una vieja llega al final.
     - **Fallo:** Al cumplirse los 7 días, la app vieja termina la partida en vivo activa, pero se le rechaza cualquier otra.
 - [x] **O29. La compu decide rápido en el servidor.** (RF-21) *El 2026-12-25, en 116 jugadas contra Cloud Run, cada pedido tardó 0,09 s en general y 0,32 s el peor, con las decisiones de la compu incluidas.*
@@ -337,7 +336,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A07. Amigos, perfil y chat funcionan entre dos celulares.** (RF-31, RF-32, RF-35) *El chat está probado en `ChatServiceTest`, `GameChatTest` y, el 2026-12-25, en local entre un celular y un emulador de Android: solicitud, invitación, texto, frase, emoji y un mensaje sin conexión que se reintenta. Falta agregar por link y abrir la página web sin la app.*
     - **Éxito:** Agregar por usuario y por link, y mandar texto, frases y emojis. Sin la app instalada, el link abre la página web.
     - **Fallo:** Si los dos eligen el mismo color, el segundo recibe otro libre. Un usuario que no existe no se agrega, y se avisa. Un mensaje que no salió no aparece como enviado.
-- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27) *La revancha está probada contra la compu y online (`LobbyServiceTest`). El 2026-12-25 se jugó una de 3 con el servidor de internet hasta el final, entre un celular y un emulador: final, 75 XP y revancha bien.*
+- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27) *El resumen está probado en `RecapTest` y en el emulador de Android con personas simuladas. La revancha está probada contra la compu y online (`LobbyServiceTest`). El 2026-12-25 se jugó una de 3 con el servidor de internet hasta el final, entre un celular y un emulador: final, 75 XP y revancha bien.*
     - **Éxito:** Primero las partidas que te toca jugar, el resumen al entrar, los datos curiosos y la revancha. En online, la revancha abre un lobby con la misma configuración e invita a los mismos jugadores.
     - **Fallo:** Sin partidas abiertas, igual se puede crear una o jugar rápido contra la compu.
 - [x] **A09. La app se actualiza sin perder datos.** (RF-41, RF-42)

@@ -39,9 +39,12 @@ class Lobbies(
 ) {
     private var all by mutableStateOf(emptyList<LobbyView>())
 
-    /** Donde está sentada. Null si no está en ninguna. */
+    /** Las salas por turnos que dejó abiertas para volver al inicio. */
+    private var aside by mutableStateOf(emptySet<String>())
+
+    /** La sala que se muestra. Null si no está en ninguna, o si las dejó para después. */
     val current: LobbyView?
-        get() = open.filter { it.you != null }.maxByOrNull { it.expiresAt }
+        get() = open.filter { it.you != null && it.id !in aside }.maxByOrNull { it.expiresAt }
 
     /** La invitación más nueva sin contestar. */
     val invitation: LobbyView?
@@ -50,9 +53,22 @@ class Lobbies(
     /** Quién propone la revancha de [game], si alguien ya la abrió. */
     fun rematchHost(game: String): String? = open.find { it.rematchOf == game && it.you == null }?.seats?.first()?.name
 
-    /** La partida online en la que juega. Sigue acá hasta que la deja de ver terminada. Una en pausa no ocupa lugar. */
+    /** Deja la sala para después, sin salir de ella. */
+    fun setAside(lobby: LobbyView) {
+        aside += lobby.id
+    }
+
+    /** Muestra la sala [id], y deja para después las otras por turnos. */
+    fun openRoom(id: String) {
+        aside = open.filter { it.you != null && it.isByTurns && it.id != id }.mapTo(mutableSetOf()) { it.id }
+    }
+
+    /** Lo que muestra el inicio, en orden. */
+    internal fun openGames(now: Long): List<OpenGame> = all.openGames(aside, now)
+
+    /** La partida en vivo que juega: hay una sola. Sigue acá hasta que la deja de ver terminada. Una en pausa no ocupa lugar. */
     val playing: LobbyView?
-        get() = all.filter { it.hasStarted && it.you != null && it.paused == null }.maxByOrNull { it.expiresAt }
+        get() = all.filter { it.hasStarted && !it.isByTurns && it.you != null && it.paused == null }.maxByOrNull { it.expiresAt }
 
     /** Las que están en pausa, primero la que se cierra antes. */
     val paused: List<LobbyView>
@@ -108,7 +124,7 @@ class Lobbies(
     suspend fun rematch(game: String): Boolean = canStart() && attempt { api.rematch(it, game) }
 
     suspend fun act(lobby: LobbyView, action: LobbyAction): Boolean =
-        (action is LobbyAction.Leave || canStart()) && attempt { api.act(it, lobby.id, action) }
+        (action is LobbyAction.Leave || canStart()) && attempt(isStarting = action is LobbyAction.Start) { api.act(it, lobby.id, action) }
 
     /** Termina de crear una partida que quedó a medias, o deja de ver una terminada. Si falla no avisa: se puede repetir. */
     suspend fun finish(id: String, action: LobbyAction) {
@@ -126,14 +142,14 @@ class Lobbies(
         problem = null
     }
 
-    private suspend fun attempt(request: (token: String) -> LobbyResponse): Boolean {
+    private suspend fun attempt(isStarting: Boolean = false, request: (token: String) -> LobbyResponse): Boolean {
         if (isBusy) return false
         isBusy = true
         problem = null
         try {
             val token = token()
             val result = withContext(Dispatchers.IO) { request(token) }.result
-            problem = result.explain()
+            problem = result.explain(isStarting)
             return result == LobbyResult.OK
         } catch (e: CancellationException) {
             throw e
@@ -146,7 +162,7 @@ class Lobbies(
         }
     }
 
-    private fun LobbyResult.explain(): String? = when (this) {
+    private fun LobbyResult.explain(isStarting: Boolean): String? = when (this) {
         LobbyResult.OK -> null
         LobbyResult.CLOSED -> "Esa sala ya se cerró o ya empezó."
         LobbyResult.FULL -> "Ya no queda lugar."
@@ -155,5 +171,6 @@ class Lobbies(
         LobbyResult.TAKEN -> "Ya lo eligió otro."
         LobbyResult.NOT_READY -> "Todavía faltan jugadores."
         LobbyResult.AWAY -> "Alguno no tiene la sala abierta."
+        LobbyResult.BUSY -> if (isStarting) "Alguno está jugando otra partida en vivo." else "Ya estás jugando otra en vivo: terminala o pausala."
     }
 }

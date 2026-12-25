@@ -1,6 +1,7 @@
 package ovejasyladrillos.app.version
 
 import java.io.IOException
+import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,6 +42,27 @@ class OnlineGateTest {
         gate.refuse()
         assertFalse(gate.isAsking)
         assertFalse(gate.allows())
+    }
+
+    @Test
+    fun `O15 lo empezado se sigue hasta que vence el plazo`() {
+        assertFalse(gate.isOver(Long.MAX_VALUE))
+        gate.check(update(GameState.RULES_VERSION).copy(until = 5))
+        assertFalse(gate.isOver(9))
+        gate.check(update(GameState.RULES_VERSION + 1).copy(until = 5))
+        assertFalse(gate.isOver(4))
+        assertTrue(gate.isOver(5))
+        // Dos versiones atrás no espera.
+        gate.check(update(GameState.RULES_VERSION + 2).copy(until = 5))
+        assertTrue(gate.isOver(4))
+    }
+
+    @Test
+    fun `el aviso dice hasta cuando se puede seguir`() {
+        val until = 1798675199000
+        assertEquals("Las partidas que ya empezaste se pueden seguir hasta el 30/12 a las 20:59.", startedText(until, isOver = false, ZoneId.of("America/Argentina/Buenos_Aires")))
+        assertTrue("actualices" in startedText(until, isOver = true))
+        assertTrue("unos días" in startedText(null, isOver = false))
     }
 
     @Test

@@ -2,6 +2,8 @@ package ovejasyladrillos.server
 
 import java.security.SecureRandom
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.CommandResult
@@ -12,6 +14,7 @@ import ovejasyladrillos.core.GameEngine
 import ovejasyladrillos.core.GameEvent
 import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.LobbySeat
+import ovejasyladrillos.core.Notice
 import ovejasyladrillos.core.NumberedEvent
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineStep
@@ -23,6 +26,7 @@ import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.Presence
 import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.Rng
+import ovejasyladrillos.core.SkipVote
 import ovejasyladrillos.core.after
 import ovejasyladrillos.core.afterRolls
 import ovejasyladrillos.core.refusal
@@ -45,32 +49,43 @@ class GameService(
     private val alarm: Alarm = Alarm { _, _ -> },
     private val pulses: PulseStore? = null,
     private val presence: PresenceStore = NoPresence,
+    /** Los plazos de las partidas por turnos. */
+    private val slowTimes: TurnTimes = TurnTimes.BY_TURNS,
+    private val notices: NoticeService? = null,
 ) {
     private val log = LoggerFactory.getLogger(GameService::class.java)
 
     /** Empieza una partida entre las personas de [people], por uid, y los rivales de la compu de [bots]. */
-    suspend fun create(gameId: String, config: GameConfig, people: Map<String, LobbySeat>, bots: List<LobbySeat>) =
-        check(createOnce(gameId, config, people, bots)) { "La partida $gameId ya existe" }
+    suspend fun create(gameId: String, config: GameConfig, people: Map<String, LobbySeat>, bots: List<LobbySeat>, isByTurns: Boolean = false) =
+        check(createOnce(gameId, config, people, bots, isByTurns)) { "La partida $gameId ya existe" }
 
     /** Lo mismo, pero si ya existe la deja como está y devuelve false. */
-    suspend fun createOnce(gameId: String, config: GameConfig, people: Map<String, LobbySeat>, bots: List<LobbySeat>): Boolean {
+    suspend fun createOnce(gameId: String, config: GameConfig, people: Map<String, LobbySeat>, bots: List<LobbySeat>, isByTurns: Boolean = false): Boolean {
         require(people.size >= 2) { "Una partida online necesita al menos 2 personas" }
         return change(gameId) { existing, moment ->
             if (existing != null) return@change Decision(false)
             val state = GameEngine.newGame(config, people.keys.toList() + bots.map { it.name }, rng)
             val botSeats = state.players.indices.filterTo(mutableSetOf()) { state.players[it].id !in people }
-            Decision(true, Progress(OnlineGame(gameId, state, people + bots.associateBy { it.name }, botSeats), moment).apply { playBots() }.toChange())
+            val game = OnlineGame(gameId, state, people + bots.associateBy { it.name }, botSeats, isByTurns = isByTurns)
+            Decision(true, Progress(game, moment, isNew = true).apply { playBots() }.toChange())
         }
     }
 
     suspend fun find(gameId: String): OnlineGame? = store.transact(gameId) { Decision(it) }
+
+    /** Si [uid] está jugando [gameId] en vivo. */
+    suspend fun isLive(gameId: String, uid: String): Boolean = store.transact(gameId) { Decision(it?.isLiveFor(uid) == true) }
+
+    /** Si [uid] puede terminar [gameId] con una versión vencida de la app: solo si es en vivo y no está en pausa. */
+    suspend fun canFinish(gameId: String, uid: String): Boolean = GAME_ID.matches(gameId) &&
+        store.transact(gameId) { Decision(it != null && !it.isByTurns && it.pause.rest == null && uid in it.people) }
 
     /** Si a [uid] ya no lo espera nadie: la partida terminó, se cerró o la compu juega en su lugar. */
     suspend fun canLeave(gameId: String, uid: String): Boolean =
         store.transact(gameId) { Decision(it != null && (it.state.winner != null || it.isClosed || it.seatOf(uid) == null)) }
 
     /** [uid] deja la partida para siempre y la sigue la compu. */
-    suspend fun abandon(gameId: String, uid: String): PlayResult = change(gameId) { game, moment ->
+    suspend fun abandon(gameId: String, uid: String): PlayResult = change(gameId, uid) { game, moment ->
         val progress = game?.let { Progress(it, moment) } ?: return@change Decision(PlayResult.NotPlaying)
         progress.expire()
         val seat = game.seatOf(uid)?.takeIf { !progress.state.players[it].isReplaced && progress.state.winner == null }
@@ -83,8 +98,8 @@ class GameService(
 
     /** [uid] pide una pausa, la vota o quiere seguir una partida que está en pausa. */
     suspend fun pause(gameId: String, uid: String, action: PauseAction): PauseResult {
-        val people = if (action == PauseAction.ASK || action == PauseAction.RESUME) presenceOf(gameId) else null
-        return change(gameId) { game, moment ->
+        val people = if (action == PauseAction.ACCEPT || action == PauseAction.REFUSE) null else presenceOf(gameId)
+        return change(gameId, uid) { game, moment ->
             val progress = game?.let { Progress(it, moment) } ?: return@change Decision(PauseResult.NOT_PLAYING)
             progress.expire()
             val seat = progress.seatOf(uid)
@@ -148,7 +163,7 @@ class GameService(
     }
 
     private suspend fun decidePlay(gameId: String, uid: String, commandId: String, command: GameCommand): PlayResult =
-        change(gameId) { game, moment ->
+        change(gameId, uid) { game, moment ->
             val seat = game?.seatOf(uid) ?: return@change Decision(PlayResult.NotPlaying)
             game.processed.find { it.uid == uid && it.commandId == commandId }
                 ?.let { return@change Decision(PlayResult.Accepted(it.stateVersion)) }
@@ -190,13 +205,16 @@ class GameService(
     }
 
     /**
-     * Una transacción que después pone el despertador, si cambió la hora en que tiene que sonar.
+     * Una transacción que después pone el despertador, si cambió la hora en que tiene que sonar, y avisa a los celulares.
+     * [actor] es quien la pidió, si fue una persona.
      * Las caídas del servidor se buscan solo si algo venció: es otra lectura, y casi nunca hace falta.
      */
-    private suspend fun <T> change(gameId: String, decide: (OnlineGame?, Moment) -> Decision<T>): T {
+    private suspend fun <T> change(gameId: String, actor: String? = null, decide: (OnlineGame?, Moment) -> Decision<T>): T {
         var outages: List<Outage>? = if (pulses == null) emptyList() else null
         while (true) {
             var next: Long? = null
+            var news = emptyMap<String, Notice>()
+            var names = emptyMap<String, String>()
             val done = store.transact(gameId) { game ->
                 val now = clock()
                 val known = outages
@@ -205,14 +223,26 @@ class GameService(
                 val decision = decide(game, Moment(now, known.orEmpty()))
                 // Una pausa dura más de lo que acepta el despertador: de cerrarla se ocupa el barrido.
                 next = decision.change?.game?.takeIf { it.pause.rest == null }?.clock?.nextAt?.takeIf { it != game?.clock?.nextAt }
+                news = decision.change?.game?.let { noticesFor(game, it, actor) }.orEmpty()
+                names = news.keys.associateWith { decision.change!!.game.seats.getValue(it).name }
                 Decision(Done(decision.result), decision.change)
             }
             if (done != null) {
-                next?.let { setAlarm(gameId, it) }
+                coroutineScope {
+                    next?.let { launch { setAlarm(gameId, it) } }
+                    if (notices != null && news.isNotEmpty()) launch { notices.send(news - presentAt(gameId, news, names)) }
+                }
                 return done.result
             }
             outages = pulses?.read()?.outagesAt(clock()).orEmpty()
         }
+    }
+
+    /** En vivo, casi siempre están todos mirando la mesa: a esos no hace falta. */
+    private suspend fun presentAt(gameId: String, notices: Map<String, Notice>, names: Map<String, String>): Set<String> {
+        if (notices.values.first().isByTurns) return emptySet()
+        val people = presenceOf(gameId) ?: return emptySet()
+        return names.filterValues { !people[it]?.connections.isNullOrEmpty() }.keys
     }
 
     private class Done<T>(val result: T)
@@ -232,8 +262,9 @@ class GameService(
     }
 
     /** Una partida que avanza una o más jugadas dentro de la misma transacción. */
-    private inner class Progress(private val game: OnlineGame, private val moment: Moment) {
+    private inner class Progress(private val game: OnlineGame, private val moment: Moment, private val isNew: Boolean = false) {
         private val now = moment.now
+        private val times = if (game.isByTurns) slowTimes else this@GameService.times
         var state: GameState = game.state
             private set
         private val happened = mutableListOf<Played>()
@@ -271,7 +302,7 @@ class GameService(
             val rest = pause.rest
             when (action) {
                 PauseAction.ASK -> {
-                    if (isStopped || state.phase != Phase.Turn || state.turnExpired) return PauseResult.NOT_NOW
+                    if (game.isByTurns || isStopped || state.phase != Phase.Turn || state.turnExpired) return PauseResult.NOT_NOW
                     if (seat in pause.asked) return PauseResult.ALREADY_ASKED
                     // Quien la pide está: lo acaba de hacer.
                     val voters = persons.filterTo(mutableSetOf()) { it == seat || presenceOf(it)?.isAway(now) != true }
@@ -294,11 +325,23 @@ class GameService(
                     if (rest == null) return PauseResult.OK
                     val isNew = game.pausedFor(seat)?.isProposed(now) != true
                     val arrived = rest.arrived + seat
-                    pause = pause.copy(rest = if (isNew) rest.copy(arrived = arrived, proposer = seat, proposedAt = now) else rest.copy(arrived = arrived))
+                    // A todos los demás les sale un aviso.
+                    val warned = if (isNew && rest.isNoticeValid(now)) (persons - seat).associateWith { now } + rest.warned else rest.warned
+                    pause = pause.copy(rest = if (isNew) rest.copy(arrived = arrived, proposer = seat, proposedAt = now, warned = warned) else rest.copy(arrived = arrived))
                     // Quien entró hace un rato pudo haberse ido.
-                    if (persons.all { it == seat || it in arrived && presenceOf(it)?.connections?.isEmpty() != true }) {
-                        pause = pause.copy(rest = null)
-                        clock = clock.thaw(now, minOf(MIN_AFTER_STOP, times.turn))
+                    if (persons.all { it == seat || it in arrived && presenceOf(it)?.connections?.isEmpty() != true }) resume()
+                }
+                PauseAction.SKIP -> {
+                    if (rest == null) return PauseResult.OK
+                    // Al que reemplaza la compu le cuesta puntos: sin saber quién está, no.
+                    if (seat !in rest.arrived || people == null) return PauseResult.NOT_NOW
+                    val missing = persons.filterTo(mutableSetOf()) { it != seat && presenceOf(it)!!.isAway(now) }
+                    if (missing.isEmpty() || missing.any { other -> rest.skippableAt(other).let { it == null || now < it } }) return PauseResult.NOT_NOW
+                    val yes = rest.skip?.takeIf { it.missing == missing }?.yes.orEmpty() + seat
+                    pause = pause.copy(rest = rest.copy(skip = SkipVote(missing, yes)))
+                    if (persons.all { it in missing || it in yes }) {
+                        missing.forEach(::abandon)
+                        resume()
                     }
                 }
             }
@@ -312,6 +355,12 @@ class GameService(
             val closesAt = now + times.rest
             pause = pause.copy(vote = null, rest = GameBreak(closesAt))
             clock = clock.copy(freeze = clock.freeze!!.copy(until = closesAt))
+        }
+
+        /** Termina la pausa. */
+        private fun resume() {
+            pause = pause.copy(rest = null)
+            clock = clock.thaw(now, minOf(times.minimum, times.turn))
         }
 
         /** La partida sigue. Si [isNobodysFault], quien la pidió puede volver a hacerlo. */
@@ -374,9 +423,9 @@ class GameService(
             val failed = late.filter { seat -> seat !in clock.forgiven && clock.errors[seat]?.let { it >= due - ERROR_WINDOW } == true }
             // Tan tarde solo puede ser una caída, aunque no haya quedado anotada.
             if (now <= due + LATE && outages.isEmpty() && failed.isEmpty()) return false
-            val left = maxOf(outages.sumOf { it.within(start, due) }, minOf(MIN_AFTER_STOP, times.turn))
+            val left = maxOf(outages.sumOf { it.within(start, due) }, minOf(times.minimum, times.turn))
             clock = clock.copy(
-                wait = wait?.copy(endsAt = now + times.discard),
+                wait = wait?.copy(endsAt = now + times.discardAgain),
                 turnEndsAt = if (wait != null) clock.turnEndsAt else now + left,
                 compensated = clock.compensated + outages.map { it.from },
                 forgiven = clock.forgiven + failed,
@@ -390,7 +439,7 @@ class GameService(
 
         /**
          * La compu juega hasta que haya que esperar a una persona. Si una oferta también es para personas, contestan
-         * ellas primero, salvo que no tengan lo que se les pide: ahí se rechaza solo.
+         * ellas primero, salvo que no tengan lo que se les pide: ahí se rechaza solo. Por turnos no las espera.
          * La oferta [answering] la compu la contesta sin esperarlas más.
          */
         fun playBots(answering: Int? = null) {
@@ -402,9 +451,12 @@ class GameService(
                     continue
                 }
                 val offer = state.tradeOffer
-                if (offer != null && offer.id != answering && waiting.any { it !in computers }) return
+                if (!game.isByTurns && offer != null && offer.id != answering && waiting.any { it !in computers }) return
                 val command = waiting.filter { it in computers }
-                    .firstNotNullOfOrNull { Bot.nextCommand(state.viewFor(it)) } ?: return
+                    .firstNotNullOfOrNull { seat ->
+                        val view = state.viewFor(seat)
+                        if (game.isByTurns) Bot.nextCommand(view, partners = computers) else Bot.nextCommand(view)
+                    } ?: return
                 force(command)
             }
         }
@@ -433,7 +485,13 @@ class GameService(
                 state.players[seat].id to PlayerUpdate(table, OnlineChange(steps, table.end, table.clock).takeIf { happened.isNotEmpty() }, after.pauseFor(seat).takeIf { isPauseNew })
             }
             val paused = state.players.indices.filter { state.players[it].id in updates && after.pausedFor(it) != game.pausedFor(it) }
-            return GameChange(after.copy(eventCounts = counts), updates, paused.associate { state.players[it].id to after.pausedFor(it) })
+            val turns = buildMap {
+                for ((seat, player) in state.players.withIndex()) {
+                    val turn = after.turnFor(seat) ?: continue
+                    if (player.id in updates && (isNew || turn != game.turnFor(seat))) put(player.id, turn)
+                }
+            }
+            return GameChange(after.copy(eventCounts = counts), updates, paused.associate { state.players[it].id to after.pausedFor(it) }, turns)
         }
     }
 
@@ -448,8 +506,5 @@ class GameService(
 
         /** Cuánto antes del vencimiento cuenta que el servidor no haya podido con una jugada. */
         const val ERROR_WINDOW = 2 * 60_000L
-
-        /** Lo mínimo que le queda al turno después de una pausa, o si venció durante una caída. */
-        const val MIN_AFTER_STOP = 2 * 60_000L
     }
 }

@@ -23,8 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ovejasyladrillos.app.amigos.Pages
-import ovejasyladrillos.app.amigos.PersonRow
 import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.PauseAction
@@ -34,6 +32,9 @@ private const val DAY = 24 * 60 * 60_000L
 
 /** Cuánto falta para que se cierre una partida en pausa. Redondea para arriba. */
 internal fun daysText(left: Long): String = ((left + DAY - 1) / DAY).coerceAtLeast(1).let { if (it == 1L) "1 día" else "$it días" }
+
+/** Cuánto falta para poder seguir sin alguien. Redondea para arriba. */
+internal fun waitText(left: Long): String = if (left > 2 * DAY) daysText(left) else clockText(left)
 
 @Composable
 internal fun AskPauseDialog(onAsk: () -> Unit, onDismiss: () -> Unit) = GameDialog("¿Pedir una pausa?", onDismiss = onDismiss) {
@@ -73,6 +74,7 @@ internal fun BreakDialog(match: OnlineMatch, rest: GameBreak, names: List<String
     val view = match.view
     val away = LocalAway.current
     var isAbandoning by remember { mutableStateOf(false) }
+    var isSkipping by remember { mutableStateOf(false) }
     if (isAbandoning && !view.isWatching) return GameDialog("¿Abandonar la partida?", onDismiss = { isAbandoning = false }, border = Ui.Red) {
         Body("La compu juega en tu lugar hasta el final, y ya no te esperan para seguir.")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -81,10 +83,24 @@ internal fun BreakDialog(match: OnlineMatch, rest: GameBreak, names: List<String
         }
         match.problem?.let { Body(it, Ui.Accent) }
     }
+    val needed = view.players.indices.filter { !match.seats[it].isBot && !view.players[it].isReplaced }
+    val present = needed.filter { it in rest.arrived && it !in away }
+    val absent = needed - present.toSet()
+    val missing = absent.map { names[it] }
+    val isWaiting = me in rest.arrived && !view.isWatching
+    // Con la app abierta en la partida alcanza para que lo esperen.
+    val skippableAt = absent.map { rest.skippableAt(it) }.takeIf { isWaiting && absent.isNotEmpty() && away.containsAll(absent) && null !in it }?.maxOf { it!! }
+    val canSkip = skippableAt != null && timeLeft(match, skippableAt) <= 0
+    val skip = rest.skip?.takeIf { it.missing == absent.toSet() }
+    if (isSkipping && canSkip) return GameDialog("¿Seguir sin ${missing.inWords()}?", onDismiss = { isSkipping = false }) {
+        Body(if (missing.size == 1) "La compu juega en su lugar hasta el final, y no suma puntos." else "La compu juega en sus lugares hasta el final, y no suman puntos.")
+        if (present.size > 1) Body("Tienen que aceptar todos los que están.")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MainButton("Esperar", { isSkipping = false }, primary = false)
+            MainButton("Seguir", { isSkipping = false; match.pause(PauseAction.SKIP) }, enabled = !match.isAnswering)
+        }
+    }
     GameDialog("Partida en pausa") {
-        val needed = view.players.indices.filter { !match.seats[it].isBot && !view.players[it].isReplaced }
-        val present = needed.filter { it in rest.arrived && it !in away }
-        val missing = (needed - present.toSet()).map { names[it] }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             for (seat in needed) Column(Modifier.widthIn(min = 84.dp, max = 130.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val isHere = seat in present
@@ -93,21 +109,32 @@ internal fun BreakDialog(match: OnlineMatch, rest: GameBreak, names: List<String
                 if (rest.arrived.isNotEmpty()) Text(if (isHere) "Llegó" else "Falta", color = if (isHere) Ui.Accent else Ui.Faded, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
-        val isWaiting = me in rest.arrived && !view.isWatching
         Body(
             when {
                 view.isWatching -> "La compu juega en tu lugar."
                 rest.arrived.isEmpty() -> "Quedó guardada. Para seguirla tienen que volver todos."
                 !isWaiting -> "${rest.arrived.map { names[it] }.inWords()} ${if (rest.arrived.size == 1) "quiere" else "quieren"} seguir. Falta que entres vos."
                 missing.isEmpty() -> "Ya están todos. Empezando…"
-                else -> if (missing.size == 1) "Falta ${missing[0]}. El aviso le aparece en el inicio de la app." else "Faltan ${missing.inWords()}. El aviso les aparece en el inicio de la app."
+                else -> if (missing.size == 1) "Falta ${missing[0]}. Ya le mandamos un aviso." else "Faltan ${missing.inWords()}. Ya les mandamos un aviso."
             },
         )
+        if (isWaiting && absent.isNotEmpty()) {
+            val without = "sin ${missing.inWords()}"
+            val pending = skip?.let { vote -> present.filter { it !in vote.yes }.map { names[it] } }.orEmpty()
+            when {
+                skip != null && me in skip.yes && pending.isNotEmpty() -> Body("Para seguir $without falta que ${if (pending.size == 1) "acepte" else "acepten"} ${pending.inWords()}.", Ui.Accent)
+                skip != null && canSkip -> Body("${skip.yes.map { names[it] }.inWords()} ${if (skip.yes.size == 1) "quiere" else "quieren"} seguir $without.", Ui.Accent)
+                canSkip -> Unit
+                skippableAt != null -> Text("Se puede seguir $without en ${waitText(timeLeft(match, skippableAt))}.", color = Ui.Faded, fontSize = 14.sp)
+                else -> Text("Si alguien no vuelve, se puede seguir sin esa persona a los 7 días de pausa, avisándole 2 días antes.", color = Ui.Faded, fontSize = 14.sp)
+            }
+        }
         Text("Si no la siguen, se cierra sola en ${daysText(rest.closesAt - match.time())}.", color = Ui.Faded, fontSize = 14.sp)
         match.note?.let { Body(it, Ui.Accent) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!view.isWatching) MainButton("Abandonar", { isAbandoning = true }, color = Ui.Red)
             MainButton("Volver al inicio", onLeave, primary = isWaiting || view.isWatching || rest.arrived.isEmpty())
+            if (canSkip && skip?.yes?.contains(me) != true) MainButton("Seguir sin los que faltan", { isSkipping = true }, primary = false, enabled = !match.isAnswering)
             if (!isWaiting && !view.isWatching) MainButton(
                 if (rest.arrived.isEmpty()) "Proponer seguir" else "Entrar", { match.pause(PauseAction.RESUME) },
                 enabled = !match.isAnswering, primary = rest.arrived.isNotEmpty(),
@@ -115,22 +142,6 @@ internal fun BreakDialog(match: OnlineMatch, rest: GameBreak, names: List<String
         }
     }
 }
-
-/** Las partidas en pausa, desde el inicio. Con [isPlaying] no se puede volver a ninguna: hay una sola en vivo a la vez. */
-@Composable
-internal fun PausedDialog(games: List<LobbyView>, isPlaying: Boolean, now: Long, onResume: (LobbyView) -> Unit, onDismiss: () -> Unit) =
-    GameDialog("Partidas en pausa", onDismiss = onDismiss) {
-        Column(Modifier.widthIn(min = 440.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (isPlaying) Body("Para seguir una, primero terminá la que estás jugando.", Ui.Accent)
-            Pages(games.map { it.id }, 3) { id ->
-                val game = games.first { it.id == id }
-                val paused = game.paused!!
-                PersonRow("Con ${game.others.inWords()}", "Se cierra en ${daysText(paused.closesAt - now)}") {
-                    MainButton(if (paused.isProposed(now)) "Entrar" else "Proponer seguir", { onResume(game) }, enabled = !isPlaying, color = Ui.Blue)
-                }
-            }
-        }
-    }
 
 /** Alguien está esperando para seguir una partida en pausa. */
 @Composable
@@ -142,7 +153,3 @@ internal fun ResumeDialog(game: LobbyView, onResume: () -> Unit, onDismiss: () -
             MainButton("Entrar", onResume)
         }
     }
-
-/** Los demás que la juegan, sin quien mira. */
-private val LobbyView.others: List<String>
-    get() = seats.filterIndexed { i, _ -> i != you }.map { it.name }

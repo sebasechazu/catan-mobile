@@ -10,6 +10,7 @@ import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
@@ -24,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import ovejasyladrillos.core.Bot
+import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.LobbyAction
@@ -31,6 +33,7 @@ import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
 import ovejasyladrillos.core.OnlineTable
+import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.PlayerHistory
@@ -43,7 +46,7 @@ abstract class LobbyServiceTest(
     private val accounts: AccountStore,
     private val bonds: FriendStore,
     private val store: LobbyStore,
-    games: GameStore,
+    private val games: GameStore,
     private val progress: ProgressStore, private val scores: RankingStore,
     private val seen: suspend (uid: String, lobby: String) -> LobbyView?,
     private val gameSeen: suspend (uid: String, game: String) -> PlayerGameView?,
@@ -192,6 +195,21 @@ abstract class LobbyServiceTest(
     }
 
     @Test
+    fun `O30 por turnos se empieza aunque falte alguno, y la revancha tambien es por turnos`() = test(players = 2) { _ ->
+        val lobby = service.create(uid(ana), NewLobby(2, GameConfig(), look(2), isByTurns = true))!!.id!!
+        invite(beto, lobby = lobby)
+        assertEquals(true, view(beto, lobby)!!.isByTurns)
+        act(beto, LobbyAction.Join(look(0)), lobby)
+        presence.away += beto
+        assertEquals(LobbyResult.OK, act(ana, LobbyAction.Start, lobby))
+        assertEquals(true, play.find(lobby)!!.isByTurns)
+
+        games.transact(lobby) { game -> Decision(Unit, GameChange(game!!.copy(state = game.state.copy(phase = Phase.GameOver(0))), emptyMap())) }
+        val rematch = service.rematch(lobby, uid(ana)).id!!
+        assertEquals(true, view(ana, rematch)!!.isByTurns)
+    }
+
+    @Test
     fun `O30 para empezar tienen que estar todos conectados`() = test(players = 2) { lobby ->
         assertEquals(mapOf(uid(ana) to ana), presence.rooms[lobby])
         invite(beto, lobby = lobby)
@@ -250,6 +268,39 @@ abstract class LobbyServiceTest(
     }
 
     @Test
+    fun `O14 se juega una sola en vivo a la vez, y por turnos las que quiera`() = test(players = 2) { live ->
+        suspend fun open(name: String, isByTurns: Boolean) = service.create(uid(name), NewLobby(2, GameConfig(), look(0), isByTurns))!!
+        // Mientras no empieza ninguna, puede estar en las dos salas.
+        val second = open(ana, isByTurns = false).id!!
+        invite(beto, lobby = live)
+        invite(caro, lobby = second)
+        act(beto, LobbyAction.Join(look(0)), live)
+        act(caro, LobbyAction.Join(look(0)), second)
+        assertEquals(LobbyResult.OK, act(ana, LobbyAction.Start, live))
+        assertEquals(LobbyResult.BUSY, act(ana, LobbyAction.Start, second))
+        // También si el ocupado es otro.
+        assertEquals(LobbyResult.BUSY, act(caro, LobbyAction.Start, second))
+        assertEquals(LobbyResult.BUSY, open(beto, isByTurns = false).result)
+        val third = open(dani, isByTurns = false).id!!
+        assertEquals(LobbyResult.BUSY, act(beto, LobbyAction.Join(look(1)), third))
+        assertTrue(service.isPlayingLive(uid(ana)))
+        assertFalse(service.isPlayingLive(uid(ana), except = live))
+        assertFalse(service.isPlayingLive(uid(caro)))
+
+        for (i in 1..2) {
+            val slow = open(ana, isByTurns = true).id!!
+            invite(beto, lobby = slow)
+            assertEquals(LobbyResult.OK, act(beto, LobbyAction.Join(look(1)), slow))
+            assertEquals(LobbyResult.OK, act(ana, LobbyAction.Start, slow))
+        }
+
+        // En pausa no ocupa lugar.
+        games.transact(live) { Decision(Unit, GameChange(it!!.copy(pause = GamePause(rest = GameBreak(closesAt = Long.MAX_VALUE))), emptyMap())) }
+        assertEquals(LobbyResult.OK, act(ana, LobbyAction.Start, second))
+        assertTrue(service.isPlayingLive(uid(ana), except = live))
+    }
+
+    @Test
     fun `A08 la revancha abre una sala igual e invita a los mismos`() = test(players = 3) { lobby ->
         invite(beto, lobby = lobby)
         act(beto, LobbyAction.Join(look(4)), lobby)
@@ -290,12 +341,12 @@ abstract class LobbyServiceTest(
             act(ana, LobbyAction.AddBot("Turco"), lobby)
             act(ana, LobbyAction.Start, lobby)
         }
-        suspend fun create(name: String) = service.create(uid(name), NewLobby(3, GameConfig(), look(2)))!!.id!!
+        suspend fun create(name: String, isByTurns: Boolean = false) = service.create(uid(name), NewLobby(3, GameConfig(), look(2), isByTurns))!!.id!!
         // Una terminada de la que ya salió, una por la mitad, una sala propia y una invitación.
         play(lobby)
         playToTheEnd(lobby)
         act(ana, LobbyAction.Leave, lobby)
-        val open = create(ana).also { play(it) }
+        val open = create(ana, isByTurns = true).also { play(it) }
         val waiting = create(ana).also { invite(beto, lobby = it) }
         val other = create(beto)
         assertEquals(LobbyResult.OK, service.act(other, uid(beto), LobbyAction.Invite(ana))!!.result)
@@ -399,7 +450,7 @@ abstract class LobbyServiceTest(
         act(beto, LobbyAction.Join(look(4)), started)
         assertEquals(LobbyResult.OK, act(ana, LobbyAction.Start, started))
         now += Duration.ofHours(23)
-        val recent = service.create(uid(ana), NewLobby(2, GameConfig(), look(2)))!!.id!!
+        val recent = service.create(uid(ana), NewLobby(2, GameConfig(), look(2), isByTurns = true))!!.id!!
         service.sweep()
         assertNotNull(view(beto, waiting))
 

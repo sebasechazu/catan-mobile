@@ -55,6 +55,24 @@ class BotTest {
         }
     }
 
+    // C06
+    @Test
+    fun `solo le ofrece intercambios a quien puede`() {
+        var others = 0
+        for (seed in 0L until 20L) {
+            val (start, rng) = mixedGame(seed)
+            playOut(seed, start, rng) { step ->
+                val offer = step.command as? GameCommand.OfferTrade ?: return@playOut
+                val view = step.before.viewFor(offer.player)
+                assertTrue(Bot.nextCommand(view, partners = emptySet()) !is GameCommand.OfferTrade)
+                val only = offer.to.first()
+                assertEquals(setOf(only), assertIs<GameCommand.OfferTrade>(Bot.nextCommand(view, partners = setOf(only))).to)
+                if (offer.to.size > 1) others++
+            }
+        }
+        assertTrue(others > 100)
+    }
+
     // C04
     @Test
     fun `decide lo mismo si solo cambian las cartas ocultas`() {

@@ -13,11 +13,14 @@ public object Bot {
     /** La próxima jugada de [PlayerGameView.player], o nada si no le toca a él. */
     public fun nextCommand(view: PlayerGameView): GameCommand? = nextCommand(view, BotWeights())
 
-    internal fun nextCommand(view: PlayerGameView, weights: BotWeights): GameCommand? =
-        BotTurn(view, BotPlans(view, weights), weights).command()
+    /** Lo mismo, pero solo les ofrece intercambios a los de [partners]: a los demás habría que esperarlos demasiado. */
+    public fun nextCommand(view: PlayerGameView, partners: Set<Int>): GameCommand? = nextCommand(view, BotWeights(), partners)
+
+    internal fun nextCommand(view: PlayerGameView, weights: BotWeights, partners: Set<Int> = view.players.indices.toSet()): GameCommand? =
+        BotTurn(view, BotPlans(view, weights), weights, partners).command()
 }
 
-private class BotTurn(private val view: PlayerGameView, private val plans: BotPlans, private val weights: BotWeights) {
+private class BotTurn(private val view: PlayerGameView, private val plans: BotPlans, private val weights: BotWeights, private val partners: Set<Int>) {
     private val me = view.player
     private val hand = view.hand
     private val rivals = view.players.indices - me
@@ -264,7 +267,7 @@ private class BotTurn(private val view: PlayerGameView, private val plans: BotPl
     /** Pide una carta que falta para [goal] por otra que sobra; la segunda vez ofrece algo mejor o distinto. */
     private fun offer(goal: Plan): GameCommand? {
         if (view.offersThisTurn.size >= weights.offersPerTurn) return null
-        val to = rivals.filterTo(LinkedHashSet()) { view.players[it].handSize > 0 && !isCloseToWinning(it) }
+        val to = rivals.filterTo(LinkedHashSet()) { it in partners && view.players[it].handSize > 0 && !isCloseToWinning(it) }
         if (to.isEmpty()) return null
         val now = plans.handValue(hand)
         val candidates = Resource.entries.filter { hand[it] < goal.cost[it] }.flatMap { get ->

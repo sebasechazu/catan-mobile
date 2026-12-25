@@ -14,6 +14,8 @@ import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.Notice
+import ovejasyladrillos.core.NoticeKind
 import ovejasyladrillos.core.PLAYER_COLORS
 import ovejasyladrillos.core.PlayerLook
 import ovejasyladrillos.core.Presence
@@ -38,6 +40,7 @@ data class Lobby(
     val rematchOf: String? = null,
     /** Con qué versión de las reglas se armó. Falta en las guardadas antes de que se controlara. */
     val protocol: Int = 1,
+    val isByTurns: Boolean = false,
 ) {
     val isFull: Boolean get() = members.size + bots.size >= playerCount
 
@@ -57,6 +60,7 @@ data class Lobby(
             expiresAt = expiresAt,
             hasStarted = hasStarted,
             rematchOf = rematchOf,
+            isByTurns = isByTurns,
         )
     }
 }
@@ -70,6 +74,9 @@ interface LobbyStore {
 
     /** Las salas que ve [uid]: las suyas y a las que lo invitaron. */
     suspend fun seenBy(uid: String): Set<String>
+
+    /** Lo mismo, como las ve. */
+    suspend fun viewsOf(uid: String): List<LobbyView>
 
     /** Borra el documento donde [uid] las ve. */
     suspend fun deleteViews(uid: String)
@@ -87,15 +94,17 @@ class LobbyService(
     private val presence: PresenceStore = NoPresence,
     private val clock: Clock = Clock.systemUTC(),
     private val protocol: Int = GameState.RULES_VERSION,
+    private val notices: NoticeService? = null,
 ) {
     private val log = LoggerFactory.getLogger(LobbyService::class.java)
 
     /** Devuelve null si [uid] todavía no tiene nombre. */
     suspend fun create(uid: String, new: NewLobby): LobbyResponse? {
         val name = accounts.find(uid).username ?: return null
+        if (!new.isByTurns && isPlayingLive(uid)) return LobbyResponse(LobbyResult.BUSY)
         // Es también lo que lleva el link: no se tiene que poder adivinar.
         val id = secretId()
-        val lobby = Lobby(id, new.config, new.playerCount, listOf(Member(uid, name, new.look)), expiresAt = clock.millis() + LIFE.toMillis(), protocol = protocol)
+        val lobby = Lobby(id, new.config, new.playerCount, listOf(Member(uid, name, new.look)), expiresAt = clock.millis() + LIFE.toMillis(), protocol = protocol, isByTurns = new.isByTurns)
         store.transact(id) { existing ->
             check(existing == null) { "La sala $id ya existe" }
             Unit to change(null, lobby)
@@ -117,11 +126,13 @@ class LobbyService(
         val name = if (action is LobbyAction.Join) accounts.find(uid).username ?: return null else ""
         val guest = (action as? LobbyAction.Invite)?.let { friend(uid, it.friend) ?: return LobbyResponse(LobbyResult.NOT_FRIENDS) }
 
+        if ((action is LobbyAction.Join || action is LobbyAction.Start) && isBusy(id, uid, action)) return LobbyResponse(LobbyResult.BUSY)
+
         val canLeave = action is LobbyAction.Leave && games.canLeave(id, uid)
 
         val people = if (action is LobbyAction.Start) presenceOf(id) else null
 
-        val result = commit(id) { lobby ->
+        val result = commit(id, uid) { lobby ->
             when {
                 lobby == null -> LobbyResult.CLOSED to null
                 lobby.hasStarted -> when {
@@ -140,12 +151,24 @@ class LobbyService(
         return LobbyResponse(result, id.takeIf { result == LobbyResult.OK })
     }
 
+    /** Si [uid] ya juega una partida en vivo, sin contar [except]. Se juega una sola a la vez; por turnos, las que quiera. */
+    suspend fun isPlayingLive(uid: String, except: String? = null): Boolean =
+        store.viewsOf(uid).any { it.hasStarted && !it.isByTurns && it.id != except && games.isLive(it.id, uid) }
+
+    /** Si [action] metería en la partida en vivo de esta sala a alguien que ya juega otra. */
+    private suspend fun isBusy(id: String, uid: String, action: LobbyAction): Boolean {
+        val lobby = store.transact(id) { it to null }?.takeIf { !it.isByTurns && !it.hasStarted } ?: return false
+        val members = lobby.members.map { it.uid }
+        return if (action is LobbyAction.Start) members.any { isPlayingLive(it) } else uid !in members && isPlayingLive(uid)
+    }
+
     /**
      * [uid] quiere la revancha de una partida terminada: abre la sala con las mismas reglas y los mismos rivales de la
      * compu, e invita a los demás. Si otro ya la abrió, entra a esa.
      */
     suspend fun rematch(gameId: String, uid: String): LobbyResponse {
         val game = games.find(gameId)?.takeIf { it.state.winner != null } ?: return LobbyResponse(LobbyResult.CLOSED)
+        if (!game.isByTurns && isPlayingLive(uid, except = rematchId(gameId))) return LobbyResponse(LobbyResult.BUSY)
         val (bots, people) = game.state.players.map { it.id }.withIndex().partition { it.index in game.bots }
         val names = accounts.names(people.map { it.value }.toSet())
         val name = names[uid] ?: return LobbyResponse(LobbyResult.CLOSED)
@@ -153,7 +176,7 @@ class LobbyService(
         val look = game.seats.getValue(uid).let { PlayerLook(it.color, checkNotNull(it.avatar)) }
         val id = rematchId(gameId)
         val wasPlayed = games.find(id) != null
-        val result = commit(id) { lobby ->
+        val result = commit(id, uid) { lobby ->
             when {
                 wasPlayed || lobby?.hasStarted == true -> LobbyResult.CLOSED to null
                 lobby == null || lobby.isOver() -> LobbyResult.OK to change(
@@ -161,6 +184,7 @@ class LobbyService(
                     Lobby(
                         id, game.state.config, game.state.players.size, listOf(Member(uid, name, look)), bots.map { it.value },
                         invited = names - uid, expiresAt = clock.millis() + LIFE.toMillis(), rematchOf = gameId, protocol = protocol,
+                        isByTurns = game.isByTurns,
                     ),
                 )
                 else -> decide(lobby, uid, LobbyAction.Join(look), name, guest = null, people = null)
@@ -191,8 +215,8 @@ class LobbyService(
         }
     }
 
-    /** Guarda lo que decida [decide] y después actualiza quiénes pueden avisar que están conectados. */
-    private suspend fun commit(id: String, decide: (Lobby?) -> Pair<LobbyResult, LobbyChange?>): LobbyResult {
+    /** Guarda lo que decida [decide], actualiza quiénes pueden avisar que están conectados y les avisa a los que invitó [by]. */
+    private suspend fun commit(id: String, by: String? = null, decide: (Lobby?) -> Pair<LobbyResult, LobbyChange?>): LobbyResult {
         var before: Lobby? = null
         val (result, change) = store.transact(id) { lobby ->
             before = lobby
@@ -200,9 +224,17 @@ class LobbyService(
         }
         val members = before?.members.orEmpty()
         if (change != null) tellPresence(id, members, change.lobby)
+        change?.lobby?.let { invite(it, it.invited.keys - before?.invited?.keys.orEmpty(), by) }
         // Por si alguno no pudo avisar porque se había cortado al anotarlo.
         if (result == LobbyResult.AWAY) tellPresence(id, emptyList(), before)
         return result
+    }
+
+    private suspend fun invite(lobby: Lobby, guests: Set<String>, by: String?) {
+        if (notices == null || guests.isEmpty()) return
+        val seats = lobby.viewFor("").seats.map { it.name }
+        val host = lobby.members.find { it.uid == by }?.name
+        notices.send(guests.associateWith { Notice(NoticeKind.INVITE, lobby.id, host, seats, lobby.isByTurns, lobby.expiresAt) })
     }
 
     /** Si no se puede consultar no frena a nadie. */
@@ -237,7 +269,7 @@ class LobbyService(
             if (lobby == null || lobby.members.size >= 2) lobby to null else null to change(lobby, null)
         } ?: return false
         val seats = lobby.viewFor(lobby.members[0].uid).seats
-        games.createOnce(id, lobby.config, lobby.members.map { it.uid }.zip(seats).toMap(), seats.filter { it.isBot })
+        games.createOnce(id, lobby.config, lobby.members.map { it.uid }.zip(seats).toMap(), seats.filter { it.isBot }, lobby.isByTurns)
         return true
     }
 
@@ -294,8 +326,8 @@ class LobbyService(
             }
             LobbyAction.Start ->
                 if (!lobby.viewFor(uid).canStart) no(LobbyResult.NOT_READY)
-                // Quien empieza está: lo acaba de pedir.
-                else if (people != null && lobby.members.any { it.uid != uid && people[it.name]?.isAway(clock.millis()) != false }) no(LobbyResult.AWAY)
+                // Quien empieza está: lo acaba de pedir. Por turnos no hace falta que estén los demás.
+                else if (!lobby.isByTurns && people != null && lobby.members.any { it.uid != uid && people[it.name]?.isAway(clock.millis()) != false }) no(LobbyResult.AWAY)
                 // Los que no llegaron a entrar dejan de verla.
                 else yes(lobby.copy(hasStarted = true, invited = emptyMap()))
         }

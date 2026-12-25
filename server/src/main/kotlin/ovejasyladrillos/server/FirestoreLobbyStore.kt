@@ -8,6 +8,7 @@ import java.util.concurrent.ExecutionException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import ovejasyladrillos.core.LobbyView
 
 /**
  * Las salas en Firestore:
@@ -25,8 +26,10 @@ class FirestoreLobbyStore(private val db: Firestore) : LobbyStore {
                 if (change != null) {
                     if (change.lobby == null) transaction.delete(document) else transaction.set(document, change.lobby.toDocument())
                     for ((uid, view) in change.views) {
-                        val value = if (view == null) FieldValue.delete() else json.encodeToString(view)
-                        transaction.set(db.collection("home").document(uid), mapOf("lobbies" to mapOf(id to value)), SetOptions.merge())
+                        val gone = mapOf(id to FieldValue.delete())
+                        // Deja de verla: se va también lo que anotó la partida.
+                        val fields = if (view == null) mapOf("lobbies" to gone, "paused" to gone, "turns" to gone) else mapOf("lobbies" to mapOf(id to json.encodeToString(view)))
+                        transaction.set(db.collection("home").document(uid), fields, SetOptions.merge())
                     }
                 }
                 result
@@ -38,6 +41,10 @@ class FirestoreLobbyStore(private val db: Firestore) : LobbyStore {
 
     override suspend fun seenBy(uid: String): Set<String> = withContext(Dispatchers.IO) {
         (db.collection("home").document(uid).get().get().get("lobbies") as Map<*, *>?).orEmpty().keys.mapTo(mutableSetOf()) { it as String }
+    }
+
+    override suspend fun viewsOf(uid: String): List<LobbyView> = withContext(Dispatchers.IO) {
+        (db.collection("home").document(uid).get().get().get("lobbies") as Map<*, *>?).orEmpty().values.map { json.decodeFromString(it as String) }
     }
 
     override suspend fun deleteViews(uid: String) {

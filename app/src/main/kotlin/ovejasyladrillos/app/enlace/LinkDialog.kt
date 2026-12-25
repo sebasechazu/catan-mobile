@@ -65,7 +65,8 @@ private fun RoomLink(link: AppLink, lobbies: Lobbies, look: () -> PlayerLook, on
     val scope = rememberCoroutineScope()
     LaunchedEffect(link) { lobbies.clearProblem() }
     Search(link, { lobbies.find(link.secret) }, onClose) { lobby ->
-        val busy = lobbies.current ?: lobbies.playing
+        // Por turnos se pueden tener varias.
+        val busy = lobbies.current?.takeUnless { it.isByTurns } ?: lobbies.playing?.takeUnless { lobby?.isByTurns == true }
         when {
             lobby == null -> Notice("Esa sala ya no está", "Se cerró, o la partida ya empezó.", onClose)
             lobby.you != null -> LaunchedEffect(lobby) { onOpen(lobby) }

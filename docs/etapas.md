@@ -254,7 +254,7 @@ Las animaciones de esta lista son cortas (menos de 0,5 s; los dados, el cobro y 
 **Estado (2026-12-25):** cerrada con la v0.2.0, la primera con juego online. En el celular del usuario, con la app publicada, anduvieron la actualización, la entrada con Google y el link de una sala. Antes se jugó con el servidor de internet, entre un celular y un emulador, una partida de 3 hasta el final, con experiencia y revancha, y se eliminó una cuenta. Cómo quedó armada la nube está en [arquitectura](arquitectura.md), y las medidas, en la [decisión 0003](decisiones/0003-backend-firebase-cloud-run.md#región).
 
 De sus 26 pruebas quedan 3 abiertas, y ninguna frena la etapa 4:
-- **O25 y O28:** hacen falta dos versiones de las reglas, y todavía hay una sola. Antes de publicar la segunda hay que programar el límite de 7 días para la app anterior.
+- **O25 y O28:** hacen falta dos versiones de las reglas, y todavía hay una sola. El límite de 7 días para la app anterior ya está programado.
 - **A12:** falta pasar el progreso de un invitado a una cuenta con la versión publicada.
 
 Lo jugado con la v0.2.0 no va a contar para el ranking de la etapa 4: el historial no guarda el puesto, y el usuario eligió que arranque de cero.
@@ -265,7 +265,7 @@ Lo jugado con la v0.2.0 no va a contar para el ranking de la etapa 4: el histori
 
 **Requisitos (3):** RF-29, RF-35, RF-37.
 
-**Cómo va (2026-12-25):** están programados el chat (RF-29 y RF-35), la pausa (RF-07, menos seguir sin quien no vuelve) y el ranking (RF-37), en el servidor y en la app. Se probaron en local, entre un celular y un emulador de Android: chat, pausa, vuelta, final y ranking. Para cerrarla falta publicar el servidor y la app.
+**Cómo va (2026-12-25):** publicada en el servidor y en la v0.3.0. Están el chat (RF-29 y RF-35), la pausa (RF-07, menos seguir sin quien no vuelve) y el ranking (RF-37), en el servidor y en la app. Se probaron en local, entre un celular y un emulador de Android: chat, pausa, vuelta, final y ranking. Para cerrarla faltan A03 y A07 a mano, con la app publicada.
 
 **Pantallas:** panel de chat, también para el espectador, votación de pausa, ranking, y puntos de ranking en el final.
 
@@ -284,6 +284,8 @@ Lo jugado con la v0.2.0 no va a contar para el ranking de la etapa 4: el histori
 
 **Requisitos (11):** RF-05, RF-06, RF-07, RF-08, RF-10, RF-19, RF-20, RF-23, RF-33, RF-34, RF-43.
 
+**Cómo va (2026-12-25):** empezada. Está el reloj de 24 horas en el servidor, con las 12 horas para descartar, y se elige **En vivo** o **Por turnos** al tocar "Con amigos". Se vio en local en el emulador de Android, con la otra persona simulada. La principal muestra todas las partidas abiertas, primero donde te toca, y el servidor no deja jugar dos en vivo a la vez (O14). Las notificaciones están programadas en el servidor y en la app, y se vieron en el emulador entregando a mano lo que manda el servidor. Con el servidor publicado, la de invitación y la de "es tu turno" llegaron por Firebase a un celular con la app cerrada (O16). Al entrar se muestra el resumen desde el último turno propio, visto en el emulador. En una partida en pausa se puede **Seguir sin los que faltan** (O11), visto en el emulador con las fechas adelantadas. El plazo de 7 días para la versión anterior está en el servidor y en la app (O15), y se vio en el emulador con una versión nueva de prueba. Todo esto está publicado en el servidor y en la v0.4.0.
+
 **Pantallas:** principal con varias partidas y las que te toca jugar primero, resumen desde tu último turno, **Seguir sin los que faltan** en la sala de reanudación, y actualización obligatoria con el tiempo que queda.
 
 **Pruebas que la cierran (10):**
@@ -291,7 +293,7 @@ Lo jugado con la v0.2.0 no va a contar para el ranking de la etapa 4: el histori
 - Online: O02, O07, O09, O11, O14, O15, O16, O24.
 - A mano: A08.
 
-**Necesita antes:** las etapas 3 y 4, y pasar a la app el icono de las notificaciones (`assets/app/icono_notificacion.svg`, ya listo).
+**Necesita antes:** las etapas 3 y 4. El icono de las notificaciones ya está en la app.
 
 ---
 

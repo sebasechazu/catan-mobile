@@ -50,6 +50,7 @@ import org.slf4j.LoggerFactory
 import ovejasyladrillos.core.Account
 import ovejasyladrillos.core.Chat
 import ovejasyladrillos.core.ChatRequest
+import ovejasyladrillos.core.DeviceUpdate
 import ovejasyladrillos.core.FriendRequest
 import ovejasyladrillos.core.FriendRequestResult
 import ovejasyladrillos.core.GameState
@@ -57,6 +58,7 @@ import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PauseAction
 import ovejasyladrillos.core.PauseRequest
 import ovejasyladrillos.core.PauseResponse
 import ovejasyladrillos.core.PauseResult
@@ -82,10 +84,11 @@ fun main() {
         val cloud = CloudAlarmConfig.fromEnvironment()
         val pulses = FirestorePulseStore(db)
         val presence = RealtimePresenceStore.fromEnvironment(project)
-        val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud), pulses = pulses, presence = presence) else localGames(store, pulses, presence)
+        val notices = NoticeService(FirestoreDeviceStore(db), CloudNoticeSender.fromEnvironment(project))
+        val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud), pulses = pulses, presence = presence, notices = notices) else localGames(store, pulses, presence, notices)
         val accounts = FirestoreAccountStore(db)
         val friends = FirestoreFriendStore(db)
-        val lobbies = LobbyService(accounts, friends, FirestoreLobbyStore(db), games, presence)
+        val lobbies = LobbyService(accounts, friends, FirestoreLobbyStore(db), games, presence, notices = notices)
         val sweep = Sweep(pulses, games, lobbies)
         if (cloud == null) launch {
             while (true) {
@@ -96,17 +99,17 @@ fun main() {
         api(
             games, ChatService(FirestoreChatStore(db), store), accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), lobbies, ProgressService(FirestoreProgressStore(db)),
             RankingService(accounts, friends, FirestoreRankingStore(db)),
-            FirebaseIdentityStore.fromEnvironment(project), sweep, tokenVerifier(project), cloud?.let { taskTokens(it) },
+            FirebaseIdentityStore.fromEnvironment(project), sweep, tokenVerifier(project), cloud?.let { taskTokens(it) }, notices = notices, limit = VersionLimit.fromEnvironment(),
         )
     }.start(wait = true)
 }
 
 /** Las partidas en una computadora de desarrollo: el despertador corre en este mismo proceso. */
-private fun Application.localGames(store: GameStore, pulses: PulseStore, presence: PresenceStore): GameService {
+private fun Application.localGames(store: GameStore, pulses: PulseStore, presence: PresenceStore, notices: NoticeService): GameService {
     // Para no esperar 5 minutos al probar un vencimiento.
     val turn = System.getenv("SEGUNDOS_POR_TURNO")?.let { TurnTimes(turn = it.toLong() * 1_000) } ?: TurnTimes()
     lateinit var games: GameService
-    games = GameService(store, times = turn, alarm = TimerAlarm(this) { games.expire(it) }, pulses = pulses, presence = presence)
+    games = GameService(store, times = turn, alarm = TimerAlarm(this) { games.expire(it) }, pulses = pulses, presence = presence, notices = notices)
     return games
 }
 
@@ -153,18 +156,24 @@ internal fun Application.api(
     tokens: TokenVerifier,
     tasks: TokenVerifier? = null,
     protocol: Int = GameState.RULES_VERSION,
+    notices: NoticeService? = null,
+    /** Hasta cuándo sirve la versión anterior. Sin esto no vence. */
+    limit: VersionLimit? = null,
 ) {
-    val deletion = AccountDeletion(accounts, friends, lobbies, games, chats, progress, ranking, identities)
+    /** Ya venció la versión anterior, que es la que usa. */
+    suspend fun ApplicationCall.isExpired() = this.protocol < protocol && limit?.isOver() == true
+
+    val deletion = AccountDeletion(accounts, friends, lobbies, games, chats, progress, ranking, identities, notices)
     // Estricto: un campo de más, como un resultado de dados, se rechaza.
     install(ContentNegotiation) { json(Json { encodeDefaults = true }) }
     // Los plazos van con la hora del servidor: con esto la app sabe cuánto se corre el reloj del celular.
     intercept(ApplicationCallPipeline.Plugins) { call.response.header(TIME_HEADER, System.currentTimeMillis()) }
-    // Con la versión anterior se puede terminar lo que ya empezó. Con una más vieja, solo eliminar la cuenta.
+    // Con la versión anterior se puede terminar lo que ya empezó, y pasado el plazo, solo una en vivo. Con una más vieja, solo eliminar la cuenta.
     intercept(ApplicationCallPipeline.Plugins) {
         val path = call.request.path()
         val isForApp = path != "/salud" && !path.startsWith("/internal/")
         val isDeletion = path == "/me" && call.request.httpMethod == HttpMethod.Delete
-        if (isForApp && !isDeletion && call.protocol < protocol - 1) {
+        if (isForApp && !isDeletion && (call.protocol < protocol - 1 || !call.isForOpenGame && call.isExpired())) {
             call.respond(HttpStatusCode.UpgradeRequired)
             finish()
         }
@@ -201,6 +210,13 @@ internal fun Application.api(
             get("/me") { call.respond(accounts.find(call.uid)) }
             delete("/me") {
                 deletion.delete(call.uid)
+                call.respond(HttpStatusCode.NoContent)
+            }
+            // El celular en el que entró, para mandarle los avisos.
+            post("/me/devices") {
+                val device = call.receive<DeviceUpdate>()
+                if (!DEVICE_TOKEN.matches(device.token)) throw BadRequestException("Celular inválido")
+                notices?.register(call.uid, device.token, device.isActive)
                 call.respond(HttpStatusCode.NoContent)
             }
             // Sin nada para sumar, trae el progreso y acredita lo que estuviera pendiente.
@@ -270,6 +286,7 @@ internal fun Application.api(
             }
             post("/games/{id}/commands") {
                 val request = call.receive<PlayRequest>()
+                if (call.isExpired() && !games.canFinish(call.parameters["id"]!!, call.uid)) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 if (request.commandId.length !in 1..MAX_COMMAND_ID) throw BadRequestException("commandId inválido")
                 val gameId = call.parameters["id"]!!
                 // Va a parar a una ruta de la base: con una barra se podría apuntar a otro documento.
@@ -278,6 +295,7 @@ internal fun Application.api(
             }
             post("/games/{id}/chat") {
                 val request = call.receive<ChatRequest>()
+                if (call.isExpired() && !games.canFinish(call.parameters["id"]!!, call.uid)) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 if (request.id.length !in 1..MAX_COMMAND_ID) throw BadRequestException("id inválido")
                 val text = Chat.clean(request.text) ?: throw BadRequestException("Mensaje inválido")
                 val gameId = call.parameters["id"]!!
@@ -292,8 +310,14 @@ internal fun Application.api(
             }
             post("/games/{id}/pause") {
                 val action = call.receive<PauseRequest>().action
+                if (call.isExpired() && !games.canFinish(call.parameters["id"]!!, call.uid)) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 val gameId = call.parameters["id"]!!
-                call.respond(PauseResponse(if (GAME_ID.matches(gameId)) games.pause(gameId, call.uid, action) else PauseResult.NOT_PLAYING))
+                val result = when {
+                    !GAME_ID.matches(gameId) -> PauseResult.NOT_PLAYING
+                    (action == PauseAction.RESUME || action == PauseAction.SKIP) && lobbies.isPlayingLive(call.uid, except = gameId) -> PauseResult.BUSY
+                    else -> games.pause(gameId, call.uid, action)
+                }
+                call.respond(PauseResponse(result))
             }
             post("/games/{id}/rematch") {
                 if (call.protocol < protocol) return@post call.respond(HttpStatusCode.UpgradeRequired)
@@ -301,6 +325,7 @@ internal fun Application.api(
                 call.respond(if (GAME_ID.matches(gameId)) lobbies.rematch(gameId, call.uid) else LobbyResponse(LobbyResult.CLOSED))
             }
             post("/games/{id}/abandon") {
+                if (call.isExpired() && !games.canFinish(call.parameters["id"]!!, call.uid)) return@post call.respond(HttpStatusCode.UpgradeRequired)
                 val gameId = call.parameters["id"]!!
                 call.answer(if (GAME_ID.matches(gameId)) games.abandon(gameId, call.uid) else PlayResult.NotPlaying)
             }
@@ -321,6 +346,10 @@ private suspend fun ApplicationCall.answer(result: PlayResult) {
 private val ApplicationCall.protocol: Int
     get() = request.header(GameState.VERSION_HEADER)?.toIntOrNull() ?: 0
 
+/** Lo que hace falta para volver a una partida en vivo y terminarla: cada ruta controla lo suyo. */
+private val ApplicationCall.isForOpenGame: Boolean
+    get() = request.path().let { it == "/me" && request.httpMethod == HttpMethod.Get || OPEN_GAME.matches(it) }
+
 private val ApplicationCall.uid: String
     get() = principal<JWTPrincipal>()!!.subject!!
 
@@ -329,9 +358,11 @@ private val WARM_UP_LIMIT = 5.seconds
 private val SWEEP_PAUSE = 60.seconds
 private const val TIME_HEADER = "X-Hora"
 private const val TASKS = "tareas"
+private val OPEN_GAME = Regex("/games/[^/]+/(commands|chat|pause|abandon)|/lobbies/[^/]+/actions")
 private const val MAX_BODY = 16L * 1024
 
 /** Entran unas mil partidas. */
 private const val MAX_PROGRESS = 256L * 1024
 private const val MAX_COMMAND_ID = 64
-private val GAME_ID = Regex("[A-Za-z0-9_-]{1,64}")
+private val DEVICE_TOKEN = Regex("[A-Za-z0-9_:-]{1,1024}")
+internal val GAME_ID = Regex("[A-Za-z0-9_-]{1,64}")

@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.channels.Channel
@@ -17,6 +18,7 @@ import ovejasyladrillos.app.BuildConfig
 import ovejasyladrillos.app.cuenta.FirebaseIdentity
 import ovejasyladrillos.app.partida.GameFeed
 import ovejasyladrillos.core.ChatLog
+import ovejasyladrillos.core.HomeTurn
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineTable
@@ -34,7 +36,7 @@ class FirestoreFeed private constructor(private val db: FirebaseFirestore) : Hom
         val listener = db.collection("home").document(uid).addSnapshotListener { document, error ->
             // Sin internet no llega acá: Firestore vuelve a conectarse solo.
             if (error != null) Log.w("Sala", "No se pudo escuchar", error)
-            else trySend(parse((document?.get("lobbies") as? Map<*, *>)?.values.orEmpty(), document?.get("paused") as? Map<*, *>))
+            else trySend(parse((document?.get("lobbies") as? Map<*, *>)?.values.orEmpty(), document?.get("paused") as? Map<*, *>, document?.get("turns") as? Map<*, *>))
         }
         awaitClose(listener::remove)
     }
@@ -59,6 +61,15 @@ class FirestoreFeed private constructor(private val db: FirebaseFirestore) : Hom
             }
         awaitClose(listener::remove)
     }.buffer(Channel.UNLIMITED)
+
+    override suspend fun past(uid: String, game: String, version: Long, count: Int): List<OnlineChange> = suspendCancellableCoroutine { waiting ->
+        db.collection("games/$game/views/$uid/events").whereLessThanOrEqualTo("version", version)
+            .orderBy("version", Query.Direction.DESCENDING).limit(count.toLong()).get(Source.SERVER)
+            .addOnSuccessListener { found ->
+                waiting.resumeWith(runCatching { found.documents.map { json.decodeFromString(OnlineChange.serializer(), it.getString("data")!!) }.reversed() })
+            }
+            .addOnFailureListener(waiting::resumeWithException)
+    }
 
     override fun chat(uid: String, game: String): Flow<ChatLog> = callbackFlow {
         val listener = db.document("games/$game/views/$uid/chat/log").addSnapshotListener { document, error ->
@@ -86,10 +97,13 @@ class FirestoreFeed private constructor(private val db: FirebaseFirestore) : Hom
         private val json = Json { ignoreUnknownKeys = true }
 
         /** Lo que no se entiende, por ser de una versión más nueva, se saltea. */
-        internal fun parse(saved: Collection<Any?>, paused: Map<*, *>? = null): List<LobbyView> = saved.mapNotNull { text ->
+        internal fun parse(saved: Collection<Any?>, paused: Map<*, *>? = null, turns: Map<*, *>? = null): List<LobbyView> = saved.mapNotNull { text ->
             runCatching {
                 val lobby = json.decodeFromString(LobbyView.serializer(), text as String)
-                lobby.copy(paused = (paused?.get(lobby.id) as String?)?.let { json.decodeFromString(PausedGame.serializer(), it) })
+                lobby.copy(
+                    paused = (paused?.get(lobby.id) as String?)?.let { json.decodeFromString(PausedGame.serializer(), it) },
+                    turn = (turns?.get(lobby.id) as String?)?.let { json.decodeFromString(HomeTurn.serializer(), it) },
+                )
             }.getOrNull()
         }
 

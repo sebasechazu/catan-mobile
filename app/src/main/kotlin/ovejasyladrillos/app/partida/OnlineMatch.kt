@@ -55,6 +55,9 @@ interface GameFeed {
     /** Todo lo que pasó después de [version], en orden, y lo que vaya pasando. */
     fun changes(uid: String, game: String, version: Long): Flow<OnlineChange>
 
+    /** Las últimas [count] cosas que pasaron hasta [version], en orden. */
+    suspend fun past(uid: String, game: String, version: Long, count: Int): List<OnlineChange>
+
     /** Los últimos mensajes del chat, cada vez que cambian. */
     fun chat(uid: String, game: String): Flow<ChatLog>
 
@@ -76,6 +79,7 @@ class OnlineMatch(
     private val send: suspend (PlayRequest) -> PlayResult,
 ) : Match(table.view.withMe(), id, table.seats.map { seat -> seat.name.takeIf { seat.isBot } }) {
     val seats: List<LobbySeat> = table.seats
+    val isByTurns: Boolean = table.isByTurns
 
     private val queue = mutableStateListOf<OnlineStep>()
     private var end by mutableStateOf(table.end)
@@ -132,6 +136,23 @@ class OnlineMatch(
     override val result: FinishedGame?
         get() = end?.result?.takeIf { view.winner != null }
 
+    /** Lo que pasó desde el último turno de la persona, mientras lo está leyendo. */
+    var recap by mutableStateOf<List<RecapRow>?>(null)
+        private set
+
+    /** Muestra lo que pasó antes. La primera vez lo suma a las jugadas. */
+    internal fun recall(past: Past) {
+        if (log.isEmpty()) {
+            val names = view.players.map { it.id }
+            log += past.steps.flatMap { step -> step.events.mapNotNull { it.event.describe(names, self, step.active) } }.takeLast(MAX_RECALLED)
+        }
+        recap = past.rows
+    }
+
+    fun closeRecap() {
+        recap = null
+    }
+
     fun receive(change: OnlineChange) {
         val new = change.steps.filter { it.view.stateVersion > version }
         queue += new
@@ -162,7 +183,7 @@ class OnlineMatch(
         pause = new
         if (old != null && new.rest == null && !new.hasLapsed) {
             if (old.vote != null && new.vote == null) note = "No se pausó: la partida sigue"
-            if (old.rest != null) note = "Están todos: la partida sigue"
+            if (old.rest != null) note = "La partida sigue"
         } else note = null
         // Si además pasó algo en la mesa, los plazos llegan con eso.
         if (new.stateVersion != version) return
@@ -198,6 +219,7 @@ class OnlineMatch(
         PauseResult.OK -> null
         // La votación terminó justo antes: el resultado llega solo.
         PauseResult.NOT_NOW -> when {
+            action == PauseAction.SKIP -> "Todavía no se puede seguir sin los que faltan. Probá en un rato."
             action != PauseAction.ASK -> null
             view.phase is Phase.SetupSettlement || view.phase is Phase.SetupRoad -> "Se puede pausar cuando todos terminen de colocar"
             else -> "Ahora no se puede pausar: esperá a que termine la jugada"
@@ -205,6 +227,7 @@ class OnlineMatch(
         PauseResult.ALONE -> "No hay nadie más conectado para votar la pausa"
         PauseResult.ALREADY_ASKED -> "Ya pediste una pausa: podés de nuevo en tu próximo turno"
         PauseResult.NOT_PLAYING -> "Ya no jugás esta partida"
+        PauseResult.BUSY -> "Ya estás jugando otra en vivo: terminala o pausala"
     }
 
     private fun show(step: OnlineStep, quietly: Boolean) {
@@ -262,6 +285,7 @@ class OnlineMatch(
         const val RETRY_PAUSE = 1_000L
         const val MAX_QUEUE = 25
         const val SHOWN_AFTER_SKIP = 5
+        const val MAX_RECALLED = 40
 
         /** En la pantalla, la persona es siempre "Vos", mientras juega. */
         fun PlayerGameView.withMe(): PlayerGameView =

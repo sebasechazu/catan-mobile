@@ -3,9 +3,10 @@ package ovejasyladrillos.server
 import kotlinx.serialization.Serializable
 import ovejasyladrillos.core.GameState
 import ovejasyladrillos.core.Phase
+import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.TableClock
 
-/** Cuánto se espera cada cosa en una partida en vivo, en milisegundos. */
+/** Cuánto se espera cada cosa, en milisegundos. Si no se dice otra cosa, en una partida en vivo. */
 data class TurnTimes(
     val turn: Long = 5 * 60_000,
     val discard: Long = 60_000,
@@ -16,8 +17,21 @@ data class TurnTimes(
     /** Lo que dura la votación de una pausa. */
     val vote: Long = 60_000,
     /** Lo que puede estar en pausa antes de cerrarse sola. */
-    val rest: Long = 30L * 24 * 60 * 60_000,
-)
+    val rest: Long = GameBreak.LIFE,
+    /** Lo mínimo que le queda al turno después de una pausa, o si venció durante una caída. */
+    val minimum: Long = 2 * 60_000,
+    /** Lo mínimo que le queda al turno después de los descartes. */
+    val afterDiscard: Long = 0,
+    /** Lo que se da para descartar si el plazo venció durante una caída. */
+    val discardAgain: Long = discard,
+) {
+    companion object {
+        private const val HOUR = 60 * 60_000L
+
+        /** Las de una partida por turnos. La compu contesta en el momento y no les ofrece nada a las personas. */
+        val BY_TURNS = TurnTimes(turn = 24 * HOUR, discard = 12 * HOUR, minimum = 4 * HOUR, afterDiscard = 4 * HOUR, discardAgain = 4 * HOUR)
+    }
+}
 
 enum class WaitKind { DISCARD, BOT_OFFER, BOT_ANSWER }
 
@@ -60,13 +74,14 @@ data class GameClock(
         if (freeze != null) return copy(freeze = null).after(state, bots, times, freeze.at).copy(freeze = freeze)
         val current = state.turnKey
         val old = if (turn == current) this else GameClock(turnStartedAt = now)
+        val kind = state.waitKind(bots)
         val left = when {
             // Vencido y a la espera de los descartes: ya no lo retoma.
             state.activePlayer in bots || state.turnExpired -> null
             turn != current -> times.turn
-            else -> turnLeft ?: turnEndsAt?.minus(now)
+            turnLeft != null -> if (kind == WaitKind.DISCARD) turnLeft else maxOf(turnLeft, times.afterDiscard)
+            else -> turnEndsAt?.minus(now)
         }
-        val kind = state.waitKind(bots)
         val offerId = state.tradeOffer?.id
         val same = wait?.takeIf { turn == current && it.kind == kind && it.offerId == offerId }
         val isFrozen = kind == WaitKind.DISCARD

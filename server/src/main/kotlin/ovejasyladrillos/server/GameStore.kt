@@ -1,14 +1,15 @@
 package ovejasyladrillos.server
 
 import ovejasyladrillos.core.FinishedGame
+import ovejasyladrillos.core.HomeTurn
 import ovejasyladrillos.core.PausedGame
 import ovejasyladrillos.core.Score
 
 /**
  * Lo que hay que guardar junto: la partida nueva y lo que recibe cada persona, por uid. En [paused], a quiénes les cambia
- * en el inicio que esté en pausa; null la saca.
+ * en el inicio que esté en pausa; null la saca. En [turns], a quiénes les cambia ahí cómo está una partida por turnos.
  */
-data class GameChange(val game: OnlineGame, val updates: Map<String, PlayerUpdate>, val paused: Map<String, PausedGame?> = emptyMap()) {
+data class GameChange(val game: OnlineGame, val updates: Map<String, PlayerUpdate>, val paused: Map<String, PausedGame?> = emptyMap(), val turns: Map<String, HomeTurn> = emptyMap()) {
     /**
      * Cómo le fue a cada persona, si la partida terminó ahora. Se anota junto con la jugada que la termina, así que no se
      * puede perder ni contar dos veces.

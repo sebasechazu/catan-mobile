@@ -26,8 +26,8 @@ android {
         applicationId = "com.ovejasyladrillos"
         minSdk = 28
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.3.0"
+        versionCode = 6
+        versionName = "0.4.0"
         // x86_64 es solo para el emulador.
         // Dónde está latest.json. Vacía, la app no busca versiones nuevas.
         val latestUrl = providers.gradleProperty("latestUrl").getOrElse("")
@@ -92,6 +92,7 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.database)
+    implementation(libs.firebase.messaging)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)

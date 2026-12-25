@@ -1,6 +1,11 @@
 package ovejasyladrillos.app
 
+import android.Manifest
+import android.os.Build
 import android.util.Log
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -19,6 +24,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ovejasyladrillos.app.ajustes.Settings
@@ -26,6 +32,9 @@ import ovejasyladrillos.app.ajustes.SettingsScreen
 import ovejasyladrillos.app.amigos.Friends
 import ovejasyladrillos.app.amigos.FriendsApi
 import ovejasyladrillos.app.amigos.FriendsScreen
+import ovejasyladrillos.app.avisos.Devices
+import ovejasyladrillos.app.avisos.Watching
+import ovejasyladrillos.app.avisos.canNotify
 import ovejasyladrillos.app.cuenta.ProgressApi
 import ovejasyladrillos.app.cuenta.GoogleButton
 import ovejasyladrillos.app.cuenta.LoginScreen
@@ -35,6 +44,8 @@ import ovejasyladrillos.app.cuenta.UsernameDialog
 import ovejasyladrillos.app.enlace.AppLink
 import ovejasyladrillos.app.enlace.LinkDialog
 import ovejasyladrillos.app.partida.GameScreen
+import ovejasyladrillos.app.partida.HomeBar
+import ovejasyladrillos.app.partida.HomeScreen
 import ovejasyladrillos.app.partida.LocalSounds
 import ovejasyladrillos.app.partida.LocalMatch
 import ovejasyladrillos.app.partida.NewGameScreen
@@ -42,6 +53,7 @@ import ovejasyladrillos.app.partida.OnlineGameScreen
 import ovejasyladrillos.app.partida.PlayApi
 import ovejasyladrillos.app.partida.ResumeDialog
 import ovejasyladrillos.app.partida.SavedMatch
+import ovejasyladrillos.app.partida.ScreenBar
 import ovejasyladrillos.app.partida.Sounds
 import ovejasyladrillos.app.partida.TwoMatches
 import ovejasyladrillos.app.partida.TwoMatchesDialog
@@ -57,11 +69,14 @@ import ovejasyladrillos.app.sala.InvitationDialog
 import ovejasyladrillos.app.sala.Lobbies
 import ovejasyladrillos.app.sala.LobbyApi
 import ovejasyladrillos.app.sala.LobbyScreen
+import ovejasyladrillos.app.sala.OpenGame
 import ovejasyladrillos.app.sala.PresenceFeed
 import ovejasyladrillos.app.tutorial.Lesson
 import ovejasyladrillos.app.version.OnlineGate
 import ovejasyladrillos.app.version.OutdatedDialog
 import ovejasyladrillos.app.version.Update
+import ovejasyladrillos.core.Bot
+import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
@@ -70,7 +85,7 @@ import ovejasyladrillos.core.PlayerLook
 import ovejasyladrillos.core.PlayerProgress
 
 @Composable
-fun App(settings: Settings, profile: Profile, session: Session, progressApi: ProgressApi, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock, gate: OnlineGate, link: AppLink?, onLinkDone: () -> Unit) {
+fun App(settings: Settings, profile: Profile, session: Session, progressApi: ProgressApi, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock, gate: OnlineGate, devices: Devices, link: AppLink?, onLinkDone: () -> Unit) {
     val context = LocalContext.current
     val folder = context.filesDir
     val scope = rememberCoroutineScope()
@@ -160,6 +175,7 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
 
     /** Abre una partida en pausa y avisa a los demás. Si no llega a avisar, se puede repetir desde adentro. */
     fun resume(game: LobbyView) {
+        if (gate.isOver(clock.time())) return gate.ask()
         onlineId = game.id
         scope.launch {
             try {
@@ -173,11 +189,41 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
         }
     }
 
+    // Armando otra, con partidas ya abiertas.
+    var isCreating by rememberSaveable { mutableStateOf(false) }
+
     val match = playing
     val learning = lesson
     val lobby = lobbies?.current
     val online = onlineId
     val uid = session.uid
+    // También si el plazo se cumple con la partida abierta, o si se llegó por un aviso o un link.
+    val isByTurnsOpen = online != null && lobbies?.openGames(clock.time())?.any { it.game.id == online && it.game.isByTurns && it.needsUpdate } == true
+    LaunchedEffect(online, isByTurnsOpen, newest) {
+        while (isByTurnsOpen) {
+            if (gate.isOver(clock.time())) {
+                onlineId = null
+                gate.ask()
+                break
+            }
+            delay(10_000)
+        }
+    }
+    // Al volver de una sala o de una partida se ve la lista.
+    val isAway = lobby != null || online != null || match != null
+    LaunchedEffect(isAway) { if (isAway) isCreating = false }
+    val watched = if (match != null || learning != null) Watching.ALONE else online
+    LaunchedEffect(watched) { Watching.now = Watching.now.copy(game = watched) }
+    LaunchedEffect(hasAccount) {
+        val account = uid?.takeIf { hasAccount } ?: return@LaunchedEffect
+        runCatching { devices.register(account, session.token()) }.onFailure { if (it is CancellationException) throw it }
+    }
+    // Se pide al entrar a la primera sala o a los amigos, que es cuando se entiende para qué.
+    val isWithOthers = hasAccount && (lobby != null || friendsOpen)
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(isWithOthers) {
+        if (Build.VERSION.SDK_INT >= 33 && isWithOthers && !context.canNotify && devices.shouldAsk()) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
     CompositionLocalProvider(LocalSounds provides sounds, LocalOpenRules provides { rulesOpen = true }) {
         if (learning != null) {
             // No toca la partida guardada.
@@ -224,23 +270,57 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
         } else if (match == null && (session.status == Session.Status.New || session.status == Session.Status.ChoosingName)) {
             LoginScreen(session, update, onCloseUpdate = { update = null })
         } else if (match == null) {
-            NewGameScreen(
-                hasSaved = pending != null,
+            val hasOpen = lobbies != null && lobbies.openGames(clock.time()).isNotEmpty()
+            // Con partidas en la lista, desde ahí se siguen la guardada y el tutorial.
+            val bar: @Composable () -> Unit = {
+                HomeBar(
+                    onContinue = { playing = pending }.takeIf { pending != null && !hasOpen },
+                    onTutorial = { lesson = Lesson() }.takeIf { !hasOpen },
+                    onSettings = { settingsOpen = true },
+                    onProfile = { profileOpen = true },
+                    onFriends = { friendsOpen = true },
+                    requests = friends?.list?.received?.size ?: 0,
+                )
+            }
+            if (hasOpen && !isCreating) HomeScreen(
+                bar = bar,
+                games = lobbies!!::openGames,
+                time = clock::time,
+                saved = pending?.rivals,
+                isPlayingLive = lobbies.playing != null,
+                update = update,
+                onCloseUpdate = { update = null },
+                isOver = gate::isOver,
+                onOutdated = gate::ask,
+                onOpen = { open ->
+                    when (open.kind) {
+                        OpenGame.Kind.ROOM -> lobbies.openRoom(open.game.id)
+                        OpenGame.Kind.PAUSED -> resume(open.game)
+                        else -> onlineId = open.game.id
+                    }
+                },
                 onContinue = { playing = pending },
+                onNew = {
+                    lobbies.clearProblem()
+                    isCreating = true
+                },
+                onQuick = { playing = LocalMatch.start(GameConfig(), Bot.NAMES) },
                 onTutorial = { lesson = Lesson() },
-                onSettings = { settingsOpen = true },
+            ) else NewGameScreen(
+                bar = {
+                    if (hasOpen) {
+                        BackHandler { isCreating = false }
+                        ScreenBar("Nueva partida", "Volver al inicio", { isCreating = false })
+                    } else bar()
+                },
+                hasSaved = pending != null,
                 onProfile = { profileOpen = true },
                 onFriends = { friendsOpen = true },
-                requests = friends?.list?.received?.size ?: 0,
                 // Sin cuenta, la pantalla de amigos ofrece entrar.
-                onInvite = { players, config ->
-                    if (lobbies == null) friendsOpen = true
-                    else scope.launch { lobbies.create(NewLobby(players, config, look())) }
+                onInvite = lobbies?.let { open ->
+                    { players, config, isByTurns -> scope.launch { open.create(NewLobby(players, config, look(), isByTurns)) } }
                 },
-                onOnline = lobbies?.playing?.let { game -> { onlineId = game.id } },
-                paused = lobbies?.paused.orEmpty(),
-                time = clock::time,
-                onResume = ::resume,
+                isPlayingLive = lobbies?.playing != null,
                 inviteProblem = lobbies?.problem,
                 isInviting = lobbies?.isBusy == true,
                 update = update,
@@ -295,7 +375,8 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
                     lesson = null
                     profileOpen = false
                     friendsOpen = false
-                    if (room.hasStarted) onlineId = room.id
+                    onlineId = room.id.takeIf { room.hasStarted }
+                    if (!room.hasStarted) lobbies?.openRoom(room.id)
                     onLinkDone()
                 },
                 onClose = onLinkDone,
@@ -313,7 +394,10 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
         }, isPlaying = match != null || learning != null || online != null) { settingsOpen = false }
         if (rulesOpen) RulebookScreen { rulesOpen = false }
         // En medio de una partida no interrumpe: espera a que salga.
-        if (gate.isAsking && match == null && learning == null) OutdatedDialog(newest, gate::close)
+        if (gate.isAsking && match == null && learning == null) {
+            val isOver = gate.isOver(clock.time())
+            OutdatedDialog(newest, isOver, lobbies?.openGames(clock.time())?.firstOrNull { it.kind == OpenGame.Kind.MINE }, clock::time, gate::close)
+        }
         if (session.status == Session.Status.ChoosingName) {
             UsernameDialog(session, current = null, onClose = { scope.launch { session.signOut() } })
         }

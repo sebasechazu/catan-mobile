@@ -181,6 +181,8 @@ fun GameScreen(
     lesson: Lesson? = null,
     /** Contra la compu no hay. */
     chat: GameChat? = null,
+    /** Vuelve a mostrar lo que pasó desde el último turno. Falta si no es por turnos. */
+    onRecap: (() -> Unit)? = null,
 ) {
     // Antes de dibujar nada: los colores se reparten según dónde se sienta la persona.
     remember(match) {
@@ -444,7 +446,7 @@ fun GameScreen(
                 shownStep is LessonStep.Read -> "Leé y tocá “Seguir”"
                 else -> prompt(view, names, building, chosen)
             }
-            TopBar(match, text, isRolling, cameraState, onSettings, onPause = if (online == null || isWatching || view.winner != null) null else ({ panel = Panel.Pause })) { panel = Panel.Leave }
+            TopBar(match, text, isRolling, cameraState, onSettings, onPause = if (online == null || online.isByTurns || isWatching || view.winner != null) null else ({ panel = Panel.Pause }), onRecap = onRecap.takeIf { view.winner == null }) { panel = Panel.Leave }
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 InteractiveBoard(
                     board = view.board,
@@ -574,6 +576,17 @@ fun GameScreen(
             }
             online != null && rest != null -> BreakDialog(online, rest, names, onLeave)
             online != null && vote != null -> VoteDialog(online, vote, names)
+            // Antes que lo que haya que contestar: explica por qué.
+            online?.recap != null -> RecapDialog(
+                online.recap.orEmpty(), names,
+                action = when {
+                    discard != null -> "Elegir qué descartar"
+                    offer != null && view.activePlayer != me && offer.threads[me]?.waitingForActive == false -> "Ver la oferta"
+                    view.activePlayer == me -> "¡A jugar!"
+                    else -> "Entendido"
+                },
+                onClose = online::closeRecap,
+            )
             discard != null -> DiscardDialog(match, names, discard, ::play)
             // Primero se ve llegar lo que se sacó.
             view.phase == Phase.ForcedTrade && view.activePlayer == me && !isWatching -> if (pending == null) GiveCardsDialog(match, names, ::play)
@@ -673,7 +686,7 @@ private fun prompt(view: PlayerGameView, names: List<String>, building: Boolean,
 
 /** Quién juega, qué se espera y los botones que no son jugadas. */
 @Composable
-private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: BoardCameraState, onSettings: () -> Unit, onPause: (() -> Unit)?, onLeave: () -> Unit) {
+private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: BoardCameraState, onSettings: () -> Unit, onPause: (() -> Unit)?, onRecap: (() -> Unit)?, onLeave: () -> Unit) {
     val view = match.view
     Row(
         Modifier
@@ -719,6 +732,7 @@ private fun TopBar(match: Match, text: String, isRolling: Boolean, cameraState: 
         if (cameraState.camera.isClose) IconButton(R.drawable.icono_alejar, "Alejar y ver todo", cameraState::showAll)
         else IconButton(R.drawable.icono_zoom, "Acercar", cameraState::zoomIn)
         if (onPause != null) IconButton(R.drawable.icono_pausa, "Pedir una pausa", onPause)
+        if (onRecap != null) IconButton(R.drawable.icono_resumen, "Resumen desde tu último turno", onRecap)
         RulesButton()
         IconButton(R.drawable.icono_ajustes, "Configuración", onSettings)
         SoundButton()

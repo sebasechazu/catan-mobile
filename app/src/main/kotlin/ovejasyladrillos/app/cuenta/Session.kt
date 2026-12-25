@@ -6,13 +6,16 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import ovejasyladrillos.app.avisos.Devices
 import ovejasyladrillos.app.version.explain
 
 /** Con qué cuenta se juega. Queda guardado, así la app abre igual sin internet. */
-class Session(private val identity: Identity?, private val api: AccountApi, private val store: SharedPreferences) {
+class Session(private val identity: Identity?, private val api: AccountApi, private val store: SharedPreferences, private val devices: Devices? = null) {
     sealed interface Status {
         /** Todavía no eligió cómo entrar. */
         data object New : Status
@@ -75,6 +78,17 @@ class Session(private val identity: Identity?, private val api: AccountApi, priv
     }
 
     suspend fun signOut() {
+        // Después ya no podría decirle al servidor que deje de avisarle a este celular.
+        if (devices != null && uid != null) {
+            val token = try {
+                withTimeoutOrNull(3.seconds) { token() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            devices.release(token)
+        }
         identity?.signOut()
         store.edit().putString(NAME, null).putString(UID, null).apply()
         problem = null

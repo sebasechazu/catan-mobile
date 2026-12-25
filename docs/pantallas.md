@@ -33,15 +33,18 @@ Inicio / Login (Google o Invitado local)
    - La primera vez con Google, después de entrar: **elegir nombre de usuario** (avisa al momento si ya está usado).
 
 2. **Pantalla principal**
-   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros. Las en vivo pausadas tienen un botón **Proponer reanudar**, que avisa a los demás y abre la sala de reanudación, y muestran cuántos días quedan antes de que se cierren solas (30 días). En la **sala de reanudación** se ve quién llegó y quién falta; cuando pasaron los 7 días de pausa y las 48 h de aviso, aparece **Seguir sin los que faltan**; antes, se muestra cuánto falta.
+   - Lista de partidas abiertas, ordenadas con **"Es tu turno"** arriba de todo, luego en vivo pausadas/activas, luego esperando a otros. Las en vivo pausadas tienen un botón **Reanudar**, que avisa a los demás y abre la sala de reanudación, y muestran cuántos días quedan antes de que se cierren solas (30 días). En la **sala de reanudación** se ve quién llegó y quién falta; cuando pasaron los 7 días de pausa y las 48 h de aviso, aparece **Seguir sin los que faltan**; antes, se muestra cuánto falta.
    - Botón destacado **Nueva partida** y acceso rápido a **Compu rápida** (offline). Hay una sola partida contra la compu guardada: empezar otra pide confirmar que se descarta.
    - Barra superior compacta: Perfil (nivel/avatar), Amigos/Ranking, Tutorial/Reglas, Configuración.
 
-   - *Por ahora* las pausadas están en el botón de pausa de la barra de arriba, que aparece si hay alguna y dice cuántas son. Si alguien propone seguir una, se avisa con una ventana. La lista completa llega con las partidas por turnos.
+   - En la lista van de a 3, con flechas para ver el resto. También están las salas por turnos que se dejaron abiertas y, al final, la guardada contra la compu. Sin ninguna partida online abierta, el inicio es directamente **Crear partida**.
+   - Con una partida en vivo en marcha, no se puede reanudar otra ni empezar una nueva en vivo: por turnos, sí.
+   - De una sala por turnos se puede volver al inicio sin salir de ella. Si empieza mientras tanto, no interrumpe: aparece en la lista.
+   - Si alguien propone seguir una partida en pausa, se avisa con una ventana.
 
 3. **Crear partida**
    - Cantidad de jugadores: **2, 3 o 4** (con 2 muestra aviso breve de *Duelo en la isla*, el modo de a dos).
-   - Modo: **Contra compu** (siempre en el celular, sin internet), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**. Al elegir por turnos, aviso breve de que la partida puede durar semanas.
+   - Modo: **Contra compu** (siempre en el celular, sin internet), **En vivo (5 min/turno)** o **Por turnos (24 h/turno)**. Al elegir por turnos, aviso breve de que la partida puede durar semanas. En la app, los dos modos online se eligen en una ventana al tocar **Con amigos**.
    - Rivales, si es contra la compu: un lugar por cada rival que falta. Al tocarlo se elige entre **Yorch**, **Turco** y **Gushtavo**; el que ya está en otro lugar no aparece. Se puede empezar cuando están todos los lugares ocupados.
    - Tablero: **Al azar** o **Principiantes**.
    - Números: **Dados al azar** o **Mazo de dados (36)**.
@@ -50,6 +53,7 @@ Inicio / Login (Google o Invitado local)
 4. **Lobby / invitar amigos**
    - Ranuras para cada asiento (humano o bot). Para sumar un bot se elige entre los de la compu que quedan libres, igual que al crear partida. Muestra el **color asignado** (el símbolo `● ▲ ■ ◆` va con el orden de juego, que se sortea recién al empezar); si dos amigos chocan en color preferido, permite cambiarlo ahí.
    - Botón **Invitar amigo** (notificación en app o push) y **Compartir link** (WhatsApp).
+   - La primera vez que se entra a una sala, o a Amigos, Android pide permiso para las notificaciones. Sin él se juega igual.
    - Solo el creador ve **Empezar** y **Sacar** a un jugador. Se muestra cuánto falta para que el lobby se cierre (24 h).
    - Botón **Empezar** (cuando todos los humanos aceptaron o se llenó con bots, con al menos 2 humanos). Si nadie aceptó, botón **Jugar contra la compu**, que pasa la partida al celular con la misma configuración.
 
@@ -67,7 +71,7 @@ Inicio / Login (Google o Invitado local)
    - **Pausa:** el botón de arriba pide confirmar. La votación tapa la mesa, con lo que queda para contestar. En pausa, una ventana muestra quién llegó y quién falta, y cuándo se cierra sola; desde ahí se propone seguir, se vuelve al inicio o se abandona.
    - **Espectador** (abandonó o fue reemplazado): en lugar de la mano y las acciones, un aviso de que está mirando y un botón para salir. El chat sigue disponible para leer y escribir.
    - En *Duelo en la isla*: resultado de la **tirada doble**, indicador de **fichas de comercio** y botón rápido para acciones de ficha (comercio forzado / mover ladrón al desierto), disponible también antes de tirar.
-   - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**.
+   - En **asincrónico**, al abrir la partida se muestra primero un modal corto con el **resumen desde tu último turno**: un renglón por turno, con lo que salió, lo que cobraste, lo que te hicieron y lo que se construyó. No se repite si ya lo viste, y se vuelve a abrir con un botón de la barra de arriba (en *Duelo en la isla* no está, por lugar). Un turno tuyo que se venció también se cuenta. Si la app estuvo guardada más de un minuto, al volver aparece otra vez en lugar de mostrar cada jugada.
 
 6. **Comercio (modal superpuesto compactado)**
    - Pestañas: **Con jugadores** (elegir a todos o específicos, dar/pedir, enviar oferta, retirar la oferta, aceptar/rechazar/contraoferta hasta 2 veces; las ofertas de la compu en vivo muestran una cuenta regresiva de 30 s) y **Con la banca** (4:1 / 3:1 / 2:1 según puertos propios).

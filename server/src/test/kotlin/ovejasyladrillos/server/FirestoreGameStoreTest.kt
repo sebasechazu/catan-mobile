@@ -30,6 +30,9 @@ import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameConfig
+import ovejasyladrillos.core.PlayerLook
+import ovejasyladrillos.core.HomeTurn
+import ovejasyladrillos.core.HomeTask
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineTable
 import ovejasyladrillos.core.PauseAction
@@ -191,6 +194,19 @@ class FirestoreGameStoreTest {
             assertNull(home(uid))
         }
         assertNotNull(game().clock.turnEndsAt)
+        Unit
+    }
+
+    @Test
+    fun `O14 el inicio guarda como esta cada partida por turnos, y al dejar de verla se borra`() = runBlocking {
+        val uids = people.map { "$it-$id" }
+        fun home(uid: String) = (db.document("home/$uid").get().get().get("turns") as Map<*, *>?)?.get(id)?.let { Json.decodeFromString<HomeTurn>(it as String) }
+        GameService(store, SeededRng(1)).create(id, GameConfig(), named(uids), emptyList(), isByTurns = true)
+        assertEquals(setOf(HomeTask.PLAY, HomeTask.WAIT), uids.mapTo(mutableSetOf()) { assertNotNull(home(it)).task })
+        val lobby = Lobby(id, GameConfig(), 2, uids.map { Member(it, it, PlayerLook(0, "SHEEP")) }, expiresAt = 1, hasStarted = true)
+        FirestoreLobbyStore(db).transact(id) { Unit to LobbyChange(lobby, mapOf(uids[0] to null)) }
+        assertNull(home(uids[0]))
+        assertNotNull(home(uids[1]))
         Unit
     }
 

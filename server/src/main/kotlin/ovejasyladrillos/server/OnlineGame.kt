@@ -6,11 +6,14 @@ import ovejasyladrillos.core.GameBreak
 import ovejasyladrillos.core.GameEnd
 import ovejasyladrillos.core.GameFacts
 import ovejasyladrillos.core.GameState
+import ovejasyladrillos.core.HomeTask
+import ovejasyladrillos.core.HomeTurn
 import ovejasyladrillos.core.LobbySeat
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineTable
 import ovejasyladrillos.core.PauseVote
 import ovejasyladrillos.core.PausedGame
+import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.PlayerStats
 import ovejasyladrillos.core.TablePause
@@ -43,6 +46,8 @@ data class OnlineGame(
     /** Los que eliminaron la cuenta: no reciben nada más. */
     val deleted: Set<String> = emptySet(),
     val pause: GamePause = GamePause(),
+    /** Con 24 horas por turno, en lugar de en vivo. No se pausa. */
+    val isByTurns: Boolean = false,
 ) {
     /** Las personas, por uid. */
     val people: List<String>
@@ -76,7 +81,7 @@ data class OnlineGame(
     val isClosed: Boolean
         get() = state.winner == null && (pause.hasLapsed || computers.size == state.players.size)
 
-    fun tableFor(seat: Int) = OnlineTable(state.players.map { seats.getValue(it.id) }, state.namedViewFor(seat, seats), endFor(seat), clock.seenBy(seat, state))
+    fun tableFor(seat: Int) = OnlineTable(state.players.map { seats.getValue(it.id) }, state.namedViewFor(seat, seats), endFor(seat), clock.seenBy(seat, state), isByTurns)
 
     fun pauseFor(seat: Int) = TablePause(state.stateVersion, clock.seenBy(seat, state), pause.vote, pause.rest, pause.hasLapsed)
 
@@ -84,6 +89,25 @@ data class OnlineGame(
     fun pausedFor(seat: Int): PausedGame? = pause.rest?.takeIf { seat !in computers }?.let { rest ->
         PausedGame(rest.closesAt, rest.proposer?.let { seats.getValue(state.players[it].id).name }, rest.proposedAt)
     }
+
+    /** Lo que muestra el inicio de quien está en [seat], si es una partida por turnos. */
+    fun turnFor(seat: Int): HomeTurn? {
+        if (!isByTurns) return null
+        // No cambia más: puede haber dejado de verla.
+        if (state.players[seat].isReplaced) return HomeTurn(HomeTask.WATCH)
+        if (state.winner != null || isClosed) return HomeTurn(HomeTask.OVER)
+        val isDiscarding = state.phase is Phase.Discard
+        val task = when {
+            isDiscarding -> if (seat in state.waitingFor) HomeTask.DISCARD else HomeTask.WAIT
+            seat == state.activePlayer -> HomeTask.PLAY
+            seat in state.waitingFor -> HomeTask.ANSWER
+            else -> HomeTask.WAIT
+        }
+        return HomeTurn(task, seats.getValue(state.players[state.activePlayer].id).name, if (isDiscarding) clock.wait?.endsAt else clock.turnEndsAt)
+    }
+
+    /** Si [uid] la está jugando en vivo. Una en pausa no cuenta. */
+    fun isLiveFor(uid: String): Boolean = !isByTurns && state.winner == null && !isClosed && pause.rest == null && seatOf(uid) != null
 
     /** El lugar de [uid], o nada si no juega, si lo reemplazó la compu o si nadie siguió la partida después de una pausa. */
     fun seatOf(uid: String): Int? = if (pause.hasLapsed) null else

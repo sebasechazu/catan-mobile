@@ -16,6 +16,7 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import ovejasyladrillos.app.BuildConfig
 
@@ -66,7 +67,7 @@ class FirebaseIdentity private constructor(private val context: Context, app: Fi
         return context.getString(id)
     }
 
-    override suspend fun token(): String = withContext(Dispatchers.IO) {
+    override suspend fun token(): String = runInterruptible(Dispatchers.IO) {
         checkNotNull(Tasks.await(checkNotNull(auth.currentUser).getIdToken(false)).token)
     }
 

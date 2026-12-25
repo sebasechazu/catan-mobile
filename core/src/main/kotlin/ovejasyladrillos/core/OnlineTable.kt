@@ -11,6 +11,7 @@ public data class OnlineTable(
     val view: PlayerGameView,
     val end: GameEnd? = null,
     val clock: TableClock = TableClock(),
+    val isByTurns: Boolean = false,
 )
 
 /** Los plazos que corren, con la hora del servidor en milisegundos. */
