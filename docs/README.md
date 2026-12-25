@@ -11,6 +11,7 @@
 | [maqueta-ovejas-y-ladrillos.html](maqueta-ovejas-y-ladrillos.html) | Maqueta interactiva de referencia de las 8 pantallas |
 | [plan-de-tests.md](plan-de-tests.md) | Qué hay que probar: reglas, compu contra compu, online y a mano |
 | [etapas.md](etapas.md) | Las 7 etapas de la v1 (de la 0 a la 5, con la 1.5 para la interfaz de la partida), con sus requisitos, pantallas y pruebas |
+| [ideas.md](ideas.md) | Ideas y cambios para más adelante, sin programar |
 | [decisiones/](decisiones/) | Registro de decisiones aceptadas (ADRs 0001–0003) |
 | [reglas/](reglas/) | Reglas del juego, como especificación para programar |
 
