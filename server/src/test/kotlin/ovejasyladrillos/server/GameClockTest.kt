@@ -8,6 +8,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.GameCommand
@@ -93,6 +95,29 @@ class GameClockTest {
         val after = game()
         service.expire("g")
         assertEquals(after, game())
+    }
+
+    @Test
+    fun `O26 si se pierde el despertador, el barrido hace seguir la partida una sola vez`() = runBlocking {
+        val service = service()
+        service.create("g", GameConfig(), named(people), emptyList())
+        val before = service.playUntil { it.isTurnOf(isPerson = true) }.state
+        alarms.clear()
+
+        // Nadie avisó del vencimiento, y después llegan los dos a la vez. Tan tarde no hay castigo: quedan 2 minutos.
+        now = table("ana").clock.turnEndsAt!! + 60_001
+        listOf(async { service.sweep() }, async { service.expire("g") }).awaitAll()
+        assertEquals(before, game().state)
+        val ends = now + 120_000
+        assertEquals(ends, table("ana").clock.turnEndsAt)
+        assertEquals(listOf(ends), alarms)
+
+        now = ends
+        listOf(async { service.expire("g") }, async { service.expire("g") }).awaitAll()
+        val after = game().state
+        assertEquals(before.turnId + 1, after.turnId)
+        assertEquals(1 - before.activePlayer, after.activePlayer)
+        assertEquals(1, after.players[before.activePlayer].missedTurns)
     }
 
     @Test
