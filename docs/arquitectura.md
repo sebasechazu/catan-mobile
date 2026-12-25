@@ -113,6 +113,16 @@ Para publicar el servidor, con las variables que ya tiene:
 
 Las reglas de las dos bases van aparte: `firebase deploy --only firestore,database`.
 
+## Chat
+`POST /games/{id}/chat` suma un mensaje. El servidor guarda los últimos 50 en `games/{id}/chat/log`, que no lee nadie más, y en la misma transacción una copia para cada persona en `games/{id}/views/{uid}/chat/log`, que es la que escucha la app. Va con lo demás que ve cada uno, así la protege la misma regla: una lista compartida tendría que decir los uid de quienes la leen. El mensaje dice el lugar de quien habla, no su nombre ni su uid.
+
+- Hasta 120 caracteres, en un renglón, y 5 mensajes cada 10 segundos por persona (`Chat`, en `core`).
+- La app inventa el identificador y lo repite si reenvía. Un mensaje figura como enviado recién cuando vuelve en la copia.
+- Quien abandonó o fue reemplazado sigue leyendo y escribiendo.
+- Al eliminar la cuenta se borra todo lo que esa persona dijo.
+- Un mensaje cobra una escritura por persona, más la del servidor.
+- El chat no se borra al terminar la partida: falta, igual que con los eventos viejos.
+
 ## Reemplazo y abandono
 El motor cuenta los turnos propios vencidos seguidos (`PlayerState.missedTurns`) y, al tercero o si alguien abandona (`POST /games/{id}/abandon`), marca su lugar con `isReplaced`. Desde ahí lo juega la compu con sus mismas cartas. La persona sigue recibiendo la partida con `spectatorViewFrom`: sin manos, cartas de desarrollo ni ofertas, y con los eventos filtrados como para alguien de afuera. Cuando toca salir, la sala deja de mostrársela y puede entrar en otra.
 

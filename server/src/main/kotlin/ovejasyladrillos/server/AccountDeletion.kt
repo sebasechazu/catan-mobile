@@ -24,6 +24,7 @@ class AccountDeletion(
     private val friends: FriendService,
     private val lobbies: LobbyService,
     private val games: GameService,
+    private val chats: ChatService,
     private val progress: ProgressService,
     private val identities: IdentityStore,
 ) {
@@ -33,6 +34,8 @@ class AccountDeletion(
         friends.forget(uid)
         // Antes que las partidas, para que no empiece una nueva después de haberlas revisado.
         lobbies.forget(uid)
+        // Antes que las partidas: ahí se borra la copia de lo que leía.
+        chats.forget(uid)
         games.forget(uid)
         progress.forget(uid)
         // Al final: sin esto no podría volver a pedirlo.

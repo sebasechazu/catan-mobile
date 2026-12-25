@@ -30,6 +30,7 @@ import ovejasyladrillos.app.cuenta.ServerClock
 import ovejasyladrillos.app.perfil.News
 import ovejasyladrillos.app.sala.PresenceFeed
 import ovejasyladrillos.app.sala.away
+import ovejasyladrillos.core.ChatRequest
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
@@ -48,6 +49,7 @@ internal fun OnlineGameScreen(
     clock: ServerClock,
     send: suspend (PlayRequest) -> PlayResult,
     quit: suspend () -> PlayResult,
+    say: suspend (ChatRequest) -> Boolean,
     onMissing: suspend () -> Unit,
     /** Quién propone la revancha, o por qué no se pudo. */
     rematchNote: String?,
@@ -62,6 +64,7 @@ internal fun OnlineGameScreen(
 ) {
     val scope = rememberCoroutineScope()
     val currentSend by rememberUpdatedState(send)
+    val currentSay by rememberUpdatedState(say)
     val currentQuit by rememberUpdatedState(quit)
     var match by remember { mutableStateOf<OnlineMatch?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -97,6 +100,10 @@ internal fun OnlineGameScreen(
     // Al volver a la app sigue desde donde había quedado, sin saltearse nada.
     LaunchedEffect(open) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { feed.changes(uid, id, open.version).collect(open::receive) }
+    }
+    val chat = remember(open) { GameChat(open.human, scope) { currentSay(it) } }
+    LaunchedEffect(chat) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { feed.chat(uid, id).collect(chat::receive) }
     }
     // Un plazo que pasó hace rato sin novedades: puede que el servidor lo haya corrido.
     LaunchedEffect(open, open.clock) {
@@ -134,5 +141,6 @@ internal fun OnlineGameScreen(
         news = news,
         onRematch = onRematch,
         rematchNote = rematchNote,
+        chat = chat,
     ) }
 }

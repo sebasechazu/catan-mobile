@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,12 +42,15 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
@@ -79,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -126,6 +131,8 @@ private const val MOVE_PAUSE = 1_000L
 private const val ANSWER_PAUSE = 500L
 private const val BUBBLE_MIN = 1_800L
 private const val BUBBLE_REST = 1_000L
+/** Lo que queda en la esquina lo que dijo una persona: puede ser más largo que lo de la compu. */
+private const val SPOKEN_TIME = 5_000L
 /** El robo: cuánto se muestra la carta antes de volar y cuánto más queda el aviso. */
 private const val SHOW_CARD = 450L
 private const val NOTICE_TIME = 1_500L
@@ -169,6 +176,8 @@ fun GameScreen(
     onFinish: (FinishedGame) -> Unit = {},
     news: News? = null,
     lesson: Lesson? = null,
+    /** Contra la compu no hay. */
+    chat: GameChat? = null,
 ) {
     // Antes de dibujar nada: los colores se reparten según dónde se sienta la persona.
     remember(match) {
@@ -186,6 +195,9 @@ fun GameScreen(
     var building by remember { mutableStateOf(false) }
     var cardsOpen by rememberSaveable { mutableStateOf(false) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
+    // El panel de la derecha: con otras personas muestra el chat o las jugadas.
+    var showsChat by rememberSaveable { mutableStateOf(chat != null) }
+    val draft = rememberTextFieldState()
     var chosen by remember { mutableStateOf<BoardTarget?>(null) }
     // De quién es la pieza neutral que se está por poner, cuando puede ser de los dos.
     var neutral by remember { mutableStateOf<Int?>(null) }
@@ -375,6 +387,20 @@ fun GameScreen(
         }
     }
 
+    // Lo que dice una persona se ve en su esquina, salvo que ya se esté leyendo en el chat.
+    var spoken by remember { mutableStateOf<Said?>(null) }
+    val isChatOpen by rememberUpdatedState(chat != null && logOpen && showsChat)
+    LaunchedEffect(chat) {
+        val old = chat?.heard
+        snapshotFlow { chat?.heard }.filterNotNull().filter { it != old }.collectLatest { message ->
+            if (isChatOpen) return@collectLatest
+            spoken = Said(0, message.seat, message.text)
+            delay(SPOKEN_TIME)
+            spoken = null
+        }
+    }
+    LaunchedEffect(isChatOpen) { if (isChatOpen) spoken = null }
+
     val asked = lesson?.step as? LessonStep.Do
     val pointer = remember { LessonPointer() }
     // En el tutorial, tocar el tablero donde no va: un aviso corto, y otra vez a la flecha.
@@ -446,7 +472,7 @@ fun GameScreen(
                 PlaceSign(sign, Modifier.align(Alignment.TopCenter))
                 val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal))
                 if (lesson != null) shownStep?.let { LessonPanel(lesson, it, Modifier.align(Alignment.BottomEnd).then(insets)) }
-                Seats(view, bubble.takeIf { lesson == null }, match.theft?.takeIf { it.id != arrived }, arriving, award, detail, { detail = it }, insets)
+                Seats(view, spoken ?: bubble.takeIf { lesson == null }, match.theft?.takeIf { it.id != arrived }, arriving, award, detail, { detail = it }, insets)
                 flying?.let { theft -> FlyingCards(remember(theft) { listOf(theft.card) }, view, { cameraState.camera }, { flight.value }, insets) }
                 val progress = stepProgress
                 when (val current = step) {
@@ -461,7 +487,8 @@ fun GameScreen(
                 BarState(building, chosen),
                 Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                    // Sin el teclado del chat, que se abre por encima.
+                    .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).symmetricHorizontal().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .height(58.dp)
                     .clipToBounds(),
                 transitionSpec = {
@@ -514,9 +541,14 @@ fun GameScreen(
             MyCards(view, view.shownHand(arriving)) { if (lesson == null) panel = Panel.Cards }
         }
         // En el tutorial ese lado es de la explicación.
-        if (lesson == null) SidePanel(logOpen, showTabs, atStart = false, name = "las jugadas", { logOpen = !logOpen }) {
-            Label("Jugadas")
-            EventLog(match.log, Modifier.weight(1f))
+        if (lesson == null) SidePanel(logOpen, showTabs, atStart = false, name = if (chat != null) "el chat" else "las jugadas", { logOpen = !logOpen }, unread = chat?.unread ?: 0) {
+            if (chat == null) Label("Jugadas")
+            else if (!isTyping()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PanelTab("Chat", showsChat, Modifier.weight(1f)) { showsChat = true }
+                PanelTab("Jugadas", !showsChat, Modifier.weight(1f)) { showsChat = false }
+            }
+            if (chat != null && showsChat) ChatPanel(chat, names, draft)
+            else EventLog(match.log, Modifier.weight(1f))
         }
 
         val offer = view.tradeOffer
@@ -827,13 +859,14 @@ private fun BoxScope.SidePanel(
     name: String,
     onToggle: () -> Unit,
     isPointed: Boolean = false,
+    unread: Int = 0,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
         Modifier.align(if (atStart) Alignment.CenterStart else Alignment.CenterEnd).fillMaxHeight(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!atStart) SlidingTab(open || showTab, open, atStart, name, onToggle)
+        if (!atStart) SlidingTab(open || showTab, open, atStart, name, onToggle, unread = unread)
         AnimatedVisibility(
             open,
             enter = expandHorizontally(expandFrom = if (atStart) Alignment.End else Alignment.Start),
@@ -861,18 +894,18 @@ private fun Drawer(side: WindowInsetsSides, content: @Composable ColumnScope.() 
 
 /** La pestaña, que entra y sale deslizándose por el borde de la pantalla. */
 @Composable
-private fun SlidingTab(visible: Boolean, open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+private fun SlidingTab(visible: Boolean, open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit, modifier: Modifier = Modifier, unread: Int = 0) {
     val side = if (atStart) -1 else 1
     AnimatedVisibility(
         visible,
         enter = slideInHorizontally(tween(220)) { it * side } + fadeIn(tween(220)),
         exit = slideOutHorizontally(tween(180)) { it * side } + fadeOut(tween(180)),
-    ) { DrawerTab(open, atStart, name, onToggle, modifier) }
+    ) { DrawerTab(open, atStart, name, onToggle, modifier, unread) }
 }
 
 /** La pestaña que muestra y esconde un panel. */
 @Composable
-private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit, modifier: Modifier) {
+private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: () -> Unit, modifier: Modifier, unread: Int) {
     // Con el panel escondido, que no quede debajo de la cámara del celular.
     val insets = WindowInsets.safeDrawing.symmetricHorizontal().only(if (atStart) WindowInsetsSides.Start else WindowInsetsSides.End)
     Box(
@@ -891,7 +924,24 @@ private fun DrawerTab(open: Boolean, atStart: Boolean, name: String, onToggle: (
             if (open == atStart) R.drawable.icono_izquierda else R.drawable.icono_derecha,
             20.dp, Ui.Accent, if (open) "Esconder $name" else "Mostrar $name",
         )
+        if (unread > 0 && !open) {
+            val label = if (unread == 1) "1 mensaje sin leer" else "$unread mensajes sin leer"
+            CountBadge(unread, Modifier.align(Alignment.TopCenter).padding(top = 3.dp).clearAndSetSemantics { contentDescription = label })
+        }
     }
+}
+
+/** Qué se ve en un panel que muestra más de una cosa. */
+@Composable
+private fun PanelTab(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .height(30.dp)
+            .clip(Ui.Shape)
+            .background(if (selected) Ui.Accent else Ui.PanelLight)
+            .selectable(selected, onClick = withClick(onClick)),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = if (selected) Ui.Ink else Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1) }
 }
 
 @Composable

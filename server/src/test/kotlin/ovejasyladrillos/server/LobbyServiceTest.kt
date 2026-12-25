@@ -303,7 +303,7 @@ abstract class LobbyServiceTest(
 
         val friends = FriendService(accounts, bonds, MemoryFriendLinkStore())
         var signedOut = 0
-        val deletion = AccountDeletion(accounts, friends, service, play, ProgressService(progress), {
+        val deletion = AccountDeletion(accounts, friends, service, play, ChatService(MemoryChatStore(), games), ProgressService(progress), {
             // La primera vez se corta justo al final.
             if (signedOut++ == 0) throw IOException("Se cortó")
         })

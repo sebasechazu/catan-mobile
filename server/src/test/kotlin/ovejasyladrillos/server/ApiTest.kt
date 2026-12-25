@@ -52,6 +52,7 @@ class ApiTest {
     private val bonds = MemoryFriendStore()
     private val deleted = mutableListOf<String>()
     private val games = GameService(store, SeededRng(1))
+    private val chats = MemoryChatStore()
     private val lobbies = LobbyService(accounts, bonds, MemoryLobbyStore(), games)
     private val pulses = MemoryPulseStore()
 
@@ -88,7 +89,7 @@ class ApiTest {
 
     private fun server(protocol: Int = GameState.RULES_VERSION, test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         useApp(protocol)
-        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol) }
+        application { api(games, ChatService(chats, store), accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), lobbies, ProgressService(store), { deleted += it }, Sweep(pulses, games, lobbies), firebaseTokens(project, keys), taskTokens(tasks, keys), protocol) }
         games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
         test()
     }
@@ -121,6 +122,28 @@ class ApiTest {
         assertEquals("""{"result":"FRIENDS"}""", app.post("/friend-links/${link.id}") { bearerAuth(token("beto")) }.bodyAsText())
         assertEquals(HttpStatusCode.Unauthorized, app.get("/lobbies/inventada").status)
         assertEquals(HttpStatusCode.NotFound, app.get("/lobbies/inventada") { bearerAuth(token("beto")) }.status)
+    }
+
+    @Test
+    fun `A07 el chat es de quien juega, y no acepta cualquier cosa`() = server {
+        suspend fun say(uid: String?, body: String, game: String = "g") = app.post("/games/$game/chat") {
+            uid?.let { bearerAuth(token(it)) }
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.status
+        assertEquals(HttpStatusCode.NoContent, say("ana", """{"id":"1","text":" Hola  a todos "}"""))
+        assertEquals(listOf("Hola a todos"), chats.seenBy("g", "beto"))
+        assertEquals(HttpStatusCode.Unauthorized, say(null, """{"id":"2","text":"Hola"}"""))
+        assertEquals(HttpStatusCode.NotFound, say("intruso", """{"id":"2","text":"Hola"}"""))
+        assertEquals(HttpStatusCode.NotFound, say("ana", """{"id":"2","text":"Hola"}""", "g%2Fviews"))
+        assertEquals(HttpStatusCode.BadRequest, say("ana", """{"id":"2","text":"  "}"""))
+        assertEquals(HttpStatusCode.BadRequest, say("ana", """{"id":"2","text":"${"a".repeat(121)}"}"""))
+        assertEquals(HttpStatusCode.BadRequest, say("ana", """{"id":"","text":"Hola"}"""))
+        // Nadie habla por otro.
+        assertEquals(HttpStatusCode.BadRequest, say("ana", """{"id":"2","text":"Hola","seat":1}"""))
+        for (i in 2..5) assertEquals(HttpStatusCode.NoContent, say("ana", """{"id":"$i","text":"Hola"}"""))
+        assertEquals(HttpStatusCode.TooManyRequests, say("ana", """{"id":"6","text":"Hola"}"""))
+        assertEquals(5, chats.seenBy("g", "beto").size)
     }
 
     @Test

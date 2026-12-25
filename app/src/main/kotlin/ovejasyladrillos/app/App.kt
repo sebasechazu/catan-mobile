@@ -174,6 +174,7 @@ fun App(settings: Settings, profile: Profile, session: Session, progressApi: Pro
                     clock = clock,
                     send = { request -> session.token().let { token -> withContext(Dispatchers.IO) { playApi.play(token, online, request) } } },
                     quit = { session.token().let { token -> withContext(Dispatchers.IO) { playApi.abandon(token, online) } } },
+                    say = { request -> session.token().let { token -> withContext(Dispatchers.IO) { playApi.say(token, online, request) } } },
                     onMissing = { lobbies.finish(online, LobbyAction.Start) },
                     rematchNote = lobbies.problem ?: lobbies.rematchHost(online)?.let { "$it quiere la revancha" },
                     onRematch = {

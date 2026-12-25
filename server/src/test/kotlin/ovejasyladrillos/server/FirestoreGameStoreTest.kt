@@ -24,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import ovejasyladrillos.core.Bot
+import ovejasyladrillos.core.ChatLog
 import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
@@ -127,6 +128,28 @@ class FirestoreGameStoreTest {
         assertEquals(listOf<PlayResult>(PlayResult.Accepted(1)), results.distinct())
         assertEquals(1, game().state.stateVersion)
         assertEquals(1, game().processed.size)
+    }
+
+    @Test
+    fun `A07 los mensajes que llegan a la vez quedan todos, y cada uno lee solo su copia`() = runBlocking {
+        val games = GameService(store, SeededRng(1))
+        games.create(id, GameConfig(), named(people), bots("Yorch"))
+        val chat = ChatService(FirestoreChatStore(db), store)
+        val results = people.flatMap { uid -> List(3) { i -> async { chat.send(id, uid, "$i", "$uid $i") } } }.awaitAll()
+        assertEquals(listOf(ChatResult.SENT), results.distinct())
+        fun seenBy(uid: String) = Json.decodeFromString<ChatLog>(text("games/$id/views/$uid/chat/log")).messages.map { it.text }
+        val all = people.flatMap { uid -> List(3) { "$uid $it" } }.toSet()
+        for (uid in people) assertEquals(all, seenBy(uid).also { assertEquals(6, it.size) }.toSet())
+
+        assertEquals(200, request("ana", "games/$id/views/ana/chat/log"))
+        for (uid in listOf("beto", "intruso", null)) assertEquals(403, request(uid, "games/$id/views/ana/chat/log"), "$uid lee la copia de ana")
+        assertEquals(403, request("ana", "games/$id/chat/log"))
+        assertEquals(403, request("ana", "games/$id/views/ana/chat/log", "PATCH"), "ana se inventa un mensaje")
+
+        chat.forget("ana")
+        games.forget("ana")
+        assertEquals(List(3) { "beto $it" }.toSet(), seenBy("beto").toSet())
+        assertEquals(false, db.document("games/$id/views/ana/chat/log").get().get().exists())
     }
 
     @Test

@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import ovejasyladrillos.app.version.OutdatedException
 import ovejasyladrillos.app.version.explain
+import ovejasyladrillos.core.ChatLog
+import ovejasyladrillos.core.ChatRequest
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameFacts
@@ -33,6 +35,9 @@ interface PlayApi {
 
     /** Deja la partida para siempre: la sigue la compu. */
     fun abandon(token: String, game: String): PlayResult
+
+    /** Manda un mensaje al chat. Devuelve false si mandó muchos seguidos. */
+    fun say(token: String, game: String, request: ChatRequest): Boolean
 }
 
 /** Lo que el servidor le deja ver de una partida a [uid][table]. */
@@ -42,6 +47,9 @@ interface GameFeed {
 
     /** Todo lo que pasó después de [version], en orden, y lo que vaya pasando. */
     fun changes(uid: String, game: String, version: Long): Flow<OnlineChange>
+
+    /** Los últimos mensajes del chat, cada vez que cambian. */
+    fun chat(uid: String, game: String): Flow<ChatLog>
 }
 
 /**

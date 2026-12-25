@@ -16,6 +16,7 @@ import kotlinx.serialization.json.Json
 import ovejasyladrillos.app.BuildConfig
 import ovejasyladrillos.app.cuenta.FirebaseIdentity
 import ovejasyladrillos.app.partida.GameFeed
+import ovejasyladrillos.core.ChatLog
 import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineTable
@@ -56,6 +57,16 @@ class FirestoreFeed private constructor(private val db: FirebaseFirestore) : Hom
             }
         awaitClose(listener::remove)
     }.buffer(Channel.UNLIMITED)
+
+    override fun chat(uid: String, game: String): Flow<ChatLog> = callbackFlow {
+        val listener = db.document("games/$game/views/$uid/chat/log").addSnapshotListener { document, error ->
+            // Sin chat se puede jugar igual.
+            if (error != null) Log.w("Chat", "No se pudo escuchar", error)
+            else runCatching { document?.getString("data")?.let { json.decodeFromString(ChatLog.serializer(), it) } ?: ChatLog() }
+                .onSuccess(::trySend).onFailure { Log.w("Chat", "No se entiende", it) }
+        }
+        awaitClose(listener::remove)
+    }
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
