@@ -7,7 +7,6 @@ import java.util.UUID
 import kotlin.random.Random
 import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.CommandResult
-import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameConfig
@@ -44,16 +43,7 @@ class LocalMatch(
         get() = if (state.winner == null) null else state.players.indices.map(state::totalPoints)
 
     override val result: FinishedGame?
-        get() = finalPoints?.let { points ->
-            FinishedGame(
-                id = id,
-                playerCount = state.playerCount,
-                won = state.winner == human,
-                points = points[human],
-                victoryCards = state.players[human].allDevCards.count { it == DevCard.VICTORY_POINT },
-                stats = stats[human],
-            )
-        }
+        get() = FinishedGame.of(id, state, human, stats[human], online = false)
 
     override val facts: GameFacts?
         get() = if (state.winner == null) null else GameFacts.of(state, rollCounts, stats)

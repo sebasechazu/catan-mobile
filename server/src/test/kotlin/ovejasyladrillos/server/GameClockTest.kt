@@ -285,6 +285,10 @@ class GameClockTest {
                 assertTrue(count < 5_000)
             }
             assertTrue(view("beto").isWatching)
+            // O18: quien fue reemplazado no cobra nada, aunque la compu gane en su lugar.
+            assertEquals(emptyList(), store.history("beto").games)
+            assertNull(store.sentTo("g", "beto").last().table.end!!.result)
+            assertEquals(1, store.history("ana").games.size)
             assertEquals(PlayResult.NotPlaying, service.abandon("g", "beto"))
         }
     }

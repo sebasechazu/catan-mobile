@@ -1,5 +1,6 @@
 package ovejasyladrillos.app
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -16,6 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -42,6 +44,7 @@ import ovejasyladrillos.app.partida.Sounds
 import ovejasyladrillos.app.perfil.Profile
 import ovejasyladrillos.app.perfil.ProfileScreen
 import ovejasyladrillos.app.perfil.SavedHistory
+import ovejasyladrillos.app.perfil.newsFrom
 import ovejasyladrillos.app.reglamento.LocalOpenRules
 import ovejasyladrillos.app.reglamento.RulebookScreen
 import ovejasyladrillos.app.sala.FirestoreFeed
@@ -54,6 +57,7 @@ import ovejasyladrillos.app.tutorial.Lesson
 import ovejasyladrillos.app.version.Update
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.NewLobby
+import ovejasyladrillos.core.PlayerHistory
 import ovejasyladrillos.core.PlayerLook
 
 @Composable
@@ -94,6 +98,21 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
         // Solo mientras la app está a la vista.
         if (lobbies != null && uid != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { lobbies.listen(uid) }
     }
+    // Las partidas online de la cuenta. El servidor manda; en el celular queda una copia para cuando no hay internet.
+    val onlineHistory = remember(hasAccount) { session.uid?.takeIf { hasAccount }?.let { SavedHistory(folder, "historial-$it.json") } }
+    LaunchedEffect(onlineHistory, profileOpen) {
+        val target = onlineHistory ?: return@LaunchedEffect
+        withContext(Dispatchers.IO) { target.load() }
+        try {
+            val token = session.token()
+            withContext(Dispatchers.IO) { target.add(playApi.history(token)) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Perfil", "No se pudo traer el historial", e)
+        }
+    }
+    val allGames = remember(history.history, onlineHistory?.history) { history.history + (onlineHistory?.history ?: PlayerHistory()) }
     val look = { PlayerLook(profile.color, profile.avatar.name) }
     var lesson by remember { mutableStateOf<Lesson?>(null) }
 
@@ -132,6 +151,8 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
                             lobbies.finish(online, LobbyAction.Leave)
                         }
                     },
+                    onFinish = { onlineHistory?.add(it) },
+                    news = remember(allGames, online) { allGames.newsFrom(online) },
                     isPaused = rulesOpen || settingsOpen,
                     onSettings = { settingsOpen = true },
                     onLeave = { isOver ->
@@ -141,7 +162,7 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
                 )
             }
         } else if (profileOpen) {
-            ProfileScreen(profile, session, history.history) { profileOpen = false }
+            ProfileScreen(profile, session, allGames) { profileOpen = false }
         } else if (match == null && lobby != null) {
             LobbyScreen(lobby, lobbies!!, friends, presence, clock, hasSaved = pending != null, onAlone = { rivals ->
                 scope.launch { if (lobbies.act(lobby, LobbyAction.Leave)) playing = LocalMatch.start(lobby.config, rivals) }
@@ -183,7 +204,7 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
                         playing = null
                     },
                     onFinish = history::add,
-                    news = history.news?.takeIf { it.gameId == match.id },
+                    news = remember(allGames, match) { allGames.newsFrom(match.id) },
                     onRematch = { playing = LocalMatch.start(match.config, match.rivals) },
                 )
             }

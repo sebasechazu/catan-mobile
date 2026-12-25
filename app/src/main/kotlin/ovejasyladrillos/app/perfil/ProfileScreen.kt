@@ -102,8 +102,9 @@ internal fun ProfileScreen(profile: Profile, session: Session, history: PlayerHi
                 LevelBar(history.level)
                 Text(
                     when {
+                        tab != Tab.LOOK && username != null -> "Cuentan las partidas online de tu cuenta y las que terminás en este celular."
                         tab != Tab.LOOK -> "Cuentan las partidas que terminás en este celular."
-                        username != null -> "Tu avatar y tus partidas quedan en este celular."
+                        username != null -> "Tu avatar y las partidas contra la compu quedan en este celular."
                         else -> "Jugás como invitado. Tu perfil queda en este celular."
                     },
                     color = Ui.Faded, fontSize = 14.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
@@ -250,6 +251,7 @@ private fun Stats(history: PlayerHistory) {
     Section("Partidas") {
         Tiles(
             "Terminadas" to history.games.size,
+            "Online" to history.games.count { it.online },
             "Ganadas" to history.wins,
             "Ganadas en duelo" to history.games.count { it.won && it.playerCount == 2 },
             "Mejor puntaje" to history.bestPoints,

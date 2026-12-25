@@ -3,8 +3,10 @@ package ovejasyladrillos.server
 import com.google.auth.oauth2.AccessToken
 import com.google.auth.oauth2.GoogleCredentials
 import com.google.cloud.firestore.DocumentReference
+import com.google.cloud.firestore.FieldValue
 import com.google.cloud.firestore.Firestore
 import com.google.cloud.firestore.FirestoreOptions
+import com.google.cloud.firestore.SetOptions
 import com.google.cloud.firestore.Transaction
 import java.util.Date
 import java.util.concurrent.ExecutionException
@@ -13,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import ovejasyladrillos.core.PlayerHistory
 
 /**
  * Las partidas en Firestore:
@@ -20,10 +23,13 @@ import kotlinx.serialization.json.Json
  * - `games/{id}/views/{uid}`: cómo está la mesa para cada persona.
  * - `games/{id}/views/{uid}/events/{version}`: lo que pasó en cada avance, con la versión en que quedó. Lo que juega la
  *   compu a continuación de una persona va en el mismo, porque se cobra por documento.
+ * - `history/{uid}`: las partidas que terminó cada persona, en un solo documento.
  *
  * El contenido va como texto en `data`: lo leen el servidor y la app con las clases de `core`.
  */
 class FirestoreGameStore(private val db: Firestore) : GameStore {
+    private val histories = db.collection("history")
+
     override suspend fun <T> transact(gameId: String, decide: (OnlineGame?) -> Decision<T>): T =
         withContext(Dispatchers.IO) {
             val document = db.collection("games").document(gameId)
@@ -38,6 +44,11 @@ class FirestoreGameStore(private val db: Firestore) : GameStore {
                 throw e.cause ?: e
             }
         }
+
+    override suspend fun history(uid: String): PlayerHistory = runInterruptible(Dispatchers.IO) {
+        val games = histories.document(uid).get().get().get("games") as List<*>?
+        PlayerHistory(games.orEmpty().map { json.decodeFromString(it as String) })
+    }
 
     override suspend fun overdue(time: Long): List<String> = runInterruptible(Dispatchers.IO) {
         db.collection("games").whereLessThan("nextDeadlineAt", time).orderBy("nextDeadlineAt").limit(MAX_OVERDUE).select("stateVersion")
@@ -60,6 +71,9 @@ class FirestoreGameStore(private val db: Firestore) : GameStore {
             // Con ceros adelante, el orden de los nombres es el de los números.
             val events = view.collection("events").document(version.toString().padStart(8, '0'))
             set(events, mapOf("version" to version, "data" to json.encodeToString(update.change)))
+        }
+        for ((uid, result) in change.results) {
+            set(histories.document(uid), mapOf("games" to FieldValue.arrayUnion(json.encodeToString(result))), SetOptions.merge())
         }
     }
 

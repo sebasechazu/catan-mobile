@@ -22,10 +22,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import ovejasyladrillos.app.cuenta.ServerClock
+import ovejasyladrillos.app.perfil.News
 import ovejasyladrillos.app.sala.PresenceFeed
 import ovejasyladrillos.app.sala.away
+import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
 
@@ -47,6 +52,9 @@ internal fun OnlineGameScreen(
     /** Quién propone la revancha, o por qué no se pudo. */
     rematchNote: String?,
     onRematch: () -> Unit,
+    /** Anota la partida terminada. Escribe en el celular: hay que llamarlo fuera del hilo de la pantalla. */
+    onFinish: (FinishedGame) -> Unit,
+    news: News?,
     isPaused: Boolean,
     onSettings: () -> Unit,
     /** [isOver] dice si ya no tiene nada que hacer ahí: no va a volver a entrar. */
@@ -107,6 +115,9 @@ internal fun OnlineGameScreen(
             }
         }
     }
+    LaunchedEffect(open, open.view.winner) {
+        open.result?.let { withContext(NonCancellable + Dispatchers.IO) { onFinish(it) } }
+    }
     // Mira el nombre de la sala: en la vista propia es "Vos".
     val me = open.seats[open.human].name
     val others = remember(open) { open.seats.filter { !it.isBot && it.name != me }.map { it.name } }
@@ -120,6 +131,7 @@ internal fun OnlineGameScreen(
         isPaused = isPaused,
         onSettings = onSettings,
         onLeave = { onLeave(open.view.winner != null || open.view.isWatching) },
+        news = news,
         onRematch = onRematch,
         rematchNote = rematchNote,
     ) }

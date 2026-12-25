@@ -59,6 +59,13 @@ class GameServiceTest {
                 val end = assertNotNull(updates.last().change!!.end)
                 assertEquals(state.players.indices.map(state::totalPoints), end.points)
                 assertEquals(updates.last().table.end, end)
+                // O18: queda anotada una vez, y recibe solo lo suyo.
+                val seat = state.players.indexOfFirst { it.id == uid }
+                val result = assertNotNull(end.result)
+                assertEquals(listOf(true, 4, seat == state.winner, end.points[seat]), listOf(result.online, result.playerCount, result.won, result.points))
+                assertEquals(game(id).stats[seat], result.stats)
+                assertEquals(result, store.history(uid).games.single { it.id == id })
+                assertEquals(seed.toInt(), store.history(uid).games.size)
                 assertTrue(updates.dropLast(1).all { it.change?.end == null })
                 val rolls = updates.flatMap { it.change?.steps.orEmpty() }.flatMap { it.events }.count { it.event is GameEvent.DiceRolled }
                 assertEquals(rolls, end.facts.rolls.values.sum())

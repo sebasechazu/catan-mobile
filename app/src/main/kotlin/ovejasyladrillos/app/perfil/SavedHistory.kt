@@ -11,28 +11,26 @@ import ovejasyladrillos.core.PlayerHistory
 import ovejasyladrillos.core.achievements
 import ovejasyladrillos.core.level
 
-/** Lo que se consiguió al terminar la partida [gameId]. [level] está si se subió de nivel. */
-data class News(val gameId: String, val level: Int?, val achievements: List<Achievement>) {
-    companion object {
-        /** Lo que cambió de [before] a [after], o nada. */
-        fun of(before: PlayerHistory, after: PlayerHistory): News? {
-            val level = after.level.number.takeIf { it > before.level.number }
-            val achievements = (after.achievements - before.achievements).toList()
-            return if (level == null && achievements.isEmpty()) null else News(after.games.last().id, level, achievements)
-        }
-    }
+/** Lo que se consiguió con una partida. [level] está si se subió de nivel. */
+data class News(val level: Int?, val achievements: List<Achievement>)
+
+/** Lo que cambió con la partida [gameId], o nada. */
+fun PlayerHistory.newsFrom(gameId: String): News? {
+    val before = PlayerHistory(games.filter { it.id != gameId })
+    val level = level.number.takeIf { it > before.level.number }
+    val achievements = (achievements - before.achievements).toList()
+    return if (level == null && achievements.isEmpty()) null else News(level, achievements)
 }
 
-/** Las partidas terminadas en este celular. De acá salen las estadísticas. */
-class SavedHistory(folder: File) {
-    private val file = File(folder, "historial.json")
+/**
+ * Partidas terminadas, guardadas en el celular. De acá salen las estadísticas. Las que se jugaron contra la compu están
+ * solo acá; de las online de una cuenta, que van en otro archivo, es una copia de lo que tiene el servidor.
+ */
+class SavedHistory(folder: File, name: String = "historial.json") {
+    private val file = File(folder, name)
     private var isLoaded = false
 
     var history by mutableStateOf(PlayerHistory())
-        private set
-
-    /** Lo nuevo de la última partida anotada. */
-    var news by mutableStateOf<News?>(null)
         private set
 
     /** Lee lo guardado. Si no se puede leer, lo deja aparte en vez de pisarlo. */
@@ -49,22 +47,20 @@ class SavedHistory(folder: File) {
         }
     }
 
+    fun add(game: FinishedGame) = add(PlayerHistory(listOf(game)))
+
     /** Escribe aparte y después reemplaza: un corte a la mitad no rompe lo anterior. */
     @Synchronized
-    fun add(game: FinishedGame) {
+    fun add(games: PlayerHistory) {
         load()
-        val current = history
-        val next = current + game
-        if (next == current) return
+        val next = history + games
+        if (next == history) return
         val written = File(file.path + ".nueva")
         written.writeText(next.toJson())
         if (!written.renameTo(file)) {
             written.copyTo(file, overwrite = true)
             written.delete()
         }
-        Snapshot.withMutableSnapshot {
-            news = News.of(current, next)
-            history = next
-        }
+        Snapshot.withMutableSnapshot { history = next }
     }
 }

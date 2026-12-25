@@ -41,10 +41,19 @@ class SavedHistoryTest {
 
     @Test
     fun `avisa lo nuevo una sola vez`() {
-        val history = SavedHistory(folder)
-        history.add(game)
-        assertEquals(News("a", level = 2, listOf(Achievement.FIRST_COLONY, Achievement.MINIMALIST)), history.news)
-        history.add(game.copy(id = "b", won = false))
-        assertNull(history.news)
+        val first = PlayerHistory(listOf(game))
+        assertEquals(News(level = 2, listOf(Achievement.FIRST_COLONY, Achievement.MINIMALIST)), first.newsFrom("a"))
+        assertNull((first + game.copy(id = "b", won = false)).newsFrom("b"))
+        assertNull(first.newsFrom("otra"))
+    }
+
+    @Test
+    fun `lo online se junta con lo que manda el servidor y va aparte`() {
+        val online = SavedHistory(folder, "historial-ana.json")
+        online.add(game.copy(id = "x", online = true))
+        online.add(PlayerHistory(listOf("w", "x").map { game.copy(id = it, online = true) }))
+        assertEquals(setOf("w", "x"), online.history.games.map { it.id }.toSet())
+        assertEquals(2, online.history.games.size)
+        assertEquals(PlayerHistory(), load())
     }
 }

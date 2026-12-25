@@ -265,7 +265,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [ ] **O17. El ranking suma solo partidas 100% humanas.** (RF-37)
     - **Éxito:** Los puntos coinciden con la tabla para 2, 3 y 4 jugadores. Si dos empatan, los dos cobran el puesto más alto. Suma igual si la compu reemplazó a alguien: el asiento ocupa su puesto, pero quien fue reemplazado cobra 0. Si gana la compu en su lugar, los demás cobran del 2.° puesto para abajo.
     - **Fallo:** Una partida mixta o contra la compu no suma. Tampoco una que se cerró porque no quedó ningún humano.
-- [ ] **O18. La experiencia se calcula bien.** (RF-38)
+- [x] **O18. La experiencia se calcula bien.** (RF-38) *Probado en `ProgressTest`, `GameServiceTest` y `GameClockTest`.*
     - **Éxito:** 50 por terminar, 50 más por ganar y 25 más si es online. Del nivel 1 al 2 hacen falta 100, y del 2 al 3, 200.
     - **Fallo:** Una partida sin terminar no suma, una perdida no cobra los 50 de ganar y una contra la compu sola no cobra los 25 de online. Quien fue reemplazado por la compu no cobra nada.
 - [ ] **O19. Lo jugado sin internet se suma una sola vez.** (RF-40)

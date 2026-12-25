@@ -15,6 +15,7 @@ import ovejasyladrillos.core.NumberedEvent
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineStep
 import ovejasyladrillos.core.PlayResult
+import ovejasyladrillos.core.PlayerHistory
 import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.Rng
 import ovejasyladrillos.core.after
@@ -54,6 +55,9 @@ class GameService(
             Decision(true, Progress(OnlineGame(gameId, state, people + bots.associateBy { it.name }, botSeats), clock()).apply { playBots() }.toChange())
         }
     }
+
+    /** Las partidas online que terminó [uid]. */
+    suspend fun history(uid: String): PlayerHistory = store.history(uid)
 
     suspend fun find(gameId: String): OnlineGame? = store.transact(gameId) { Decision(it) }
 

@@ -25,6 +25,11 @@
       "collectionGroup": "home",
       "fieldPath": "lobbies",
       "indexes": []
+    },
+    {
+      "collectionGroup": "history",
+      "fieldPath": "games",
+      "indexes": []
     }
   ]
 }

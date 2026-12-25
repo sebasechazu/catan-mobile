@@ -164,6 +164,7 @@ internal fun Application.api(
         }
         authenticate {
             get("/me") { call.respond(accounts.find(call.uid)) }
+            get("/me/history") { call.respond(games.history(call.uid)) }
             // Sirve para elegirlo la primera vez y para cambiarlo.
             put("/me/username") {
                 val name = call.receive<Account>().username

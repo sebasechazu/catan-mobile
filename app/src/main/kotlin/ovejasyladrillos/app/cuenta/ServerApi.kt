@@ -19,6 +19,7 @@ import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
+import ovejasyladrillos.core.PlayerHistory
 
 /** Lo que el servidor sabe de la cuenta. Si no se puede consultar, tira [IOException]. */
 interface AccountApi {
@@ -70,6 +71,8 @@ class ServerApi(private val url: String, private val clock: ServerClock) : Accou
 
     override fun act(token: String, lobby: String, action: LobbyAction): LobbyResponse =
         request("POST", "/lobbies/$lobby/actions", token, json.encodeToString(LobbyAction.serializer(), action)).read(LobbyResponse.serializer())
+
+    override fun history(token: String): PlayerHistory = request("GET", "/me/history", token).read(PlayerHistory.serializer())
 
     override fun play(token: String, game: String, request: PlayRequest): PlayResult =
         request("POST", "/games/$game/commands", token, json.encodeToString(PlayRequest.serializer(), request), HttpURLConnection.HTTP_CONFLICT, HttpURLConnection.HTTP_NOT_FOUND)

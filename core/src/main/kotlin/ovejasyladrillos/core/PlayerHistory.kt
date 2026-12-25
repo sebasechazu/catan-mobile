@@ -51,7 +51,25 @@ public data class FinishedGame(
     /** Cartas de Punto de Victoria que tenía al terminar. */
     val victoryCards: Int,
     val stats: PlayerStats,
-)
+    /** Si se jugó en el servidor, con otras personas. */
+    val online: Boolean = false,
+) {
+    public companion object {
+        /** Cómo le fue a [player]. Falta si la partida no terminó o si la compu juega en su lugar: ahí no cuenta. */
+        public fun of(id: String, state: GameState, player: Int, stats: PlayerStats, online: Boolean): FinishedGame? {
+            if (state.winner == null || state.players[player].isReplaced) return null
+            return FinishedGame(
+                id = id,
+                playerCount = state.playerCount,
+                won = state.winner == player,
+                points = state.totalPoints(player),
+                victoryCards = state.players[player].allDevCards.count { it == DevCard.VICTORY_POINT },
+                stats = stats,
+                online = online,
+            )
+        }
+    }
+}
 
 /** Las partidas que terminó una persona, de la más vieja a la más nueva. */
 @Serializable
@@ -77,8 +95,10 @@ public data class PlayerHistory(val games: List<FinishedGame> = emptyList()) {
         }
 
     /** Con [game] al final, salvo que ya esté. */
-    public operator fun plus(game: FinishedGame): PlayerHistory =
-        if (games.any { it.id == game.id }) this else PlayerHistory(games + game)
+    public operator fun plus(game: FinishedGame): PlayerHistory = this + PlayerHistory(listOf(game))
+
+    /** Con las de [other] al final, sin repetir ninguna. */
+    public operator fun plus(other: PlayerHistory): PlayerHistory = PlayerHistory((games + other.games).distinctBy { it.id })
 
     public fun toJson(): String = json.encodeToString(this)
 

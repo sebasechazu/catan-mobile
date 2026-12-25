@@ -203,6 +203,12 @@ class ApiTest {
     }
 
     @Test
+    fun `el historial es el propio y pide cuenta`() = server {
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/me/history").status)
+        assertEquals("{\"games\":[]}", client.get("/me/history") { bearerAuth(token("ana")) }.bodyAsText())
+    }
+
+    @Test
     fun `los amigos se piden y se aceptan por la red, y hace falta tener nombre`() = server {
         suspend fun call(uid: String, method: HttpMethod, path: String, body: String? = null) = client.request(path) {
             this.method = method

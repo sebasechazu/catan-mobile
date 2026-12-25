@@ -17,10 +17,11 @@ public data class Level(val number: Int, val xp: Int, val needed: Int) {
 
 private const val XP_FINISHED = 50
 private const val XP_WON = 50
+private const val XP_ONLINE = 25
 
-/** La experiencia que da una partida: por terminarla y por ganarla. */
+/** La experiencia que da una partida: por terminarla, por ganarla y por jugarla online. */
 public val FinishedGame.xp: Int
-    get() = XP_FINISHED + if (won) XP_WON else 0
+    get() = XP_FINISHED + (if (won) XP_WON else 0) + if (online) XP_ONLINE else 0
 
 /** Toda la experiencia ganada. */
 public val PlayerHistory.xp: Int

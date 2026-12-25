@@ -36,9 +36,12 @@ public data class OnlineStep(val active: Int, val events: List<NumberedEvent>, v
 @Serializable
 public data class NumberedEvent(val seq: Long, val event: GameEvent)
 
-/** Lo que se muestra al terminar: los puntos ya cuentan las cartas ocultas. */
+/**
+ * Lo que se muestra al terminar: los puntos ya cuentan las cartas ocultas. [result] es cómo le fue a quien lo recibe, y
+ * falta si lo reemplazó la compu.
+ */
 @Serializable
-public data class GameEnd(val points: List<Int>, val facts: GameFacts)
+public data class GameEnd(val points: List<Int>, val facts: GameFacts, val result: FinishedGame? = null)
 
 /** Una jugada que manda la app. [commandId] lo inventa ella y lo repite si la reenvía. */
 @Serializable

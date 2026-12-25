@@ -22,6 +22,7 @@ import ovejasyladrillos.core.OnlineTable
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerGameView
+import ovejasyladrillos.core.PlayerHistory
 import ovejasyladrillos.core.RejectReason
 import ovejasyladrillos.core.TableClock
 
@@ -31,6 +32,9 @@ interface PlayApi {
 
     /** Deja la partida para siempre: la sigue la compu. */
     fun abandon(token: String, game: String): PlayResult
+
+    /** Las partidas online que terminó esta cuenta. */
+    fun history(token: String): PlayerHistory
 }
 
 /** Lo que el servidor le deja ver de una partida a [uid][table]. */
@@ -93,8 +97,8 @@ class OnlineMatch(
     override val facts: GameFacts?
         get() = end?.facts?.takeIf { view.winner != null }
 
-    /** Los puntos de experiencia de lo online los lleva el servidor. */
-    override val result: FinishedGame? get() = null
+    override val result: FinishedGame?
+        get() = end?.result?.takeIf { view.winner != null }
 
     fun receive(change: OnlineChange) {
         val new = change.steps.filter { it.view.stateVersion > version }

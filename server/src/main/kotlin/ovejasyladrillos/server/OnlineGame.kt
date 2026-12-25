@@ -1,6 +1,7 @@
 package ovejasyladrillos.server
 
 import kotlinx.serialization.Serializable
+import ovejasyladrillos.core.FinishedGame
 import ovejasyladrillos.core.GameEnd
 import ovejasyladrillos.core.GameFacts
 import ovejasyladrillos.core.GameState
@@ -33,9 +34,12 @@ data class OnlineGame(
     val processed: List<ProcessedCommand> = emptyList(),
     val clock: GameClock = GameClock(),
 ) {
-    val end: GameEnd?
-        get() = if (state.winner == null) null
-        else GameEnd(state.players.indices.map(state::totalPoints), GameFacts.of(state, rolls, stats))
+    private fun endFor(seat: Int): GameEnd? =
+        if (state.winner == null) null
+        else GameEnd(
+            state.players.indices.map(state::totalPoints), GameFacts.of(state, rolls, stats),
+            FinishedGame.of(id, state, seat, stats[seat], online = true),
+        )
 
     /** Los lugares que juega la compu ahora. */
     val computers: Set<Int>
@@ -45,7 +49,7 @@ data class OnlineGame(
     val isClosed: Boolean
         get() = state.winner == null && computers.size == state.players.size
 
-    fun tableFor(seat: Int) = OnlineTable(state.players.map { seats.getValue(it.id) }, state.namedViewFor(seat, seats), end, clock.seenBy(seat, state))
+    fun tableFor(seat: Int) = OnlineTable(state.players.map { seats.getValue(it.id) }, state.namedViewFor(seat, seats), endFor(seat), clock.seenBy(seat, state))
 
     /** El lugar de [uid], o nada si no juega o si lo reemplazó la compu. */
     fun seatOf(uid: String): Int? =

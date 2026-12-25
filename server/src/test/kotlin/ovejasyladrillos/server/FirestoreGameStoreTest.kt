@@ -19,10 +19,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import ovejasyladrillos.core.Bot
+import ovejasyladrillos.core.DevCard
 import ovejasyladrillos.core.GameCommand
 import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.OnlineChange
 import ovejasyladrillos.core.OnlineTable
+import ovejasyladrillos.core.Phase
 import ovejasyladrillos.core.PlayResult
 import ovejasyladrillos.core.PlayerGameView
 import ovejasyladrillos.core.SeededRng
@@ -60,6 +62,27 @@ class FirestoreGameStoreTest {
                 .flatMap { Json.decodeFromString<OnlineChange>(it.getString("data")!!).steps }.flatMap { it.events }
             assertEquals((1L..game().eventCounts[seat]).toList(), events.map { it.seq })
         }
+    }
+
+    @Test
+    fun `O18 lo que termina cada uno se junta en su historial`() = runBlocking {
+        val uids = people.map { "$it-$id" }
+        val games = listOf("$id-1", "$id-2")
+        for (game in games) {
+            val service = GameService(store, SeededRng(1))
+            service.create(game, GameConfig(), named(uids), emptyList())
+            val state = store.transact(game) { Decision(it!!) }
+            // A un paso de ganar, para no jugarla entera contra el emulador.
+            val almost = state.state.copy(
+                phase = Phase.Turn, players = state.state.players.map { it.copy(devCards = List(10) { DevCard.VICTORY_POINT }) },
+            )
+            store.transact(game) { Decision(Unit, GameChange(state.copy(state = almost), emptyMap())) }
+            val seat = almost.activePlayer
+            assertIs<PlayResult.Accepted>(service.play(game, almost.players[seat].id, "c", GameCommand.RollDice(seat)))
+        }
+        for (uid in uids) assertEquals(games, store.history(uid).games.map { it.id })
+        assertEquals(games.size, uids.sumOf { store.history(it).wins })
+        assertEquals(emptyList(), store.history("nadie-$id").games)
     }
 
     @Test
@@ -105,6 +128,7 @@ class FirestoreGameStoreTest {
             assertEquals(403, request(uid, "home/beto"), "$uid lee las invitaciones de beto")
             assertEquals(403, request(uid, "home/ana", "PATCH"), "$uid se inventa una invitación")
             assertEquals(403, request(uid, "lobbies/sala"), "$uid lee la sala completa")
+            assertEquals(403, request(uid, "history/ana", "PATCH"), "$uid se inventa partidas ganadas")
             assertEquals(403, request(uid, "friends/ana"), "$uid lee los amigos por afuera")
             assertEquals(403, request(uid, "usernames/ana", "PATCH"), "$uid se queda con un nombre")
             assertEquals(403, request(uid, "otra/cosa"), "$uid lee algo sin regla")
