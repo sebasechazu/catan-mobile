@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ovejasyladrillos",
+      "sha256_cert_fingerprints": [
+        "E9:20:76:AB:7B:DC:E3:FB:D7:95:BF:69:B5:8C:2A:2D:D5:02:B6:12:C6:1C:8C:A0:29:53:DD:24:3D:62:4D:1A"
+      ]
+    }
+  }
+]

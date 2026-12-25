@@ -26,5 +26,9 @@ public enum class FriendRequest {
     FULL,
 }
 
+/** Un link de amistad: [id] es lo que va en la dirección. */
+@Serializable
+public data class FriendLink(val id: String, val expiresAt: Long)
+
 @Serializable
 public data class FriendRequestResult(val result: FriendRequest)

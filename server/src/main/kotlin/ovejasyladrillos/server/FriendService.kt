@@ -1,6 +1,9 @@
 package ovejasyladrillos.server
 
+import java.time.Clock
+import java.time.Duration
 import kotlinx.serialization.Serializable
+import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
 
@@ -22,7 +25,12 @@ interface FriendStore {
 }
 
 /** Amistades y solicitudes. Al otro se lo nombra por su usuario: su uid no sale del servidor. */
-class FriendService(private val accounts: AccountStore, private val store: FriendStore) {
+class FriendService(
+    private val accounts: AccountStore,
+    private val store: FriendStore,
+    private val links: FriendLinkStore,
+    private val clock: Clock = Clock.systemUTC(),
+) {
     suspend fun list(uid: String): FriendList {
         val bonds = store.read(uid)
         val names = accounts.names(bonds.keys)
@@ -65,11 +73,41 @@ class FriendService(private val accounts: AccountStore, private val store: Frien
         }
     }
 
+    /** Un link que dura 7 días. Si ya hay uno casi nuevo sirve ese, así tocar muchas veces no los junta. */
+    suspend fun link(uid: String): FriendLink {
+        val now = clock.millis()
+        val (old, valid) = links.of(uid).partition { it.expiresAt <= now }
+        links.delete(old.map { it.id })
+        val link = valid.maxByOrNull { it.expiresAt }?.takeIf { it.expiresAt - now > (LINK_LIFE - REUSE).toMillis() }
+            ?: SavedFriendLink(secretId(), uid, now + LINK_LIFE.toMillis()).also { links.save(it) }
+        return FriendLink(link.id, link.expiresAt)
+    }
+
+    /** De quién es el link. Null si venció o no existe. */
+    suspend fun linkOwner(id: String): String? = owner(id)?.let { accounts.names(setOf(it))[it] }
+
+    /** Abrir el link y confirmar alcanza: quien lo mandó ya dijo que sí. */
+    suspend fun useLink(uid: String, id: String): FriendRequest {
+        val other = owner(id) ?: return FriendRequest.NOT_FOUND
+        if (other == uid) return FriendRequest.YOURSELF
+        return store.transact(uid, other) { mine, theirs ->
+            when {
+                mine[other] == Bond.FRIEND -> FriendRequest.FRIENDS to null
+                other !in mine && (mine.size >= MAX_BONDS || theirs.size >= MAX_BONDS) -> FriendRequest.FULL to null
+                else -> FriendRequest.FRIENDS to friends(uid, other, mine, theirs)
+            }
+        }
+    }
+
+    private suspend fun owner(id: String): String? = links.find(id)?.takeIf { it.expiresAt > clock.millis() }?.uid
+
     private fun friends(uid: String, other: String, mine: Bonds, theirs: Bonds) =
         BondChange(mine + (other to Bond.FRIEND), theirs + (uid to Bond.FRIEND))
 
     companion object {
         /** Entre amigos y solicitudes. Pone un techo a lo que se lee cada vez que se abre la lista. */
         const val MAX_BONDS = 100
+        val LINK_LIFE: Duration = Duration.ofDays(7)
+        private val REUSE: Duration = Duration.ofDays(1)
     }
 }

@@ -8,6 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
 
@@ -25,6 +26,13 @@ class FriendsTest {
         override fun accept(token: String, name: String) {
             list = list.copy(friends = list.friends + name, received = list.received - name)
         }
+        override fun createLink(token: String) = FriendLink("abc", 0)
+        override fun linkOwner(token: String, link: String) = "dani".takeIf { link == "abc" }
+        override fun useLink(token: String, link: String): FriendRequest {
+            if (link != "abc") return FriendRequest.NOT_FOUND
+            list = list.copy(friends = list.friends + "dani")
+            return FriendRequest.FRIENDS
+        }
         override fun remove(token: String, name: String) {
             list = FriendList(list.friends - name, list.received - name, list.sent - name)
         }
@@ -40,6 +48,16 @@ class FriendsTest {
         assertEquals(FriendList(friends = listOf("beto"), sent = listOf("caro")), friends.list)
         friends.remove("beto")
         assertEquals(FriendList(sent = listOf("caro")), friends.list)
+    }
+
+    @Test
+    fun `con un link quedan amigos, y vencido no`() = runBlocking {
+        val link = assertNotNull(friends.createLink())
+        assertEquals("dani", friends.owner(link))
+        assertTrue(friends.befriend(link, "dani"))
+        assertEquals(listOf("dani"), friends.list?.friends)
+        assertNull(friends.owner("viejo"))
+        assertFalse(friends.befriend("viejo", "dani"))
     }
 
     @Test

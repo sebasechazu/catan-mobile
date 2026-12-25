@@ -45,6 +45,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import ovejasyladrillos.core.Account
+import ovejasyladrillos.core.FriendRequest
 import ovejasyladrillos.core.FriendRequestResult
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
@@ -72,7 +73,7 @@ fun main() {
         val games = if (cloud != null) GameService(store, alarm = CloudTasksAlarm(cloud)) else localGames(store)
         val accounts = FirestoreAccountStore(db)
         val friends = FirestoreFriendStore(db)
-        api(games, accounts, FriendService(accounts, friends), LobbyService(accounts, friends, FirestoreLobbyStore(db), games, RealtimePresenceStore.fromEnvironment(project)), tokenVerifier(project), cloud?.let { taskTokens(it) })
+        api(games, accounts, FriendService(accounts, friends, FirestoreFriendLinkStore(db)), LobbyService(accounts, friends, FirestoreLobbyStore(db), games, RealtimePresenceStore.fromEnvironment(project)), tokenVerifier(project), cloud?.let { taskTokens(it) })
     }.start(wait = true)
 }
 
@@ -186,6 +187,26 @@ internal fun Application.api(
             delete("/friends/{name}") {
                 friends.remove(call.uid, call.parameters["name"]!!)
                 call.respond(HttpStatusCode.NoContent)
+            }
+            post("/friend-links") {
+                // Quien lo abre tiene que ver de quién es.
+                if (accounts.find(call.uid).username == null) return@post call.respond(HttpStatusCode.Forbidden)
+                call.respond(friends.link(call.uid))
+            }
+            get("/friend-links/{id}") {
+                val id = call.parameters["id"]!!
+                val owner = if (GAME_ID.matches(id)) friends.linkOwner(id) else null
+                call.respond(Account(owner ?: return@get call.respond(HttpStatusCode.NotFound)))
+            }
+            post("/friend-links/{id}") {
+                val id = call.parameters["id"]!!
+                if (accounts.find(call.uid).username == null) return@post call.respond(HttpStatusCode.Forbidden)
+                call.respond(FriendRequestResult(if (GAME_ID.matches(id)) friends.useLink(call.uid, id) else FriendRequest.NOT_FOUND))
+            }
+            get("/lobbies/{id}") {
+                val id = call.parameters["id"]!!
+                val lobby = if (GAME_ID.matches(id)) lobbies.find(id, call.uid) else null
+                call.respond(lobby ?: return@get call.respond(HttpStatusCode.NotFound))
             }
             post("/lobbies") {
                 val new = call.receive<NewLobby>()

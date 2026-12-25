@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -52,6 +53,8 @@ import ovejasyladrillos.app.amigos.Friends
 import ovejasyladrillos.app.amigos.Pages
 import ovejasyladrillos.app.amigos.PersonRow
 import ovejasyladrillos.app.cuenta.ServerClock
+import ovejasyladrillos.app.enlace.AppLink
+import ovejasyladrillos.app.enlace.share
 import ovejasyladrillos.app.partida.Body
 import ovejasyladrillos.app.partida.GameDialog
 import ovejasyladrillos.app.partida.Label
@@ -139,6 +142,8 @@ internal fun LobbyScreen(lobby: LobbyView, lobbies: Lobbies, friends: Friends?, 
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 MainButton("Invitar amigo", { asking = Asking.FRIEND }, enabled = !lobby.isFull && !lobbies.isBusy, color = Ui.Blue)
+                val context = LocalContext.current
+                if (!lobby.isFull) MainButton("Compartir link", { context.share(AppLink.Room(lobby.id)) }, primary = false)
                 Text(
                     lobbies.problem ?: status(lobby, away), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                     color = if (lobbies.problem == null) Color.White else Ui.Accent, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,

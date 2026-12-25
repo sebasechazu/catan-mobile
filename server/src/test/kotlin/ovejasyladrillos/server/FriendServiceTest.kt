@@ -2,10 +2,16 @@ package ovejasyladrillos.server
 
 import com.google.cloud.firestore.Firestore
 import com.google.cloud.firestore.FirestoreOptions
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -16,8 +22,14 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
 
-abstract class FriendServiceTest(private val accounts: AccountStore, store: FriendStore) {
-    private val friends = FriendService(accounts, store)
+abstract class FriendServiceTest(private val accounts: AccountStore, store: FriendStore, links: FriendLinkStore) {
+    private var now = Instant.parse("2026-12-24T12:00:00Z")
+    private val clock = object : Clock() {
+        override fun getZone() = ZoneOffset.UTC
+        override fun withZone(zone: java.time.ZoneId) = this
+        override fun instant() = now
+    }
+    private val friends = FriendService(accounts, store, links, clock)
 
     // La base del emulador es la misma para todas las pruebas: cada una usa nombres propios.
     private val id = UUID.randomUUID().toString().take(6)
@@ -46,6 +58,35 @@ abstract class FriendServiceTest(private val accounts: AccountStore, store: Frie
         assertEquals(FriendList(friends = listOf(beto)), list(ana))
         assertEquals(FriendList(friends = listOf(ana)), list(beto))
         assertEquals(FriendRequest.FRIENDS, friends.request(uid(ana), beto))
+    }
+
+    @Test
+    fun `quien abre el link y confirma queda como amigo, tambien si habia una solicitud`() = test {
+        val link = friends.link(uid(ana))
+        assertEquals(ana, friends.linkOwner(link.id))
+        assertEquals(FriendRequest.YOURSELF, friends.useLink(uid(ana), link.id))
+        friends.request(uid(beto), ana)
+        assertEquals(FriendRequest.FRIENDS, friends.useLink(uid(beto), link.id))
+        assertEquals(FriendRequest.FRIENDS, friends.useLink(uid(beto), link.id))
+        assertEquals(FriendList(friends = listOf(beto)), list(ana))
+        assertEquals(FriendList(friends = listOf(ana)), list(beto))
+    }
+
+    @Test
+    fun `un link de amistad vencido no agrega a nadie`() = test {
+        val link = friends.link(uid(ana))
+        now += Duration.ofHours(23)
+        assertEquals(link, friends.link(uid(ana)))
+        now += Duration.ofHours(2)
+        val newer = friends.link(uid(ana))
+        assertNotEquals(link, newer)
+        now += Duration.ofDays(7) - Duration.ofHours(25)
+        for (id in listOf(link.id, "inventado")) {
+            assertNull(friends.linkOwner(id))
+            assertEquals(FriendRequest.NOT_FOUND, friends.useLink(uid(beto), id))
+        }
+        assertEquals(FriendList(), list(ana))
+        assertEquals(ana, friends.linkOwner(newer.id))
     }
 
     @Test
@@ -94,11 +135,11 @@ abstract class FriendServiceTest(private val accounts: AccountStore, store: Frie
     }
 }
 
-class MemoryFriendServiceTest : FriendServiceTest(MemoryAccountStore(), MemoryFriendStore()) {
+class MemoryFriendServiceTest : FriendServiceTest(MemoryAccountStore(), MemoryFriendStore(), MemoryFriendLinkStore()) {
     @Test
     fun `hay un maximo, tambien para quien recibe`() = runBlocking {
         val accounts = MemoryAccountStore()
-        val friends = FriendService(accounts, MemoryFriendStore())
+        val friends = FriendService(accounts, MemoryFriendStore(), MemoryFriendLinkStore())
         for (i in 0..FriendService.MAX_BONDS + 1) accounts.rename("$i", "u_$i")
         for (i in 1..FriendService.MAX_BONDS) assertEquals(FriendRequest.SENT, friends.request("$i", "u_0"))
         val last = FriendService.MAX_BONDS + 1
@@ -112,4 +153,4 @@ class MemoryFriendServiceTest : FriendServiceTest(MemoryAccountStore(), MemoryFr
 private val db: Firestore by lazy { FirestoreOptions.newBuilder().setProjectId("ovejas-y-ladrillos").build().service }
 
 @EnabledIfEnvironmentVariable(named = "FIRESTORE_EMULATOR_HOST", matches = ".+")
-class FirestoreFriendServiceTest : FriendServiceTest(FirestoreAccountStore(db), FirestoreFriendStore(db))
+class FirestoreFriendServiceTest : FriendServiceTest(FirestoreAccountStore(db), FirestoreFriendStore(db), FirestoreFriendLinkStore(db))

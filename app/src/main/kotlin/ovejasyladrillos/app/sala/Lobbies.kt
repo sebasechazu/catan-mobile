@@ -18,6 +18,9 @@ interface LobbyApi {
     fun createLobby(token: String, lobby: NewLobby): LobbyResponse
 
     fun act(token: String, lobby: String, action: LobbyAction): LobbyResponse
+
+    /** La sala de un link. Null si ya no sirve. */
+    fun findLobby(token: String, id: String): LobbyView?
 }
 
 /** La sala en la que está la persona y las que la esperan. Lo que cambia llega solo por [listen]. */
@@ -65,6 +68,12 @@ class Lobbies(
 
     fun clearStarted() {
         started = null
+    }
+
+    /** La sala de un link. Null si ya no sirve. Si no hay conexión, tira un error de red. */
+    suspend fun find(id: String): LobbyView? {
+        val token = token()
+        return withContext(Dispatchers.IO) { api.findLobby(token, id) }
     }
 
     suspend fun create(lobby: NewLobby): Boolean = attempt { api.createLobby(it, lobby) }

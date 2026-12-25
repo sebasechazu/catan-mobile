@@ -31,6 +31,7 @@ import ovejasyladrillos.core.Bot
 import ovejasyladrillos.core.GameConfig
 import ovejasyladrillos.core.LobbyResponse
 import ovejasyladrillos.core.LobbyResult
+import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.SeededRng
 
@@ -68,7 +69,7 @@ class ApiTest {
         .sign(Algorithm.RSA256(null, key.private as RSAPrivateKey))
 
     private fun server(test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { api(games, accounts, FriendService(accounts, bonds), LobbyService(accounts, bonds, MemoryLobbyStore(), games), firebaseTokens(project, keys), taskTokens(tasks, keys)) }
+        application { api(games, accounts, FriendService(accounts, bonds, MemoryFriendLinkStore()), LobbyService(accounts, bonds, MemoryLobbyStore(), games), firebaseTokens(project, keys), taskTokens(tasks, keys)) }
         games.create("g", GameConfig(), named(listOf("ana", "beto")), emptyList())
         test()
     }
@@ -88,6 +89,20 @@ class ApiTest {
     private fun taskToken(email: String = tasks.account, audience: String = tasks.url, issuer: String = "https://accounts.google.com", key: KeyPair = googleKey) =
         JWT.create().withKeyId("k1").withSubject("1").withAudience(audience).withIssuer(issuer).withClaim("email", email).withClaim("email_verified", true)
             .withExpiresAt(Instant.now().plusSeconds(60)).sign(Algorithm.RSA256(null, key.private as RSAPrivateKey))
+
+    @Test
+    fun `los links de amistad y de sala piden cuenta y no muestran uid`() = server {
+        assertEquals(HttpStatusCode.Unauthorized, client.post("/friend-links").status)
+        assertEquals(HttpStatusCode.Forbidden, client.post("/friend-links") { bearerAuth(token("sin-nombre")) }.status)
+        accounts.rename("ana", "Ana_1")
+        accounts.rename("beto", "Beto_1")
+        val link = Json.decodeFromString<FriendLink>(client.post("/friend-links") { bearerAuth(token("ana")) }.bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, client.get("/friend-links/inventado") { bearerAuth(token("beto")) }.status)
+        assertEquals("""{"username":"Ana_1"}""", client.get("/friend-links/${link.id}") { bearerAuth(token("beto")) }.bodyAsText())
+        assertEquals("""{"result":"FRIENDS"}""", client.post("/friend-links/${link.id}") { bearerAuth(token("beto")) }.bodyAsText())
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/lobbies/inventada").status)
+        assertEquals(HttpStatusCode.NotFound, client.get("/lobbies/inventada") { bearerAuth(token("beto")) }.status)
+    }
 
     @Test
     fun `abandonar es de quien juega, y una sola vez`() = server {

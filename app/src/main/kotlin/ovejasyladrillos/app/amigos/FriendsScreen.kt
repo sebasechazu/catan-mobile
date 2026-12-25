@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import ovejasyladrillos.app.R
 import ovejasyladrillos.app.cuenta.NameField
+import ovejasyladrillos.app.enlace.AppLink
+import ovejasyladrillos.app.enlace.share
 import ovejasyladrillos.app.partida.Body
 import ovejasyladrillos.app.partida.GameDialog
 import ovejasyladrillos.app.partida.IconButton
@@ -63,6 +66,8 @@ internal fun FriendsScreen(friends: Friends?, problem: String?, signIn: @Composa
     Column(Modifier.fillMaxSize().background(Ui.Bar)) {
         ScreenBar("Amigos", "Cerrar los amigos", onClose) {
             if (friends != null) {
+                val context = LocalContext.current
+                MainButton("Compartir mi link", { scope.launch { friends.createLink()?.let { context.share(AppLink.Friend(it)) } } }, enabled = !friends.isBusy, color = Ui.Blue)
                 IconButton(R.drawable.icono_refrescar, "Actualizar la lista") { scope.launch { friends.load() } }
             }
         }

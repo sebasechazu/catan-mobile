@@ -29,6 +29,8 @@ import ovejasyladrillos.app.cuenta.LoginScreen
 import ovejasyladrillos.app.cuenta.ServerClock
 import ovejasyladrillos.app.cuenta.Session
 import ovejasyladrillos.app.cuenta.UsernameDialog
+import ovejasyladrillos.app.enlace.AppLink
+import ovejasyladrillos.app.enlace.LinkDialog
 import ovejasyladrillos.app.partida.GameScreen
 import ovejasyladrillos.app.partida.LocalSounds
 import ovejasyladrillos.app.partida.LocalMatch
@@ -55,7 +57,7 @@ import ovejasyladrillos.core.NewLobby
 import ovejasyladrillos.core.PlayerLook
 
 @Composable
-fun App(settings: Settings, profile: Profile, session: Session, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock) {
+fun App(settings: Settings, profile: Profile, session: Session, friendsApi: FriendsApi, lobbyApi: LobbyApi, playApi: PlayApi, feed: FirestoreFeed?, presence: PresenceFeed?, clock: ServerClock, link: AppLink?, onLinkDone: () -> Unit) {
     val context = LocalContext.current
     val folder = context.filesDir
     val scope = rememberCoroutineScope()
@@ -180,11 +182,29 @@ fun App(settings: Settings, profile: Profile, session: Session, friendsApi: Frie
         }
         // En medio de una partida contra la compu no interrumpe: aparece al salir.
         val invitation = lobbies?.invitation
-        if (invitation != null && lobby == null && match == null && learning == null && online == null) {
+        if (invitation != null && link == null && lobby == null && match == null && learning == null && online == null) {
             InvitationDialog(
                 invitation, lobbies,
                 onAnswer = { scope.launch { lobbies.act(invitation, it) } },
                 onJoin = { scope.launch { lobbies.act(invitation, LobbyAction.Join(look())) } },
+            )
+        }
+        if (link != null && session.status != Session.Status.ChoosingName) {
+            LinkDialog(
+                link, lobbies, friends, look,
+                signIn = { GoogleButton(session) },
+                problem = session.problem,
+                onOpen = { room ->
+                    // La partida contra la compu queda guardada.
+                    playing?.let { game -> pending = game.takeIf { it.view.winner == null } }
+                    playing = null
+                    lesson = null
+                    profileOpen = false
+                    friendsOpen = false
+                    if (room.hasStarted) onlineId = room.id
+                    onLinkDone()
+                },
+                onClose = onLinkDone,
             )
         }
         // Se abren por encima de todo: la partida queda como estaba.

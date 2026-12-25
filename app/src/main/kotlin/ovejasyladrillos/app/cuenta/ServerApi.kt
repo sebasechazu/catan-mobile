@@ -9,11 +9,13 @@ import ovejasyladrillos.app.amigos.FriendsApi
 import ovejasyladrillos.app.partida.PlayApi
 import ovejasyladrillos.app.sala.LobbyApi
 import ovejasyladrillos.core.Account
+import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
 import ovejasyladrillos.core.FriendRequestResult
 import ovejasyladrillos.core.LobbyAction
 import ovejasyladrillos.core.LobbyResponse
+import ovejasyladrillos.core.LobbyView
 import ovejasyladrillos.core.NewLobby
 import ovejasyladrillos.core.PlayRequest
 import ovejasyladrillos.core.PlayResult
@@ -46,6 +48,19 @@ class ServerApi(private val url: String, private val clock: ServerClock) : Accou
     override fun remove(token: String, name: String) {
         request("DELETE", "/friends/$name", token)
     }
+
+    override fun createLink(token: String): FriendLink = request("POST", "/friend-links", token).read(FriendLink.serializer())
+
+    override fun linkOwner(token: String, link: String): String? =
+        request("GET", "/friend-links/$link", token, allowed = intArrayOf(HttpURLConnection.HTTP_NOT_FOUND))
+            .takeIf { it.code == HttpURLConnection.HTTP_OK }?.read(Account.serializer())?.username
+
+    override fun useLink(token: String, link: String): FriendRequest =
+        request("POST", "/friend-links/$link", token).read(FriendRequestResult.serializer()).result
+
+    override fun findLobby(token: String, id: String): LobbyView? =
+        request("GET", "/lobbies/$id", token, allowed = intArrayOf(HttpURLConnection.HTTP_NOT_FOUND))
+            .takeIf { it.code == HttpURLConnection.HTTP_OK }?.read(LobbyView.serializer())
 
     override fun createLobby(token: String, lobby: NewLobby): LobbyResponse =
         request("POST", "/lobbies", token, json.encodeToString(NewLobby.serializer(), lobby)).read(LobbyResponse.serializer())

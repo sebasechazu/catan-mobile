@@ -1,6 +1,5 @@
 package ovejasyladrillos.server
 
-import java.security.SecureRandom
 import java.time.Clock
 import java.time.Duration
 import kotlinx.coroutines.CancellationException
@@ -74,14 +73,13 @@ class LobbyService(
     private val presence: PresenceStore = NoPresence,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    private val random = SecureRandom()
     private val log = LoggerFactory.getLogger(LobbyService::class.java)
 
     /** Devuelve null si [uid] todavía no tiene nombre. */
     suspend fun create(uid: String, new: NewLobby): LobbyResponse? {
         val name = accounts.find(uid).username ?: return null
         // Es también lo que lleva el link: no se tiene que poder adivinar.
-        val id = List(ID_LENGTH) { ID_LETTERS[random.nextInt(ID_LETTERS.length)] }.joinToString("")
+        val id = secretId()
         val lobby = Lobby(id, new.config, new.playerCount, listOf(Member(uid, name, new.look)), expiresAt = clock.millis() + LIFE.toMillis())
         store.transact(id) { existing ->
             check(existing == null) { "La sala $id ya existe" }
@@ -89,6 +87,13 @@ class LobbyService(
         }
         tellPresence(id, emptyList(), lobby)
         return LobbyResponse(LobbyResult.OK, id)
+    }
+
+    /** Lo que ve quien abrió el link. Null si ya no sirve; a quien está adentro le sirve siempre. */
+    suspend fun find(id: String, uid: String): LobbyView? {
+        val lobby = store.transact(id) { it to null } ?: return null
+        val isInside = lobby.members.any { it.uid == uid }
+        return if (isInside || !lobby.hasStarted && lobby.expiresAt > clock.millis()) lobby.viewFor(uid) else null
     }
 
     /** Devuelve null si [uid] todavía no tiene nombre. */
@@ -233,8 +238,6 @@ class LobbyService(
     companion object {
         val LIFE: Duration = Duration.ofHours(24)
         const val MAX_INVITED = 10
-        private const val ID_LENGTH = 16
-        private const val ID_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
     }
 }
 

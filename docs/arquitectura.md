@@ -65,6 +65,7 @@ Para publicar en Firebase Hosting no hay ninguna credencial guardada: GitHub se 
 - `usernames/{nombre en minúscula}`: de quién es cada nombre. Así es único.
 - `friends/{uid}`: todos los amigos y solicitudes de alguien, en un solo documento porque se cobra por documento leído. Entre los dos suman hasta 100. Los dos lados cambian en la misma transacción.
 - `lobbies/{id}`: la sala completa, con los uid. Solo la lee el servidor. La partida que sale de ella usa el mismo `id`.
+- `friendLinks/{id}`: de quién es cada link de amistad y cuándo vence. Se borran al pedir otro.
 - `home/{uid}`: las salas y las invitaciones de alguien, en un solo documento. Cambia en la misma transacción que la sala.
 
 `home/{uid}` es lo único de esta lista que la app escucha directo, para enterarse al instante. De una partida empezada lee solo lo propio: `games/{id}/views/{uid}` al abrirla, y sus eventos desde la última versión que vio. Lo demás pasa por el servidor (`/me`, `/friends`, `/lobbies`), que nombra a los demás por su usuario y nunca muestra su uid.
@@ -75,6 +76,13 @@ Cada partida guarda sus plazos (`GameClock`): el del turno, que se frena mientra
 A la app le llegan con la hora del servidor. Cada respuesta trae `X-Hora`, y con eso la app calcula cuánto se corre el reloj del celular.
 
 En Cloud Run hacen falta una cola de Cloud Tasks, una tarea de Cloud Scheduler por minuto que llame a `POST /internal/sweep`, una cuenta de servicio para las dos y estas variables: `TASKS_QUEUE` (nombre completo de la cola), `TASKS_ACCOUNT` (la cuenta) y `SERVICE_URL`. Sin ellas el servidor no arranca ahí. **Todavía no están creadas.** También falta detectar las caídas por la señal de vida: por ahora solo cuenta como caída atender un plazo con más de 1 minuto de demora.
+
+## Links
+`https://ovejas-y-ladrillos.web.app/sala/{id}` entra a una sala y `/amigo/{id}` suma un amigo. El identificador no se puede adivinar, y tenerlo alcanza para entrar. La app siempre pregunta antes. Sin cuenta, primero ofrece entrar y después sigue con el link.
+
+Sin la app, esas direcciones muestran `hosting/public/invitacion.html`. Que el link abra directo el juego depende de `hosting/public/.well-known/assetlinks.json`, con la huella de la clave de publicación. Para probar en el celular con la app de prueba, que no tiene esa clave:
+
+`adb shell am start -a android.intent.action.VIEW -d https://ovejas-y-ladrillos.web.app/sala/ID -p com.ovejasyladrillos.prueba`
 
 ## Presencia en la nube
 **La base Realtime Database todavía no está creada.** Antes de publicar el servidor hay que crearla en `us-central1`, publicar `database.rules.json`, darle permiso sobre ella a la cuenta del servidor y pasarle la dirección en `DATABASE_URL`: sin eso no arranca en Cloud Run.

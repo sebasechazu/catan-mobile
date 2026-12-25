@@ -25,6 +25,7 @@ class LobbiesTest {
     private val api = object : LobbyApi {
         override fun createLobby(token: String, lobby: NewLobby) = answer()
         override fun act(token: String, lobby: String, action: LobbyAction) = answer()
+        override fun findLobby(token: String, id: String): LobbyView? = null
     }
 
     private fun lobbies(vararg saved: LobbyView) = Lobbies(api, { flowOf(saved.toList()) }, now = { 50 }) { "token" }

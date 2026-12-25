@@ -1,6 +1,10 @@
 {
   "hosting": {
     "public": "hosting/public",
+    "rewrites": [
+      { "source": "/sala/**", "destination": "/invitacion.html" },
+      { "source": "/amigo/**", "destination": "/invitacion.html" }
+    ],
     "headers": [
       {
         "source": "/latest.json",
@@ -18,6 +22,9 @@
     "rules": "database.rules.json"
   },
   "emulators": {
+    "hosting": {
+      "port": 5000
+    },
     "database": {
       "port": 9000
     },

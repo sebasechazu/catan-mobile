@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ovejasyladrillos.core.FriendLink
 import ovejasyladrillos.core.FriendList
 import ovejasyladrillos.core.FriendRequest
 
@@ -20,6 +21,14 @@ interface FriendsApi {
 
     /** Elimina a un amigo, rechaza su solicitud o retira la propia. */
     fun remove(token: String, name: String)
+
+    /** Un link para que otro se haga amigo. */
+    fun createLink(token: String): FriendLink
+
+    /** De quién es un link. Null si ya no sirve. */
+    fun linkOwner(token: String, link: String): String?
+
+    fun useLink(token: String, link: String): FriendRequest
 }
 
 /** La lista de amigos de la cuenta con la que se entró. */
@@ -40,7 +49,36 @@ class Friends(private val api: FriendsApi, private val token: suspend () -> Stri
     suspend fun ask(name: String): Boolean {
         var result: FriendRequest? = null
         update { result = api.ask(it, name) }
-        message = when (result ?: return false) {
+        return explain(result ?: return false, name)
+    }
+
+    /** Null si no se pudo crear. */
+    suspend fun createLink(): String? {
+        var link: FriendLink? = null
+        update { link = api.createLink(it) }
+        return link?.id
+    }
+
+    /** De quién es un link. Null si ya no sirve. Si no hay conexión, tira un error de red. */
+    suspend fun owner(link: String): String? {
+        val token = token()
+        return withContext(Dispatchers.IO) { api.linkOwner(token, link) }
+    }
+
+    /** Acepta el link de [name]. Devuelve si quedaron amigos. */
+    suspend fun befriend(link: String, name: String): Boolean {
+        var result: FriendRequest? = null
+        update { result = api.useLink(it, link) }
+        when (result) {
+            FriendRequest.NOT_FOUND -> message = "Ese link ya no sirve."
+            FriendRequest.YOURSELF -> message = "Ese link es tuyo: mandáselo a otra persona."
+            else -> return explain(result ?: return false, name)
+        }
+        return false
+    }
+
+    private fun explain(result: FriendRequest, name: String): Boolean {
+        message = when (result) {
             FriendRequest.SENT -> "Le mandaste la solicitud a $name."
             FriendRequest.FRIENDS -> "Ya son amigos con $name."
             FriendRequest.NOT_FOUND -> "No hay nadie con ese nombre."

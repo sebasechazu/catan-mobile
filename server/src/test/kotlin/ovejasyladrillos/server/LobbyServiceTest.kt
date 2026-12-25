@@ -64,7 +64,7 @@ abstract class LobbyServiceTest(
     private suspend fun names(name: String, lobby: String) = view(name, lobby)?.seats?.map { it.name }
 
     private fun test(players: Int = 4, block: suspend (lobby: String) -> Unit) = runBlocking {
-        val friends = FriendService(accounts, bonds)
+        val friends = FriendService(accounts, bonds, MemoryFriendLinkStore())
         for (name in listOf(ana, beto, caro, dani)) accounts.rename(uid(name), name)
         for (name in listOf(beto, caro, dani)) {
             friends.request(uid(name), ana)
@@ -249,6 +249,27 @@ abstract class LobbyServiceTest(
         assertNotNull(view(beto, lobby))
         assertEquals(LobbyResult.OK, act(beto, LobbyAction.Leave, lobby))
         assertNull(view(beto, lobby))
+    }
+
+    @Test
+    fun `O30 con el link entra alguien que no fue invitado, mientras haya sala`() = test(players = 2) { lobby ->
+        val found = assertNotNull(service.find(lobby, uid(dani)))
+        assertNull(found.you)
+        assertEquals(listOf(ana), found.seats.map { it.name })
+        assertEquals(LobbyResult.OK, act(dani, LobbyAction.Join(look(0)), lobby))
+        assertEquals(true, service.find(lobby, uid(beto))!!.isFull)
+        assertEquals(LobbyResult.FULL, act(beto, LobbyAction.Join(look(0)), lobby))
+        act(ana, LobbyAction.Start, lobby)
+        assertNull(service.find(lobby, uid(beto)))
+        assertEquals(LobbyResult.CLOSED, act(beto, LobbyAction.Join(look(0)), lobby))
+        assertEquals(true, service.find(lobby, uid(dani))!!.hasStarted)
+        assertNull(service.find("inventada_$tag", uid(beto)))
+    }
+
+    @Test
+    fun `O30 el link vence con la sala`() = test { lobby ->
+        now += Duration.ofHours(24)
+        assertNull(service.find(lobby, uid(beto)))
     }
 
     @Test
