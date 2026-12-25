@@ -258,7 +258,7 @@ Lo primero es que nadie vea cartas ajenas. Para los relojes conviene un reloj si
 - [x] **O15. Solo juegan juntas las versiones compatibles.** (RF-43) *Probado en `ApiTest`, `LobbyServiceTest`, `VersionLimitTest` y `OnlineGateTest`, y el aviso, en el emulador de Android con una versión nueva de prueba.*
     - **Éxito:** Con distinta `appVersion` se entra igual.
     - **Fallo:** Con la `protocolVersion` anterior no se puede crear ni entrar a una partida nueva, y pasados los 7 días tampoco seguir las abiertas. El reloj de quien no actualizó corre igual: vence como cualquier turno y lo reemplazan recién a la tercera vez seguida.
-- [x] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34) *A quién y cuándo se avisa está en `NoticeServiceTest`, `ApiTest`, `NoticeTextTest` y `DevicesTest`. Por Firebase, con la app cerrada, se vieron llegar la de invitación y la de "es tu turno"; las demás salen por el mismo camino y no se vieron llegar.*
+- [x] **O16. Llegan las notificaciones.** (RF-05, RF-23, RF-33, RF-34) *A quién y cuándo se avisa está en `NoticeServiceTest`, `ApiTest`, `NoticeTextTest` y `DevicesTest`. Por Firebase, con la app cerrada, se vieron llegar la de invitación y la de "es tu turno"; las demás salen por el mismo camino y no se vieron llegar. Con la v0.4.0 publicada, los avisos también llegaron al celular.*
     - **Éxito:** Avisan cuando te toca, cuando tenés que descartar, cuando te invitan o alguien propone reanudar una partida pausada sin tener la app abierta y, en partidas por turnos, cuando te llega una oferta de comercio. En vivo avisan que te toca o que tenés que descartar solo si la app está en segundo plano.
     - **Fallo:** Una oferta en vivo no manda aviso. Si el aviso no llega o no diste permiso, la partida igual aparece primera al abrir la app. El reloj no espera al aviso.
 - [x] **O17. El ranking suma solo partidas 100% humanas.** (RF-37) *En `RankingTest`, `GameClockTest`, `ApiTest`, `FirestoreGameStoreTest` y el emulador de Android.*
@@ -320,7 +320,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [x] **A02. Se entiende qué se puede hacer.** (RF-22, RF-26)
     - **Éxito:** Se marca dónde construir y qué alcanza, y un cartel dice qué pieza toca poner. Los turnos de la compu se siguen paso a paso: se ve qué salió en los dados, quién cobró, qué se construyó y a quién le robaron.
     - **Fallo:** Si no alcanzan las cartas o no hay lugar, no se marca nada.
-- [ ] **A03. El tablero y los paneles son cómodos en horizontal.** (RF-28, RF-29, RNF-02)
+- [ ] **A03. El tablero y los paneles son cómodos en horizontal.** (RF-28, RF-29, RNF-02) *Con la v0.4.0, en un celular, los bordes de arriba y de abajo se ven un poco justos. Se ajustan más adelante.*
     - **Éxito:** Doble toque acerca y vuelve. Pellizcar acerca y aleja de a poco, sin pasarse de los límites. El chat y las cartas se esconden. Los jugadores se ven en las esquinas y el detalle se abre al tocarlos.
     - **Fallo:** Al arrastrar, el tablero no se sale de sus límites. La cámara no gira. Al abrir un panel, el tablero, las fichas y las barras no se mueven.
 - [x] **A04. Se puede jugar con la paleta daltónica y la letra grande.** (RNF-07)
@@ -336,7 +336,7 @@ Son cosas que se ven o se sienten, y conviene probarlas jugando.
 - [ ] **A07. Amigos, perfil y chat funcionan entre dos celulares.** (RF-31, RF-32, RF-35) *El chat está probado en `ChatServiceTest`, `GameChatTest` y, el 2026-12-25, en local entre un celular y un emulador de Android: solicitud, invitación, texto, frase, emoji y un mensaje sin conexión que se reintenta. Falta agregar por link y abrir la página web sin la app.*
     - **Éxito:** Agregar por usuario y por link, y mandar texto, frases y emojis. Sin la app instalada, el link abre la página web.
     - **Fallo:** Si los dos eligen el mismo color, el segundo recibe otro libre. Un usuario que no existe no se agrega, y se avisa. Un mensaje que no salió no aparece como enviado.
-- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27) *El resumen está probado en `RecapTest` y en el emulador de Android con personas simuladas. La revancha está probada contra la compu y online (`LobbyServiceTest`). El 2026-12-25 se jugó una de 3 con el servidor de internet hasta el final, entre un celular y un emulador: final, 75 XP y revancha bien.*
+- [ ] **A08. Las pantallas de entrada y de final dicen lo justo.** (RF-10, RF-23, RF-27) *El resumen está probado en `RecapTest` y en el emulador de Android con personas simuladas. La revancha está probada contra la compu y online (`LobbyServiceTest`). El 2026-12-25 se jugó una de 3 con el servidor de internet hasta el final, entre un celular y un emulador: final, 75 XP y revancha bien. Con la v0.4.0, en un celular, se vieron bien las partidas abiertas y el resumen de una por turnos. Falta ver el final de una por turnos.*
     - **Éxito:** Primero las partidas que te toca jugar, el resumen al entrar, los datos curiosos y la revancha. En online, la revancha abre un lobby con la misma configuración e invita a los mismos jugadores.
     - **Fallo:** Sin partidas abiertas, igual se puede crear una o jugar rápido contra la compu.
 - [x] **A09. La app se actualiza sin perder datos.** (RF-41, RF-42)
