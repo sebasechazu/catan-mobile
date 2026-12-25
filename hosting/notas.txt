@@ -1,1 +1,1 @@
-Las partidas online ahora tienen chat, pausa para seguirlas otro día y un ranking entre amigos. El ranking arranca de cero y suma en las partidas sin la compu.
+Ahora podés jugar por turnos, con 24 horas para cada uno y varias partidas a la vez. El celular te avisa cuando te toca y al entrar ves qué pasó desde tu último turno.
