@@ -10,6 +10,7 @@ Los cuatro primeros salieron de una revisión de la interfaz con la skill [unslo
 - **Botones verdes con más contraste** (2026-12-26). El texto blanco sobre el verde da 3,8 a 1 y se recomienda 4,5. Alcanza con oscurecer un poco el verde.
 - **Botones chicos** (2026-12-26). En un celular, los íconos de la barra de arriba miden unos 44 dp y los "+" y "−" del comercio unos 40. Android recomienda 48.
 - **La "C" de los títulos** (2026-12-26). Con la letra pixelada, la de "Configuración" parece una "O".
+- **Terminar el turno sin querer** (2026-12-26). El botón "Terminar" cierra el turno con un solo toque, sin confirmar ni poder volver atrás, y está pegado a "Desarrollo". Propuesta: pedir confirmación solo cuando todavía alcanza para construir algo.
 - **Cuenta limitada de Google para compartir el APK con amigos** (2026-12-25). Google va a exigir que quien reparte apps por fuera de Play Store esté verificado; fuera de los primeros países está previsto para 2027, sin fecha encontrada para Argentina. La [cuenta limitada](https://support.google.com/android-developer-console/answer/17131204?hl=es-419) es gratis, no pide documento y permite hasta 50 dispositivos autorizados. Pide verificación en dos pasos y un perfil de pagos. Registrar `com.ovejasyladrillos` con la clave de firma de siempre. No saca los avisos comunes al instalar. Si más adelante se reparte a cualquiera o se vende, hace falta otra cuenta, la completa (US$25 por única vez y verificar la identidad), y pasarle la app.
 
 ## Decididas
