@@ -34,7 +34,7 @@ Las que ya están definidas y falta programar.
 ### Que se note el comercio
 *Decidida el 2026-12-26.* Los rivales de la compu ya cambian cartas entre ellos, pero solo se ve un cruce de cartas de 0,42 s y el detalle queda en el panel de jugadas, que empieza cerrado.
 - Cuando dos jugadores cierran un cambio, aparece una **escena en el centro**: los dos avatares y las cartas que da cada uno.
-- Vale para cualquier cambio común entre jugadores: entre rivales, con uno mismo y online. El comercio forzado de *Duelo en la isla* no la usa: lleva un cartel arriba de unos 2 segundos, con las cartas que se sacaron y las que se dieron.
+- Vale para cualquier cambio común entre jugadores: entre rivales, con uno mismo y online. El comercio forzado de *Duelo en la isla* no la usa: al completarse (después de dar las 2 cartas) muestra un cartel arriba de unos 2 segundos con íconos de lo que se sacó y lo que se dio (y un texto genérico para espectadores o si se reconectó a medias).
 - Los cambios de los demás con la banca o los puertos usan la misma escena, con un ícono propio de la banca en lugar del segundo avatar. Los cambios propios con la banca siguen sin escena bloqueante, para no frenar jugadas seguidas.
 - Dura unos 2,5 segundos en ritmo Tranquilo y 1,5 en Rápido. Un toque en cualquier lado la cierra antes.
 - Si el cambio es **entre dos rivales de la compu** (con nombre propio, no un jugador reemplazado online), en **Tranquilo** conversan dentro de la escena: habla el que ofrece, contesta el otro y recién ahí cruzan las cartas (unos 5 segundos en total). En **Rápido** se saltea la charla y dura los mismos 1,5 segundos.
@@ -86,7 +86,7 @@ Las que ya están definidas y falta programar.
 ### Confirmar al terminar el turno
 *Anotada y decidida el 2026-12-26.* El botón "Terminar" cierra el turno con un solo toque, sin poder volver atrás, y está pegado a "Desarrollo".
 - Doble toque en el mismo botón, sin ventana modal: el primer toque cambia el botón a "¿Terminar?" durante unos 3 segundos y el segundo cierra el turno (pasado ese tiempo vuelve solo a "Terminar").
-- Lo pide solo si todavía se puede construir, comprar una carta de desarrollo o jugar una. Si no, termina con un toque. Poder comerciar no cuenta, porque casi siempre se puede.
+- Lo pide solo si todavía se puede construir, comprar una carta de desarrollo o jugar una carta realmente jugable ahora (sin contar Punto de victoria, cartas compradas en este turno, si ya jugó una, Caballero con el ladrón inactivo ni cartas sin jugadas posibles). Si no, termina con un toque. Poder comerciar no cuenta, porque casi siempre se puede.
 - Un segundo toque durante el primer medio segundo no cuenta, para que dos toques seguidos sin querer no cierren el turno.
 - En el tutorial no pide doble toque.
 
@@ -95,19 +95,20 @@ Las que ya están definidas y falta programar.
 - Oscurecer el verde de los botones (`Ui.Green`) a `#047857` (el mismo tono ya usado en la carta de madera), que lleva el contraste a 5,48 a 1 sin cambiar la paleta del juego.
 
 ### Botones chicos
-*Anotada y decidida el 2026-12-26.* También de la revisión con unslop-anything. En un celular, los íconos de la barra de arriba miden unos 44 dp y los "+" y "−" del comercio unos 40. Android recomienda 48.
-- Que el área que se toca llegue a 48 dp, aunque el dibujo quede más chico, sin que se pisen entre ellas.
-- Se hace junto con los bordes de la partida, porque son las mismas barras.
+*Anotada y decidida el 2026-12-26.* También de la revisión con unslop-anything. En un celular, el dibujo de los íconos de la barra de arriba mide unos 44 dp y el de los "+" y "−" del comercio unos 40 (aunque en 1080p su área táctil en Compose ya ronda los 50 dp sin pisarse). Android recomienda 48.
+- Asegurar un área táctil de 48 dp físicos también en celulares más chicos (720p), sin que los botones se pisen entre sí, y revisar controles más chicos (frases rápidas del chat, pestañas *Chat/Jugadas* y la "×" del detalle de jugador).
+- Se hace junto con los bordes de la partida, porque la barra de arriba hoy arranca el área táctil a 1,2 dp del techo.
 
 ### Letra grande donde se lee
 *Anotada y decidida el 2026-12-26.* La opción "Grande" suma solo 15 % y el juego no usa el tamaño de letra de Android, a propósito, para que todo entre sin scroll.
-- Crece más en lo que se lee: frases de los rivales, carteles, chat, reglamento y resumen de los turnos.
+- Crece más en lo que se lee: frases de los rivales, carteles, chat y jugadas, reglamento y resumen de los turnos.
 - Los botones y las barras de la partida quedan con el 15 %.
+- Ajustar ancho o líneas en globitos y carteles para que no se corten ni pisen las fichas de las esquinas, y en el resumen pasar a 2 turnos por página si con 3 `FitText` los vuelve a achicar (igual que en secciones largas del reglamento).
 - Todo tiene que seguir entrando sin scroll. **Falta definir** cuánto crece, probándolo en el celular.
 
 ### La "C" de los títulos
 *Anotada y decidida el 2026-12-26.* Con la letra pixelada, la de "Configuración" parece una "O".
-- Retocar esa letra para que se lea bien, sin cambiar el estilo de los títulos.
+- Retocar esa letra para que se lea bien, sin cambiar el estilo de los títulos. Como `pixelify_sans.ttf` es variable y la app usa solo *Bold*, instanciar primero ese peso estático antes de editar el glifo (la licencia OFL 1.1 lo permite manteniendo el aviso).
 
 ## Hechas
 Las que ya salieron, con su versión.
